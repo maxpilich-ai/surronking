@@ -11,7 +11,9 @@ target. Only some of it exists so far:
 
 - **Done (step 1):** Astro 7 in server mode with the standalone Node adapter,
   settings checks, `/healthz`.
-- **Done (step 2):** `src/data/products.ts` holds the six bikes, and `/` lists
+- **Done (step 2):** `src/data/products.ts` holds the bikes on sale (the three
+  2026 models; the 2025 models were removed because the supplier does not
+  sell them), and `/` lists
   them. `src/data/policies.ts` holds the facts that apply to every order
   (tax and shipping included, made to order, 4 to 8 weeks). The owner's
   decisions on the old site's contradictions are in

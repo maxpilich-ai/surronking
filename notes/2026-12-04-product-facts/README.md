@@ -35,6 +35,11 @@
 | C8 | Use the brand spelling "Sur-Ron". | The `brand` constant in `products.ts` builds every name ("2025 Sur-Ron Light Bee X"). Note: the manufacturer's own site writes "Surron" (sur-ron.com forwards to surron.com). The owner was told this and chose "Sur-Ron". Change it in that one constant if needed. |
 | C9 | The owner believes the 2026 specs are right, and has asked the supplier for official spec sheets. | Unchanged for now. **Check every number against the spec sheets when they arrive.** |
 
+**Removed (owner, 2026-12-04):** the three 2025 models (Light Bee X, Ultra
+Bee, Hyper Bee). The supplier does not sell them. `products.ts` now holds the
+three 2026 models. `extract.ts` skips the old 2025 cards and fails if a 2025
+model comes back.
+
 **Coming later:** a new Light Bee X model. Do not add it until the owner has its details from the supplier.
 
 ## Conflicts as found (before the decisions above)

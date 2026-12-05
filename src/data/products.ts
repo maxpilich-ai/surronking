@@ -12,6 +12,10 @@
 // supplier for the official spec sheets. Check every number against them when
 // they arrive.
 //
+// The 2025 models (Light Bee X, Ultra Bee, Hyper Bee) were removed on
+// 2026-12-04: the supplier does not sell them. Do not copy them back from the
+// old site.
+//
 // A new Light Bee X model is coming. Do not add it until the owner has its
 // details from the supplier.
 
@@ -57,61 +61,6 @@ const blackBlue: Colour = { name: 'Black / Blue', swatch: ['#1a1a1a', '#2a5caa']
 const blackGreen: Colour = { name: 'Black / Green', swatch: ['#1a1a1a', '#27ae60'] };
 
 export const products: Product[] = [
-  {
-    slug: 'light-bee-x-2025',
-    name: `2025 ${brand} Light Bee X`,
-    modelYear: 2025,
-    priceUsd: 4300,
-    motorKw: 8,
-    rangeMiles: 47,
-    topSpeedMph: 50,
-    weightLbs: 126,
-    colours: [
-      { name: 'Sage Green', swatch: ['#7a8b6e'] },
-      { name: 'Carbon Black', swatch: ['#1a1a1a'] },
-      { name: 'Phantom Purple', swatch: ['#5b2d8e'] },
-    ],
-    defaultColour: 'Sage Green',
-    summary: 'Light, fast, and built for everything. Streets or trails — this bike handles it all.',
-    legacyPaymentLink: 'https://buy.stripe.com/28EdR8eAP8cP6lD1Xy5gc02',
-  },
-  {
-    slug: 'ultra-bee-2025',
-    name: `2025 ${brand} Ultra Bee`,
-    modelYear: 2025,
-    priceUsd: 5600,
-    motorKw: 21,
-    rangeMiles: 70,
-    rangeAtLeast: true,
-    topSpeedMph: 59,
-    weightLbs: 195,
-    colours: [
-      { name: 'Carbon Black', swatch: ['#1a1a1a', '#d4a017'] },
-      { name: 'Desert Brown', swatch: ['#8b6f47'] },
-    ],
-    defaultColour: 'Desert Brown',
-    summary: 'The biggest and most powerful of our 2025 bikes, with the longest range of the three.',
-    legacyPaymentLink: 'https://buy.stripe.com/4gM7sK9gvct5cK1gSs5gc01',
-  },
-  {
-    slug: 'hyper-bee-2025',
-    name: `2025 ${brand} Hyper Bee`,
-    modelYear: 2025,
-    priceUsd: 2900,
-    motorKw: 5,
-    rangeMiles: 31,
-    topSpeedMph: 34,
-    weightLbs: 86,
-    colours: [
-      yellowBlack,
-      blackBlue,
-      { name: 'White / Pink', swatch: ['#f0f0f0', '#e84393'] },
-      blackGreen,
-    ],
-    defaultColour: 'Yellow / Black',
-    summary: 'Compact, nimble, and surprisingly powerful. The lightest in the lineup — perfect for getting around.',
-    legacyPaymentLink: 'https://buy.stripe.com/4gM00idwL2Sv6lD0Tu5gc00',
-  },
   {
     slug: 'light-bee-x-2026',
     name: `2026 ${brand} Light Bee X`,

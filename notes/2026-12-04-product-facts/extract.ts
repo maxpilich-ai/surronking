@@ -113,7 +113,14 @@ for (const c of cardFacts) {
 
 // ---- 4. Compare products.ts with the old home page -----------------------
 const num = (text: string) => Number(text.replace(/[^\d.]/g, ''));
+// Owner removed the 2025 models (the supplier does not sell them).
+const isRemoved = (c: CardFacts) => c.name.startsWith('2025 ');
+const removedCount = cardFacts.filter(isRemoved).length;
 for (const c of cardFacts) {
+  if (isRemoved(c)) {
+    check(!products.some((p) => p.modelYear === 2025), `products.ts still has a 2025 model, but the owner removed them all ("${c.name}").`);
+    continue;
+  }
   // Owner's choice C8: the old page says "Surron", products.ts uses `brand`.
   const expectedName = c.name.replace('Surron', brand);
   const p = products.find((x) => x.name === expectedName);
@@ -142,7 +149,10 @@ for (const c of cardFacts) {
     for (const hex of colour.swatch) check(oldStyle.includes(hex.toLowerCase()), `products.ts ${p.slug} ${colour.name}: swatch ${hex} not in old "${oldStyle}".`);
   }
 }
-check(products.length === cardFacts.length, `products.ts has ${products.length} bikes, the old home page has ${cardFacts.length}.`);
+check(
+  products.length === cardFacts.length - removedCount,
+  `products.ts has ${products.length} bikes; expected ${cardFacts.length - removedCount} (old page ${cardFacts.length}, minus ${removedCount} removed 2025 models).`,
+);
 
 // ---- Report ---------------------------------------------------------------
 console.log(`Old home page: ${cardFacts.length} product cards, ${jsonLdProducts.length} Google entries, ${Object.keys(stripeLinks).length} checkout links.`);
@@ -154,7 +164,7 @@ for (const c of cardFacts) {
   );
 }
 if (problems.length === 0) {
-  console.log('\nOK: the old home page agrees with itself, and products.ts matches it on every price, spec, colour and link (MSRP and photos removed by the owner).');
+  console.log('\nOK: the old home page agrees with itself, and products.ts matches it on every price, spec, colour and link (MSRP, photos and the 2025 models removed by the owner).');
 } else {
   console.log(`\n${problems.length} problem(s):`);
   for (const p of problems) console.log('  - ' + p);
