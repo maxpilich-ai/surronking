@@ -1,6 +1,10 @@
 ---
 // Lists the bikes from src/data/products.ts. Plain on purpose: the design
 // comes in Module 8. Nothing about a bike, a price or delivery is typed here.
+//
+// Colour picker: one radio button per colour. CSS shows the photo of the
+// checked colour, so it works without JavaScript. Browsers too old for the
+// CSS :has() selector simply keep showing the default colour's photo.
 import { products } from '../data/products.ts';
 import { delivery, pricing } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
@@ -8,6 +12,16 @@ import CopyBanner from '../components/CopyBanner.astro';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`;
+
+const swatchStyle = (swatch: string[]) =>
+  `background: ${swatch.length > 1 ? `linear-gradient(90deg, ${swatch[0]} 50%, ${swatch[1]} 50%)` : swatch[0]}`;
+
+// One CSS rule per colour position: "when colour i is checked, show photo i".
+const mostColours = Math.max(...products.map((p) => p.colours.length));
+const pickerCss = Array.from(
+  { length: mostColours },
+  (_, i) => `.bike:has(input[data-i="${i}"]:checked) .shot[data-i="${i}"] { display: block; }`,
+).join('\n');
 ---
 <!doctype html>
 <html lang="en">
@@ -16,16 +30,25 @@ const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Surron King (new site, in progress)</title>
-    <style>
+    <style is:global>
       body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
       .bike { border-top: 1px solid #ccc; padding: 1rem 0; }
       .bike h2 { margin: 0 0 0.25rem; }
-      .photo { aspect-ratio: 3 / 2; max-width: 24rem; background: #d9d9d9; color: #666; display: grid; place-items: center; font-size: 0.9rem; margin: 0.5rem 0; }
+      .shot { display: none; margin: 0.5rem 0; max-width: 24rem; }
+      .shot.is-default { display: block; }
+      .bike:has(input:checked) .shot { display: none; }
+      .shot img, .photo { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: #ececec; }
+      .photo { color: #666; display: grid; place-items: center; font-size: 0.9rem; }
+      .shot figcaption { font-size: 0.85rem; color: #555; margin-top: 0.25rem; }
       dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; margin: 0.5rem 0; }
       dt { color: #555; }
       dd { margin: 0; }
       .swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #999; border-radius: 50%; vertical-align: -0.1em; }
+      .colours { border: 0; padding: 0; margin: 0.5rem 0; }
+      .colours legend { color: #555; padding: 0; }
+      .colours label { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.25rem 1rem 0.25rem 0; min-height: 2.75rem; cursor: pointer; }
     </style>
+    <style is:inline set:html={pickerCss}></style>
   </head>
   <body>
     <CopyBanner />
@@ -36,7 +59,18 @@ const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered 
     {products.map((p) => (
       <article class="bike">
         <h2>{p.name}</h2>
-        <div class="photo" role="img" aria-label={`Photo of the ${p.name} coming soon`}>Photo coming soon</div>
+        {p.colours.map((c, i) => (
+          <figure class:list={['shot', { 'is-default': c.name === p.defaultColour }]} data-i={i}>
+            {c.photo ? (
+              <img src={c.photo.src} width={c.photo.width} height={c.photo.height} alt={`${p.name} in ${c.photo.shows}`} loading="lazy" />
+            ) : (
+              <div class="photo" role="img" aria-label={`Photo of the ${p.name} in ${c.name} coming soon`}>Photo coming soon</div>
+            )}
+            {c.photo && c.photo.shows !== c.name && (
+              <figcaption>Photo shows {c.photo.shows}. {c.name} photo coming soon.</figcaption>
+            )}
+          </figure>
+        ))}
         <p><strong>{formatUsd(p.priceUsd)}</strong></p>
         <p>{p.summary}</p>
         <dl>
@@ -44,20 +78,17 @@ const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered 
           <dt>Range</dt><dd>{formatNumber(p.rangeMiles)}{p.rangeAtLeast ? '+' : ''} miles</dd>
           <dt>Top speed</dt><dd>{formatNumber(p.topSpeedMph)} mph</dd>
           <dt>Weight</dt><dd>{formatNumber(p.weightLbs)} lbs</dd>
-          <dt>Colours</dt>
-          <dd>
-            {p.colours.map((c, i) => (
-              <>
-                {i > 0 && ', '}
-                <span
-                  class="swatch"
-                  style={`background: ${c.swatch.length > 1 ? `linear-gradient(90deg, ${c.swatch[0]} 50%, ${c.swatch[1]} 50%)` : c.swatch[0]}`}
-                ></span>{' '}
-                {c.name}{c.name === p.defaultColour ? ' (default)' : ''}
-              </>
-            ))}
-          </dd>
         </dl>
+        <fieldset class="colours">
+          <legend>Colour</legend>
+          {p.colours.map((c, i) => (
+            <label>
+              <input type="radio" name={`colour-${p.slug}`} value={c.name} data-i={i} checked={c.name === p.defaultColour} />
+              <span class="swatch" style={swatchStyle(c.swatch)}></span>
+              {c.name}
+            </label>
+          ))}
+        </fieldset>
       </article>
     ))}
   </body>

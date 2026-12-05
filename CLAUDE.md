@@ -32,11 +32,19 @@ target. Only some of it exists so far:
   `products.ts` against them.
 - **A new Light Bee X model is coming.** Do not add it until the owner gives
   its details.
-- **No product photos yet.** The old site's photos were taken from Google
-  without permission, and the source of its videos is unconfirmed. Never copy
-  either out of `legacy/` into the new site. Pages show grey placeholders
-  until the supplier's licensed photos arrive. The owner has already asked
-  the supplier for them.
+- **Photos: only the supplier's.** The supplier gave permission to use her
+  photos (2026-12-05). They go in `public/photos/` and are listed per colour
+  in `products.ts` (`photo`). So far: the 2026 Light Bee X in White
+  (`legacy/lbx-2026.webp`, which the owner confirmed is hers), Green and
+  Purple. Black has no photo yet: it shows the White photo (`shows: 'White'`)
+  and the page says "Photo shows White. Black photo coming soon." Every other
+  photo on the old site was taken from Google without permission, and the
+  source of its videos is unconfirmed: never copy them into the new site
+  (`tests/products.test.ts` fails if one is copied). Colours without a photo
+  show grey placeholders.
+- `photos-new/` in the project folder is the owner's drop folder for photos
+  from the supplier. It is not committed: copy the chosen files into
+  `public/photos/` (and, for the old site, into `legacy-live`).
 - **The live site keeps its old photos until the official ones arrive**
   (owner's decision, 2026-12-04). Do not change the `legacy-live` branch or
   `legacy/` for this. Never rewrite Git history.

@@ -1,11 +1,31 @@
 // Checks src/data/products.ts and src/data/policies.ts for mistakes a person
 // could easily make while editing, and for the owner's content rules.
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, test } from 'node:test';
 import { delivery, pricing } from '../src/data/policies.ts';
 import { brand, products } from '../src/data/products.ts';
 
+const root = path.resolve(import.meta.dirname, '..');
 const unique = (values: string[]) => new Set(values).size === values.length;
+
+/** Width and height read from a PNG or WebP file's header. */
+function imageSize(b: Buffer): { width: number; height: number } | null {
+  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  }
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = b.toString('ascii', 12, 16);
+    if (kind === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) };
+    if (kind === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+    if (kind === 'VP8L') {
+      const bits = b.readUInt32LE(21);
+      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+  }
+  return null;
+}
 
 describe('products.ts', () => {
   test('has at least one bike', () => {
@@ -50,6 +70,36 @@ describe('products.ts', () => {
   test('the default colour is one of the bike\'s colours', () => {
     for (const p of products) {
       assert.ok(p.colours.some((c) => c.name === p.defaultColour), `${p.slug}: default "${p.defaultColour}" is not in its colours`);
+    }
+  });
+
+  test('every photo exists in public/, has the size products.ts says, and shows one of the bike\'s colours', () => {
+    for (const p of products) {
+      for (const c of p.colours) {
+        if (!c.photo) continue;
+        const where = `${p.slug} ${c.name}`;
+        assert.match(c.photo.src, /^\/photos\/[a-z0-9-]+\.(png|webp|jpg)$/, `${where}: photo address "${c.photo.src}"`);
+        const file = path.join(root, 'public', c.photo.src);
+        assert.ok(existsSync(file), `${where}: ${c.photo.src} is not in public/`);
+        assert.deepEqual(imageSize(readFileSync(file)), { width: c.photo.width, height: c.photo.height }, `${where}: width/height do not match the file`);
+        assert.ok(p.colours.some((x) => x.name === c.photo?.shows), `${where}: photo "shows" "${c.photo.shows}", which is not a colour of this bike`);
+      }
+    }
+  });
+
+  test('no old-site photo is reused unless the owner confirmed it is licensed (decision C5)', () => {
+    // The old site's photos were taken from Google without permission. The
+    // owner confirmed (2026-12-05) that this one is the supplier's.
+    const licensedFromOldSite = new Set(['lbx-2026.webp']);
+    const legacyDir = path.join(root, 'legacy');
+    const legacyPhotos = readdirSync(legacyDir).filter((f) => /\.(png|webp|jpe?g)$/i.test(f));
+    const photosDir = path.join(root, 'public', 'photos');
+    for (const file of existsSync(photosDir) ? readdirSync(photosDir) : []) {
+      const bytes = readFileSync(path.join(photosDir, file));
+      for (const old of legacyPhotos) {
+        if (licensedFromOldSite.has(old)) continue;
+        assert.ok(!bytes.equals(readFileSync(path.join(legacyDir, old))), `public/photos/${file} is a copy of the old site's ${old}, which is not licensed`);
+      }
     }
   });
 

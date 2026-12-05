@@ -22,11 +22,26 @@
 /** Brand spelling used in every bike name. Owner's choice (C8). */
 export const brand = 'Surron';
 
+export interface Photo {
+  /** Address of a file in public/, e.g. "/photos/lbx-2026-green.png". */
+  src: string;
+  width: number;
+  height: number;
+  /**
+   * The colour the photo really shows. Usually the same as the colour it is
+   * listed under. When it differs (a stand-in until the right photo arrives),
+   * the page says so next to the photo.
+   */
+  shows: string;
+}
+
 export interface Colour {
-  /** Name shown to visitors, exactly as on the old site. */
+  /** Name shown to visitors. */
   name: string;
   /** One colour for a plain swatch, two for a two-tone swatch. */
   swatch: string[];
+  /** Licensed photo of the bike in this colour. Leave out if there is none: the page shows a grey placeholder. */
+  photo?: Photo;
 }
 
 export interface Product {
@@ -52,9 +67,11 @@ export interface Product {
   legacyPaymentLink: string;
 }
 
-// No photos yet: the old site's photos were taken from Google without
-// permission (owner, C5). Pages show grey placeholders until the supplier's
-// licensed photos arrive. The owner has already sent the supplier the request.
+// Photos: only the supplier's, used with her permission (owner, 2026-12-05).
+// They live in public/photos/. The old site's other photos were taken from
+// Google without permission (owner, C5): never copy them here. A colour with
+// no photo shows a grey placeholder.
+const lbxWhitePhoto: Photo = { src: '/photos/lbx-2026-white.webp', width: 847, height: 600, shows: 'White' };
 
 const yellowBlack: Colour = { name: 'Yellow / Black', swatch: ['#e6c619', '#1a1a1a'] };
 const blackBlue: Colour = { name: 'Black / Blue', swatch: ['#1a1a1a', '#2a5caa'] };
@@ -70,7 +87,14 @@ export const products: Product[] = [
     rangeMiles: 46.6,
     topSpeedMph: 50,
     weightLbs: 125.6,
-    colours: [{ name: 'White', swatch: ['#eef1f4'] }],
+    // Four colours (owner, 2026-12-05). No Black photo yet: it shows the
+    // White photo, and the page says so, until the supplier sends one.
+    colours: [
+      { name: 'White', swatch: ['#eef1f4'], photo: lbxWhitePhoto },
+      { name: 'Black', swatch: ['#1a1a1a'], photo: lbxWhitePhoto },
+      { name: 'Green', swatch: ['#8fa21e'], photo: { src: '/photos/lbx-2026-green.png', width: 720, height: 720, shows: 'Green' } },
+      { name: 'Purple', swatch: ['#3b2f8f'], photo: { src: '/photos/lbx-2026-purple.png', width: 720, height: 720, shows: 'Purple' } },
+    ],
     defaultColour: 'White',
     summary: 'The latest Light Bee X, fresh for 2026 in a clean white finish. Same legendary handling, brand-new look.',
     legacyPaymentLink: 'https://buy.stripe.com/fZu7sK8crbp19xP59K5gc09',

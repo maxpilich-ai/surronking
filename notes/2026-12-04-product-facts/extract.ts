@@ -113,6 +113,8 @@ for (const c of cardFacts) {
 
 // ---- 4. Compare products.ts with the old home page -----------------------
 const num = (text: string) => Number(text.replace(/[^\d.]/g, ''));
+// Owner added Black, Green and Purple to the 2026 Light Bee X on 2026-12-05.
+const ownerAddedColours: Record<string, string[]> = { 'light-bee-x-2026': ['Black', 'Green', 'Purple'] };
 // Owner removed the 2025 models (the supplier does not sell them).
 const isRemoved = (c: CardFacts) => c.name.startsWith('2025 ');
 const removedCount = cardFacts.filter(isRemoved).length;
@@ -139,13 +141,17 @@ for (const c of cardFacts) {
   check(p.topSpeedMph === num(c.speed), `products.ts ${p.slug}: top speed ${p.topSpeedMph}, old page "${c.speed}".`);
   check(p.weightLbs === num(c.weight), `products.ts ${p.slug}: weight ${p.weightLbs}, old page "${c.weight}".`);
   check(p.legacyPaymentLink === c.buyLink, `products.ts ${p.slug}: payment link differs from the old page.`);
+  // Colours the owner added after the old page was copied, so not on it.
+  const added = ownerAddedColours[p.slug] ?? [];
+  const compared = p.colours.filter((x) => !added.includes(x.name));
   check(
-    p.colours.map((x) => x.name).join('|') === c.colours.map((x) => x.name).join('|'),
-    `products.ts ${p.slug}: colours [${p.colours.map((x) => x.name).join(', ')}], old page [${c.colours.map((x) => x.name).join(', ')}].`,
+    compared.map((x) => x.name).join('|') === c.colours.map((x) => x.name).join('|'),
+    `products.ts ${p.slug}: colours [${compared.map((x) => x.name).join(', ')}], old page [${c.colours.map((x) => x.name).join(', ')}].`,
   );
+  check(added.every((name) => p.colours.some((x) => x.name === name)), `products.ts ${p.slug}: missing a colour the owner added (${added.join(', ')}).`);
   const activeColour = c.colours.find((x) => x.active)?.name;
   check(p.defaultColour === activeColour, `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
-  for (const colour of p.colours) {
+  for (const colour of compared) {
     const oldStyle = c.colours.find((x) => x.name === colour.name)?.style.toLowerCase() ?? '';
     for (const hex of colour.swatch) check(oldStyle.includes(hex.toLowerCase()), `products.ts ${p.slug} ${colour.name}: swatch ${hex} not in old "${oldStyle}".`);
   }

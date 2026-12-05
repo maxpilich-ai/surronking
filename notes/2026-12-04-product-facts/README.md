@@ -29,7 +29,7 @@
 | C2 | Made to order: the bike is ordered after the customer buys. Delivery in 4 to 8 weeks. | `policies.ts` → `delivery`. The per-bike `availability` field was removed. |
 | C3 | Describe the 2025 Ultra Bee plainly, with no "fastest" claim. | New summary in `products.ts`: "The biggest and most powerful of our 2025 bikes, with the longest range of the three." (true among the three 2025 models: 21 kW vs 8 and 5; 70+ miles vs 47 and 31) |
 | C4 | Remove labels that cannot be proven (Best Seller, Popular, Best Value). "Entry level" only if true. | No labels in `products.ts`. "Entry level" on the Light Bee X was not true (the Hyper Bee is cheaper and smaller), so it is gone. |
-| C5 | The old photos came from Google without permission. Use grey placeholders. The owner has already sent the supplier a photo request. | Photos removed from `products.ts`. The page shows grey "Photo coming soon" boxes. |
+| C5 | The old photos came from Google without permission. Use grey placeholders. The owner has already sent the supplier a photo request. | Photos removed from `products.ts`. The page shows grey "Photo coming soon" boxes. Since 2026-12-05 the supplier's licensed photos are used where she has sent them (see "Added" below). |
 | C6 | Remove the crossed-out prices. | `msrpUsd` and the savings calculation were removed. |
 | C7 | Leave battery info out for now. | Not in `products.ts`. |
 | C8 | Use the brand spelling "Surron", the manufacturer's own (surron.com). Changed by the owner on 2026-12-05; the first choice was "Sur-Ron". | The `brand` constant in `products.ts` builds every name ("2026 Surron Light Bee X"). |
@@ -39,6 +39,13 @@
 Bee, Hyper Bee). The supplier does not sell them. `products.ts` now holds the
 three 2026 models. `extract.ts` skips the old 2025 cards and fails if a 2025
 model comes back.
+
+**Added (owner, 2026-12-05):** the 2026 Light Bee X comes in White, Black,
+Green and Purple. The supplier gave permission to use her photos: White
+(`lbx-2026.webp` from the old site, confirmed as hers), Green and Purple
+(from `photos-new/`, the 720 px versions). Black shows the White photo with
+the note "Photo shows White. Black photo coming soon." until its photo
+arrives. `extract.ts` knows these three colours are not on the old page.
 
 **Coming later:** a new Light Bee X model. Do not add it until the owner has its details from the supplier.
 
