@@ -1,0 +1,147 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Current state of the code (read this first)
+
+The "Owner's rules" section further down was copied word for word from
+`docs/handbook.md` (Appendix A). It describes the **target** stack (Astro,
+Node, SQLite, `npm` scripts, `src/data/*.ts`). **None of that exists yet.**
+Today the site is a static site with no build step:
+
+- No `package.json`, no dependencies, no tests, no linter, no build.
+- Served as plain files. `CNAME` (`surronking.com`) points to GitHub Pages
+  publishing from `main`, so a push to `main` is effectively a deploy.
+- Until the migration happens, the `npm` commands and the `src/data/`
+  paths in the owner's rules do not work. Do not invent them. Follow the
+  intent of each rule against the current files instead.
+
+### Running it locally
+
+```
+python -m http.server 8000      # from the repo root, then open http://localhost:8000
+```
+
+Forms and checkout are live even locally. Submitting the contact form sends
+a real email, and the BUY NOW buttons open real Stripe payment links.
+
+## Architecture
+
+- `index.html` (~5,800 lines) is the whole store in one file: `<head>` with
+  consent-gated GA loader and JSON-LD product data, then one big `<style>`
+  block (~lines 267–3212), then the markup, then two `<script>` blocks (a
+  small isolated music player next to `<audio id="bgMusic">`, then the main
+  script at the end of `<body>`).
+- `blog.html` and `404.html` are self-contained pages with their own copied
+  CSS. They share nothing with `index.html` at build time.
+- Markup calls JS through inline `onclick=` attributes, so the functions they
+  name (`addToCart`, `selectColor`, `toggleFaq`, `openPolicy`, `toggleCart`,
+  `toggleChatbot`, ...) must stay global.
+- Overlays (cart, mobile menu, policy modal, email popup) share
+  `lockBody()` / `unlockBody()`, which keep a counter of open overlays. Every
+  open must be paired with exactly one close, or page scrolling stays locked.
+- Entry gate: shown on every visit. `acceptEntryGate()` is the single user
+  gesture that both loads Google Analytics (`window.loadAnalytics`) and starts
+  music (`window.startBgMusic`, needed for Safari autoplay rules).
+- No backend. External services only:
+  - Stripe Payment Links: one fixed URL per model, so the chosen colour is
+    **not** sent to Stripe.
+  - FormSubmit.co: the contact form and newsletter POST to it. The recipient
+    address is base64'd in the `atob(...)` calls.
+  - Google Analytics `G-90J4TB8V42`.
+  - Google Fonts.
+- Browser storage (`localStorage`): `surron_cart` (cart, max one bike),
+  `sk_reviews` (reviews, which stay in that visitor's browser only),
+  `surron_cookies` / `surron_terms`.
+- The chatbot is keyword matching (`chatResponses` / `getAIResponse`), not an
+  AI service.
+
+### Product facts are duplicated. Change all copies together
+
+A price, spec, colour or model change must be made in every one of these, or
+the site contradicts itself:
+
+1. The product card markup in `#bikes` (price, "YOU SAVE", speedometer
+   `data-speed` / `--needle-end`, colour swatches, BUY NOW link, the
+   `addToCart('<name>', <price>, this)` arguments).
+2. JSON-LD `Product` blocks in `<head>`.
+3. `stripeLinks` (keyed by exact product name, which must match the
+   `addToCart` name).
+4. `bikeColors` and `bikeImages` (keyed by `data-bike` id; the colour names
+   must match the swatch tooltip text exactly).
+5. `bikeKB` and `chatResponses` in the chatbot (currently only know the 2025
+   models).
+6. The `<select id="rBike">` in the review form.
+7. `sitemap.xml` (videos) and the `blog.html` articles.
+
+The legal text also exists twice: the entry gate's inline paragraph and
+`policyData.terms`.
+
+### Known dead code and unused files
+
+`makeBikeSVG`, `bikeColorDefs`, `getSelectedColor`, `launchConfetti`,
+`originalContactHandler` and `currentBike` are unused, and so is the
+`img[data-src]` lazy loader (no element has `data-src`). The files
+`on-my-own.mp3`, `favicon.png`, `favicon-32.png` and `lightBeeX-4.png` are
+not referenced by any page.
+
+---
+
+## Owner's rules (from docs/handbook.md, Appendix A, verbatim)
+
+```text
+# surronking.com
+
+## What this is
+A small web store I host myself from my own PC, reached through a Cloudflare
+Tunnel. I am learning as we build: explain in plain words and keep answers short.
+
+## Stack
+TypeScript on Node.js LTS. Astro in server mode. SQLite in DATA_DIR. Stripe
+Checkout. Email through the Maton Gmail gateway. Cloudflare for DNS and tunnel.
+
+## Commands
+npm run dev         development server
+npm run build       build the site
+npm start           live copy, port 8080
+npm run stage       stage copy, port 8081, test data, MAIL_MODE=log
+npm run check       typecheck, tests, browser run, secret scan
+npm run backup      copy the live data folder to the backup folder
+
+## Rules that always apply
+1. Secrets live only in environment variables. Never print one, never write one
+   to a file, never commit one. Refer to a key by its variable name only.
+2. Never test on live data. Use the stage copy.
+3. Ask me first, and wait for my yes, before you: restart the live site, delete
+   anything, send a real email, spend money, or remove something visitors can
+   see.
+4. Cloudflare: the key in CLOUDFLARE_API_KEY (used with CLOUDFLARE_EMAIL) has
+   FULL access to my account. Reading is always fine. Before any call that
+   creates, changes or deletes something there, show me exactly what will
+   change and wait for my yes. Never delete a domain, and never touch billing,
+   members or the domain's registration unless I ask for that in my own words.
+5. One change at a time. After each: run the checks, show me proof, commit with
+   a message a stranger would understand.
+6. Look before you change. Read the file or run the command instead of
+   guessing. Check the current official docs for Astro, Stripe, Cloudflare and
+   Maton before using them: your memory of them may be out of date.
+7. Every fact on the site (spec, price, colour, delivery time, policy) comes
+   from src/data/products.ts or src/data/policies.ts. Never type a number or a
+   promise into a page by hand.
+8. No invented reviews, counters, countdowns or urgency. Every claim is true.
+9. Design: only the tokens and components in the design system. One accent
+   colour. No emoji as icons. Nothing that moves on its own. No pop-ups on
+   arrival. Phone width first.
+10. The app must run on Windows, Mac and Linux. OS-specific code only in
+    scripts/.
+11. Private logic stays on the server. The browser gets results only.
+12. One stage server and one headless browser at a time. Stop what you start.
+13. Investigations go in notes/[date]-[topic]/ with a README of what was
+    checked, found and changed, plus the scripts used.
+
+## Where things are
+Code:     this folder (git)
+Data:     the folder in DATA_DIR, outside this project. Never in git.
+Backups:  the folder in BACKUP_DIR
+Handbook: docs/handbook.md
+```
