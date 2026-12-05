@@ -96,7 +96,7 @@ export const products: Product[] = [
       { name: 'Purple', swatch: ['#3b2f8f'], photo: { src: '/photos/lbx-2026-purple.png', width: 720, height: 720, shows: 'Purple' } },
     ],
     defaultColour: 'White',
-    summary: 'The latest Light Bee X, fresh for 2026 in a clean white finish. Same legendary handling, brand-new look.',
+    summary: 'The 2026 Light Bee X. Light, quick and easy to handle, in White, Black, Green or Purple.',
     legacyPaymentLink: 'https://buy.stripe.com/fZu7sK8crbp19xP59K5gc09',
   },
   {
