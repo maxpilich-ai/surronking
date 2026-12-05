@@ -2,19 +2,60 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Current state of the code (read this first)
+## Current state (read this first)
 
-The "Owner's rules" section further down was copied word for word from
-`docs/handbook.md` (Appendix A). It describes the **target** stack (Astro,
-Node, SQLite, `npm` scripts, `src/data/*.ts`). **None of that exists yet.**
-Today the site is a static site with no build step:
+The project is being rebuilt from a one-file static site into an Astro app,
+one plan step at a time. The "Owner's rules" section further down (copied
+word for word from `docs/handbook.md`, Appendix A) describes the finished
+target. Only some of it exists so far:
 
-- No `package.json`, no dependencies, no tests, no linter, no build.
-- Served as plain files. `CNAME` (`surronking.com`) points to GitHub Pages
-  publishing from `main`, so a push to `main` is effectively a deploy.
-- Until the migration happens, the `npm` commands and the `src/data/`
-  paths in the owner's rules do not work. Do not invent them. Follow the
-  intent of each rule against the current files instead.
+- **Done (step 1):** Astro 7 in server mode with the standalone Node adapter,
+  settings checks, `/healthz`, a placeholder `/`.
+- **Not yet:** `src/data/products.ts` (step 2), SQLite (step 3), the stage copy
+  and `npm run stage` (step 4), `npm run check` (step 5), `npm run backup`.
+  Do not pretend these exist.
+
+### Where the live site comes from
+
+- **surronking.com is still the OLD site**, served by GitHub Pages from the
+  **`legacy-live` branch**. Changes to the live site go on that branch.
+- `main` holds the new app, plus `legacy/`, a reference copy of the old site.
+  Pushing `main` does not change the live site.
+- Leave `legacy/` unchanged. Read it for content (facts, texts, photos) and
+  never copy its code.
+
+### Commands
+
+```
+npm install          install the tools (first time, or after package.json changes)
+npm run dev          development server, reloads on save: .env.dev → http://127.0.0.1:4321
+npm run build        build the site into dist/
+npm start            run the built site: .env.live → http://127.0.0.1:8080
+npm run typecheck    TypeScript + Astro checks (astro check)
+```
+
+There are no tests yet. Stop every server you start.
+
+### How settings work
+
+- Each copy has its own settings file: `.env.dev`, `.env.live`, and later
+  `.env.stage`. These are git-ignored and stay on this PC. `.env.example` is
+  the committed template.
+- `src/lib/config.ts` reads and checks `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`
+  and `MAIL_MODE`. `src/start.ts` (run directly by Node, which strips the type
+  labels) checks them before importing `dist/server/entry.mjs`. If anything
+  is missing or wrong, it exits with a clear message. It also refuses a
+  `DATA_DIR` inside the project.
+- The built server reads `HOST` and `PORT` itself at runtime, so one build
+  serves every copy. `astro.config.mjs` uses them only for `npm run dev`.
+- Data folders live outside the project, under `C:\SiteData\surronking\`
+  (`live`, `dev`, later `stage`).
+- `tsconfig.json` sets `erasableSyntaxOnly`. Do not use TypeScript syntax that
+  Node cannot strip (enums, namespaces, constructor parameter properties) in
+  anything `src/start.ts` imports.
+- The Node adapter logs "Enabling sessions with filesystem storage". Sessions
+  are unused. If they are ever used, their storage must point inside
+  `DATA_DIR`, not the project.
 
 ### Settings vs secrets (owner's rule)
 
@@ -28,16 +69,11 @@ Today the site is a static site with no build step:
 - If a secret is missing, name the variable to set. Never ask for its value,
   print it, or write it anywhere.
 
-### Running it locally
+## The old site (`legacy/`): reference only
 
-```
-python -m http.server 8000      # from the repo root, then open http://localhost:8000
-```
-
-Forms and checkout are live even locally. Submitting the contact form sends
-a real email, and the BUY NOW buttons open real Stripe payment links.
-
-## Architecture
+To view it: `python -m http.server 8000` from inside `legacy/`. Its forms and
+checkout are live even locally. The contact form sends a real email, and BUY
+NOW opens real Stripe payment links. All paths below are inside `legacy/`.
 
 - `index.html` (~5,800 lines) is the whole store in one file: `<head>` with
   consent-gated GA loader and JSON-LD product data, then one big `<style>`

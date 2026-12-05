@@ -1,0 +1,10 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    // src/start.ts is run by Node directly, which only strips type labels.
+    // This makes TypeScript reject syntax Node cannot strip (e.g. enums).
+    "erasableSyntaxOnly": true
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "legacy", "node_modules"]
+}
