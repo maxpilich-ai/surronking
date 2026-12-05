@@ -119,8 +119,10 @@ for (const c of cardFacts) {
     problems.push(`products.ts: missing "${c.name}".`);
     continue;
   }
+  // Owner decisions of 2026-12-04, so NOT compared any more: crossed-out MSRP
+  // removed (C6), photos removed until licensed (C5), Ultra Bee summary
+  // rewritten (C3).
   check(p.priceUsd === c.price, `products.ts ${p.slug}: price ${p.priceUsd}, old page ${c.price}.`);
-  check(p.msrpUsd === c.msrp, `products.ts ${p.slug}: MSRP ${p.msrpUsd}, old page ${c.msrp}.`);
   check(p.motorKw === num(c.motor), `products.ts ${p.slug}: motor ${p.motorKw} kW, old page "${c.motor}".`);
   check(p.rangeMiles === num(c.range), `products.ts ${p.slug}: range ${p.rangeMiles}, old page "${c.range}".`);
   check(Boolean(p.rangeAtLeast) === c.range.includes('+'), `products.ts ${p.slug}: "or more" on range does not match "${c.range}".`);
@@ -134,8 +136,6 @@ for (const c of cardFacts) {
   const activeColour = c.colours.find((x) => x.active)?.name;
   check(p.defaultColour === activeColour, `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
   for (const colour of p.colours) {
-    const oldPhoto = bikeImages[c.bikeId]?.[colour.name];
-    check(colour.photo === oldPhoto, `products.ts ${p.slug} ${colour.name}: photo "${colour.photo}", old page "${oldPhoto}".`);
     const oldStyle = c.colours.find((x) => x.name === colour.name)?.style.toLowerCase() ?? '';
     for (const hex of colour.swatch) check(oldStyle.includes(hex.toLowerCase()), `products.ts ${p.slug} ${colour.name}: swatch ${hex} not in old "${oldStyle}".`);
   }
@@ -152,7 +152,7 @@ for (const c of cardFacts) {
   );
 }
 if (problems.length === 0) {
-  console.log('\nOK: the old home page agrees with itself, and products.ts matches it on every number, colour, photo and link.');
+  console.log('\nOK: the old home page agrees with itself, and products.ts matches it on every price, spec, colour and link (MSRP and photos removed by the owner).');
 } else {
   console.log(`\n${problems.length} problem(s):`);
   for (const p of problems) console.log('  - ' + p);

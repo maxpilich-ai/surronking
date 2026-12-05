@@ -1,13 +1,12 @@
 ---
-// Step 2: lists the six bikes from src/data/products.ts. Plain on purpose:
-// the design comes in Module 8. Nothing about a bike is typed here.
-import { products, savingUsd } from '../data/products.ts';
+// Lists the six bikes from src/data/products.ts. Plain on purpose: the design
+// comes in Module 8. Nothing about a bike, a price or delivery is typed here.
+import { products } from '../data/products.ts';
+import { delivery, pricing } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 
-const waiting = products.reduce(
-  (count, p) => count + (p.summary === null ? 1 : 0) + (p.availability === null ? 1 : 0),
-  0,
-);
+const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
+const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`;
 ---
 <!doctype html>
 <html lang="en">
@@ -20,37 +19,29 @@ const waiting = products.reduce(
       body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
       .bike { border-top: 1px solid #ccc; padding: 1rem 0; }
       .bike h2 { margin: 0 0 0.25rem; }
-      .msrp { text-decoration: line-through; color: #666; }
+      .photo { aspect-ratio: 3 / 2; max-width: 24rem; background: #d9d9d9; color: #666; display: grid; place-items: center; font-size: 0.9rem; margin: 0.5rem 0; }
       dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; margin: 0.5rem 0; }
       dt { color: #555; }
       dd { margin: 0; }
       .swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #999; border-radius: 50%; vertical-align: -0.1em; }
-      .waiting { background: #fff3cd; padding: 0 0.3em; }
     </style>
   </head>
   <body>
     <h1>Surron King: bikes</h1>
     <p>New site under construction. {products.length} bikes, all read from <code>src/data/products.ts</code>.</p>
-    {waiting > 0 && (
-      <p class="waiting">{waiting} facts are waiting for the owner to decide (marked like this below).</p>
-    )}
+    <p>Prices include {included}. {deliveryText}</p>
 
     {products.map((p) => (
       <article class="bike">
         <h2>{p.name}</h2>
-        <p>
-          <strong>{formatUsd(p.priceUsd)}</strong>{' '}
-          <span class="msrp">{formatUsd(p.msrpUsd)}</span>{' '}
-          (saves {formatUsd(savingUsd(p))})
-        </p>
-        {p.summary === null ? <p class="waiting">Description: waiting for the owner.</p> : <p>{p.summary}</p>}
+        <div class="photo" role="img" aria-label={`Photo of the ${p.name} coming soon`}>Photo coming soon</div>
+        <p><strong>{formatUsd(p.priceUsd)}</strong></p>
+        <p>{p.summary}</p>
         <dl>
           <dt>Motor</dt><dd>{formatNumber(p.motorKw)} kW</dd>
           <dt>Range</dt><dd>{formatNumber(p.rangeMiles)}{p.rangeAtLeast ? '+' : ''} miles</dd>
           <dt>Top speed</dt><dd>{formatNumber(p.topSpeedMph)} mph</dd>
           <dt>Weight</dt><dd>{formatNumber(p.weightLbs)} lbs</dd>
-          <dt>Availability</dt>
-          <dd>{p.availability === null ? <span class="waiting">waiting for the owner</span> : p.availability === 'in-stock' ? 'In stock' : 'Made to order'}</dd>
           <dt>Colours</dt>
           <dd>
             {p.colours.map((c, i) => (

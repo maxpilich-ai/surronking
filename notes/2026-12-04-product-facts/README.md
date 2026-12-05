@@ -21,7 +21,21 @@
   decided for you. Where a contradiction touches `products.ts`, the field is
   `null`, and the new home page shows it as "waiting for the owner".
 
-## Conflicts for the owner to settle
+## Owner's decisions (2026-12-04): all nine settled
+
+| # | Decision | Where it lives now |
+|---|---|---|
+| C1 | Tax **and** shipping are included in the price. | `src/data/policies.ts` → `pricing` |
+| C2 | Made to order: the bike is ordered after the customer buys. Delivery in 4 to 8 weeks. | `policies.ts` → `delivery`. The per-bike `availability` field was removed. |
+| C3 | Describe the 2025 Ultra Bee plainly, with no "fastest" claim. | New summary in `products.ts`: "The biggest and most powerful of our 2025 bikes, with the longest range of the three." (true among the three 2025 models: 21 kW vs 8 and 5; 70+ miles vs 47 and 31) |
+| C4 | Remove labels that cannot be proven (Best Seller, Popular, Best Value). "Entry level" only if true. | No labels in `products.ts`. "Entry level" on the Light Bee X was not true (the Hyper Bee is cheaper and smaller), so it is gone. |
+| C5 | The old photos came from Google without permission. Use grey placeholders, and ask the supplier for photos. | Photos removed from `products.ts`. The page shows grey "Photo coming soon" boxes. The request list is in `photo-request.md` and in the shareable doc "Photo request for the supplier". |
+| C6 | Remove the crossed-out prices. | `msrpUsd` and the savings calculation were removed. |
+| C7 | Leave battery info out for now. | Not in `products.ts`. |
+| C8 | Use the official brand spelling. | The official site (sur-ron.com now forwards to **surron.com**) writes "SURRON" in its logo and "Surron" in text. Names stay "Surron". Use "Surron", never "Sur-Ron", in new text. |
+| C9 | The 2026 specs are confirmed. | Unchanged. |
+
+## Conflicts as found (before the decisions above)
 
 | # | Question | What the old home page says | Where it shows in products.ts |
 |---|---|---|---|
