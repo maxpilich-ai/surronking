@@ -1,0 +1,61 @@
+// Checks that bad settings are refused with a clear message.
+// Uses the system's temp folder for paths, so it runs the same on Windows and Linux.
+import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, test } from 'node:test';
+import { ConfigError, assertDataDirOutside, loadConfig } from '../src/lib/config.ts';
+
+const good = {
+  SITE_COPY: 'stage',
+  HOST: '127.0.0.1',
+  PORT: '8081',
+  DATA_DIR: path.join(os.tmpdir(), 'surronking-test-data'),
+  SITE_URL: 'http://localhost:8081/',
+  MAIL_MODE: 'log',
+};
+
+const refusedWith = (env: Record<string, string | undefined>, text: string) =>
+  assert.throws(() => loadConfig(env), (error: unknown) => error instanceof ConfigError && error.message.includes(text));
+
+describe('loadConfig', () => {
+  test('accepts good settings and tidies the site address', () => {
+    const config = loadConfig(good);
+    assert.equal(config.port, 8081);
+    assert.equal(config.siteCopy, 'stage');
+    assert.equal(config.siteUrl, 'http://localhost:8081');
+  });
+
+  test('names every missing setting', () => {
+    refusedWith({}, 'DATA_DIR is not set');
+    refusedWith({ ...good, SITE_COPY: undefined }, 'SITE_COPY is not set');
+  });
+
+  test('refuses a bad port, a relative data folder, a bad address and unknown values', () => {
+    refusedWith({ ...good, PORT: '99999' }, 'PORT must be');
+    refusedWith({ ...good, DATA_DIR: 'siteData' }, 'DATA_DIR must be a full path');
+    refusedWith({ ...good, SITE_URL: 'surronking.com' }, 'SITE_URL must be');
+    refusedWith({ ...good, MAIL_MODE: 'yes' }, 'MAIL_MODE must be');
+    refusedWith({ ...good, SITE_COPY: 'staging' }, 'SITE_COPY must be');
+  });
+
+  test('only the live copy may send real email', () => {
+    refusedWith({ ...good, SITE_COPY: 'stage', MAIL_MODE: 'send' }, 'only allowed when SITE_COPY=live');
+    refusedWith({ ...good, SITE_COPY: 'dev', MAIL_MODE: 'send' }, 'only allowed when SITE_COPY=live');
+    assert.equal(loadConfig({ ...good, SITE_COPY: 'live', MAIL_MODE: 'send' }).mailMode, 'send');
+  });
+});
+
+describe('assertDataDirOutside', () => {
+  const project = path.join(os.tmpdir(), 'surronking-project');
+
+  test('refuses the project folder itself and anything inside it', () => {
+    assert.throws(() => assertDataDirOutside(project, project), ConfigError);
+    assert.throws(() => assertDataDirOutside(path.join(project, 'data'), project), ConfigError);
+  });
+
+  test('accepts a folder next to or outside the project', () => {
+    assertDataDirOutside(path.join(os.tmpdir(), 'surronking-data'), project);
+    assertDataDirOutside(path.join(os.tmpdir(), 'surronking-project-data'), project);
+  });
+});

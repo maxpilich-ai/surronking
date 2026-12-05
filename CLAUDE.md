@@ -43,8 +43,11 @@ target. Only some of it exists so far:
 - **Done (step 4):** a stage copy (`npm run stage`, port 8081, own data
   folder, `MAIL_MODE=log`). Stage and dev pages show a red banner naming the
   copy.
-- **Not yet:** `npm run check` (step 5), `npm run backup`. Do not pretend
-  these exist.
+- **Done (step 5):** `npm run check` runs the type check, the tests and the
+  secret scan.
+- **Not yet:** the browser run in `npm run check` (the owner's rules list
+  it; it comes once there are real pages to click through), and
+  `npm run backup`. Do not pretend these exist.
 
 ### Database rules
 
@@ -82,12 +85,34 @@ npm run build        build the site into dist/
 npm start            run the built site, LIVE copy:  .env.live  → http://127.0.0.1:8080
 npm run stage        run the built site, STAGE copy: .env.stage → http://127.0.0.1:8081
 npm run typecheck    TypeScript + Astro checks (astro check)
+npm test             all tests in tests/ (Node's built-in test runner)
+npm run secrets      secret scan: tools/secret-scan.ts
+npm run check        typecheck + tests + secret scan. Run before every commit.
 ```
 
 `start` and `stage` both run the last build, so run `npm run build` first.
-Only one stage server at a time (owner's rule 12).
+Only one stage server at a time (owner's rule 12). Stop every server you
+start.
 
-There are no tests yet. Stop every server you start.
+**Running one test:** `node --test tests/products.test.ts` (one file), or
+`node --test --test-name-pattern="default colour" "tests/**/*.test.ts"`
+(by name).
+
+### Tests and the secret scan
+
+- Tests are plain `.ts` files in `tests/`, run by `node --test` with no extra
+  tools installed. Use temp folders (`os.tmpdir()`) for paths, never `C:\`
+  paths, so they pass on Linux too.
+- `tests/products.test.ts` also enforces the owner's content rules (no
+  "fastest", "best seller", "best value", "popular" or "MSRP" in names and
+  summaries). Never weaken a test to make it pass. Ask the owner.
+- The secret scan checks every file Git would publish, plus the `.env.*`
+  files. These may only contain `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`,
+  `SITE_URL` and `MAIL_MODE` (`ALLOWED_SETTINGS` in `tools/secrets.ts`). It
+  also looks for the exact values of environment variables whose names look
+  secret. It prints place and kind, never the value.
+- Test code that needs a fake key must glue it together at runtime (see
+  `tests/secrets.test.ts`), or the scan will flag the test itself.
 
 ### How settings work
 

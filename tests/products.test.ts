@@ -1,0 +1,80 @@
+// Checks src/data/products.ts and src/data/policies.ts for mistakes a person
+// could easily make while editing, and for the owner's content rules.
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { delivery, pricing } from '../src/data/policies.ts';
+import { brand, products } from '../src/data/products.ts';
+
+const unique = (values: string[]) => new Set(values).size === values.length;
+
+describe('products.ts', () => {
+  test('has at least one bike', () => {
+    assert.ok(products.length > 0);
+  });
+
+  test('every bike has its own address (slug) made of lowercase letters, digits and dashes', () => {
+    for (const p of products) assert.match(p.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/, `bad slug "${p.slug}"`);
+    assert.ok(unique(products.map((p) => p.slug)), 'two bikes share the same slug');
+  });
+
+  test('every name is unique and starts with "<year> <brand> "', () => {
+    assert.ok(unique(products.map((p) => p.name)), 'two bikes share the same name');
+    for (const p of products) {
+      assert.ok(p.name.startsWith(`${p.modelYear} ${brand} `), `"${p.name}" should start with "${p.modelYear} ${brand} "`);
+    }
+  });
+
+  test('prices are whole dollars above zero', () => {
+    for (const p of products) assert.ok(Number.isInteger(p.priceUsd) && p.priceUsd > 0, `${p.slug}: price ${p.priceUsd}`);
+  });
+
+  test('specs are numbers above zero', () => {
+    for (const p of products) {
+      for (const [label, value] of Object.entries({ motorKw: p.motorKw, rangeMiles: p.rangeMiles, topSpeedMph: p.topSpeedMph, weightLbs: p.weightLbs })) {
+        assert.ok(Number.isFinite(value) && value > 0, `${p.slug}: ${label} is ${value}`);
+      }
+    }
+  });
+
+  test('every bike has colours with unique names and valid swatches', () => {
+    for (const p of products) {
+      assert.ok(p.colours.length > 0, `${p.slug}: no colours`);
+      assert.ok(unique(p.colours.map((c) => c.name)), `${p.slug}: two colours share a name`);
+      for (const c of p.colours) {
+        assert.ok(c.swatch.length === 1 || c.swatch.length === 2, `${p.slug} ${c.name}: swatch needs 1 or 2 colours`);
+        for (const hex of c.swatch) assert.match(hex, /^#[0-9a-fA-F]{6}$/, `${p.slug} ${c.name}: bad swatch "${hex}"`);
+      }
+    }
+  });
+
+  test('the default colour is one of the bike\'s colours', () => {
+    for (const p of products) {
+      assert.ok(p.colours.some((c) => c.name === p.defaultColour), `${p.slug}: default "${p.defaultColour}" is not in its colours`);
+    }
+  });
+
+  test('payment links are Stripe links', () => {
+    for (const p of products) assert.match(p.legacyPaymentLink, /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/, `${p.slug}: bad payment link`);
+  });
+
+  test('owner\'s content rules: no unprovable claims in names or summaries', () => {
+    // Owner's decisions C3, C4, C6 (notes/2026-12-04-product-facts/README.md).
+    const banned = /\b(fastest|best[- ]seller|best value|popular|msrp|below retail)\b/i;
+    for (const p of products) {
+      assert.ok(p.summary.trim().length > 0, `${p.slug}: empty summary`);
+      for (const text of [p.name, p.summary]) assert.doesNotMatch(text, banned, `${p.slug}: "${text}"`);
+    }
+  });
+});
+
+describe('policies.ts', () => {
+  test('delivery window is sensible', () => {
+    assert.ok(Number.isInteger(delivery.minWeeks) && delivery.minWeeks > 0);
+    assert.ok(delivery.maxWeeks >= delivery.minWeeks);
+  });
+
+  test('pricing flags are true/false values', () => {
+    assert.equal(typeof pricing.includesTax, 'boolean');
+    assert.equal(typeof pricing.includesShipping, 'boolean');
+  });
+});
