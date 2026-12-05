@@ -7,6 +7,16 @@
 // of 2026-12-04 (see notes/2026-12-04-product-facts/README.md). To prove the
 // numbers still match the old page, run:
 //   node notes/2026-12-04-product-facts/extract.ts
+//
+// SPECS NOT YET VERIFIED: the owner believes they are right and has asked the
+// supplier for the official spec sheets. Check every number against them when
+// they arrive.
+//
+// A new Light Bee X model is coming. Do not add it until the owner has its
+// details from the supplier.
+
+/** Brand spelling used in every bike name. Owner's choice (C8). */
+export const brand = 'Sur-Ron';
 
 export interface Colour {
   /** Name shown to visitors, exactly as on the old site. */
@@ -18,7 +28,7 @@ export interface Colour {
 export interface Product {
   /** The bike's address: /bikes/<slug>. Never change it once live. */
   slug: string;
-  /** Official brand spelling: "Surron" (surron.com). */
+  /** Built from `brand`, e.g. "2025 Sur-Ron Light Bee X". */
   name: string;
   modelYear: number;
   /** What the customer pays, in US dollars. Tax and shipping included (policies.ts). */
@@ -38,9 +48,9 @@ export interface Product {
   legacyPaymentLink: string;
 }
 
-// No photos yet: the old site's photos were not licensed. Pages show grey
-// placeholders until the supplier's photos arrive (see the photo request in
-// notes/2026-12-04-product-facts/photo-request.md).
+// No photos yet: the old site's photos were taken from Google without
+// permission (owner, C5). Pages show grey placeholders until the supplier's
+// licensed photos arrive. The owner has already sent the supplier the request.
 
 const yellowBlack: Colour = { name: 'Yellow / Black', swatch: ['#e6c619', '#1a1a1a'] };
 const blackBlue: Colour = { name: 'Black / Blue', swatch: ['#1a1a1a', '#2a5caa'] };
@@ -49,7 +59,7 @@ const blackGreen: Colour = { name: 'Black / Green', swatch: ['#1a1a1a', '#27ae60
 export const products: Product[] = [
   {
     slug: 'light-bee-x-2025',
-    name: '2025 Surron Light Bee X',
+    name: `2025 ${brand} Light Bee X`,
     modelYear: 2025,
     priceUsd: 4300,
     motorKw: 8,
@@ -67,7 +77,7 @@ export const products: Product[] = [
   },
   {
     slug: 'ultra-bee-2025',
-    name: '2025 Surron Ultra Bee',
+    name: `2025 ${brand} Ultra Bee`,
     modelYear: 2025,
     priceUsd: 5600,
     motorKw: 21,
@@ -85,7 +95,7 @@ export const products: Product[] = [
   },
   {
     slug: 'hyper-bee-2025',
-    name: '2025 Surron Hyper Bee',
+    name: `2025 ${brand} Hyper Bee`,
     modelYear: 2025,
     priceUsd: 2900,
     motorKw: 5,
@@ -104,7 +114,7 @@ export const products: Product[] = [
   },
   {
     slug: 'light-bee-x-2026',
-    name: '2026 Surron Light Bee X',
+    name: `2026 ${brand} Light Bee X`,
     modelYear: 2026,
     priceUsd: 4500,
     motorKw: 10,
@@ -118,7 +128,7 @@ export const products: Product[] = [
   },
   {
     slug: 'ultra-bee-x-hp-2026',
-    name: '2026 Surron Ultra Bee X HP',
+    name: `2026 ${brand} Ultra Bee X HP`,
     modelYear: 2026,
     priceUsd: 5900,
     motorKw: 24.5,
@@ -135,7 +145,7 @@ export const products: Product[] = [
   },
   {
     slug: 'hyper-bee-x-2026',
-    name: '2026 Surron Hyper Bee X',
+    name: `2026 ${brand} Hyper Bee X`,
     modelYear: 2026,
     priceUsd: 3100,
     motorKw: 8,

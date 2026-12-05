@@ -9,7 +9,7 @@
 // the JSON-LD (Google data), stripeLinks, bikeColors and bikeImages.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { products } from '../../src/data/products.ts';
+import { brand, products } from '../../src/data/products.ts';
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 const html = readFileSync(path.join(root, 'legacy', 'index.html'), 'utf8');
@@ -114,9 +114,11 @@ for (const c of cardFacts) {
 // ---- 4. Compare products.ts with the old home page -----------------------
 const num = (text: string) => Number(text.replace(/[^\d.]/g, ''));
 for (const c of cardFacts) {
-  const p = products.find((x) => x.name === c.name);
+  // Owner's choice C8: the old page says "Surron", products.ts uses `brand`.
+  const expectedName = c.name.replace('Surron', brand);
+  const p = products.find((x) => x.name === expectedName);
   if (!p) {
-    problems.push(`products.ts: missing "${c.name}".`);
+    problems.push(`products.ts: missing "${expectedName}" (old page: "${c.name}").`);
     continue;
   }
   // Owner decisions of 2026-12-04, so NOT compared any more: crossed-out MSRP

@@ -21,11 +21,20 @@ target. Only some of it exists so far:
   the owner chose it, so say so in the commit.
 - **Owner's content rules from step 2:** no crossed-out "MSRP" prices, no
   savings claims, and no labels that cannot be proven (Best Seller, Popular,
-  Best Value). Brand spelling is "Surron", never "Sur-Ron".
+  Best Value).
+- **Brand spelling is "Sur-Ron"** (owner's choice). Use the `brand` constant
+  in `products.ts`, never a typed brand name. The manufacturer's own site
+  (surron.com) writes "Surron". The owner knows this and chose "Sur-Ron".
+- **Specs are not yet verified.** The owner has asked the supplier for the
+  official spec sheets. When they arrive, check every number in
+  `products.ts` against them.
+- **A new Light Bee X model is coming.** Do not add it until the owner gives
+  its details.
 - **No product photos yet.** The old site's photos were taken from Google
   without permission, and the source of its videos is unconfirmed. Never copy
-  either out of `legacy/` into the new site. Pages show grey placeholders until the supplier's licensed photos
-  arrive (`notes/2026-12-04-product-facts/photo-request.md`).
+  either out of `legacy/` into the new site. Pages show grey placeholders
+  until the supplier's licensed photos arrive. The owner has already asked
+  the supplier for them.
 - **Not yet:** SQLite (step 3), the stage copy and `npm run stage` (step 4),
   `npm run check` (step 5), `npm run backup`. Do not pretend these exist.
 
