@@ -121,7 +121,8 @@ for (const c of cardFacts) {
     check(!products.some((p) => p.modelYear === 2025), `products.ts still has a 2025 model, but the owner removed them all ("${c.name}").`);
     continue;
   }
-  // Owner's choice C8: the old page says "Surron", products.ts uses `brand`.
+  // Owner's choice C8: products.ts builds names from `brand` (now "Surron",
+  // the same as the old page), so the spelling can change in one place.
   const expectedName = c.name.replace('Surron', brand);
   const p = products.find((x) => x.name === expectedName);
   if (!p) {

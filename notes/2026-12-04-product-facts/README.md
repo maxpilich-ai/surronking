@@ -32,7 +32,7 @@
 | C5 | The old photos came from Google without permission. Use grey placeholders. The owner has already sent the supplier a photo request. | Photos removed from `products.ts`. The page shows grey "Photo coming soon" boxes. |
 | C6 | Remove the crossed-out prices. | `msrpUsd` and the savings calculation were removed. |
 | C7 | Leave battery info out for now. | Not in `products.ts`. |
-| C8 | Use the brand spelling "Sur-Ron". | The `brand` constant in `products.ts` builds every name ("2025 Sur-Ron Light Bee X"). Note: the manufacturer's own site writes "Surron" (sur-ron.com forwards to surron.com). The owner was told this and chose "Sur-Ron". Change it in that one constant if needed. |
+| C8 | Use the brand spelling "Surron", the manufacturer's own (surron.com). Changed by the owner on 2026-12-05; the first choice was "Sur-Ron". | The `brand` constant in `products.ts` builds every name ("2026 Surron Light Bee X"). |
 | C9 | The owner believes the 2026 specs are right, and has asked the supplier for official spec sheets. | Unchanged for now. **Check every number against the spec sheets when they arrive.** |
 
 **Removed (owner, 2026-12-04):** the three 2025 models (Light Bee X, Ultra

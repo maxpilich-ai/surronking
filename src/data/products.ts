@@ -20,7 +20,7 @@
 // details from the supplier.
 
 /** Brand spelling used in every bike name. Owner's choice (C8). */
-export const brand = 'Sur-Ron';
+export const brand = 'Surron';
 
 export interface Colour {
   /** Name shown to visitors, exactly as on the old site. */
@@ -32,7 +32,7 @@ export interface Colour {
 export interface Product {
   /** The bike's address: /bikes/<slug>. Never change it once live. */
   slug: string;
-  /** Built from `brand`, e.g. "2025 Sur-Ron Light Bee X". */
+  /** Built from `brand`, e.g. "2026 Surron Light Bee X". */
   name: string;
   modelYear: number;
   /** What the customer pays, in US dollars. Tax and shipping included (policies.ts). */

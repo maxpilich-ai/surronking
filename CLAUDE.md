@@ -24,9 +24,9 @@ target. Only some of it exists so far:
 - **Owner's content rules from step 2:** no crossed-out "MSRP" prices, no
   savings claims, and no labels that cannot be proven (Best Seller, Popular,
   Best Value).
-- **Brand spelling is "Sur-Ron"** (owner's choice). Use the `brand` constant
-  in `products.ts`, never a typed brand name. The manufacturer's own site
-  (surron.com) writes "Surron". The owner knows this and chose "Sur-Ron".
+- **Brand spelling is "Surron"**, the manufacturer's own spelling (surron.com).
+  Owner's choice of 2026-12-05, replacing the earlier "Sur-Ron". Use the
+  `brand` constant in `products.ts`, never a typed brand name.
 - **Specs are not yet verified.** The owner has asked the supplier for the
   official spec sheets. When they arrive, check every number in
   `products.ts` against them.
