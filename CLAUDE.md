@@ -16,6 +16,18 @@ Today the site is a static site with no build step:
   paths in the owner's rules do not work. Do not invent them. Follow the
   intent of each rule against the current files instead.
 
+### Settings vs secrets (owner's rule)
+
+- `.env.live`, `.env.stage` and `.env.example` may hold **only non-secret
+  settings**: `PORT`, `HOST`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE` and similar.
+- Keys and passwords (Stripe, Maton, Cloudflare, e.g. `SK_STRIPE_SECRET_KEY`,
+  `SK_STRIPE_WEBHOOK_SECRET`, `CLOUDFLARE_API_KEY`) must **never go in any file
+  in the project**, not even a git-ignored one. They live only in the owner's
+  Windows environment variables (later, the Linux server's environment). The
+  app reads them from `process.env` at startup.
+- If a secret is missing, name the variable to set. Never ask for its value,
+  print it, or write it anywhere.
+
 ### Running it locally
 
 ```
