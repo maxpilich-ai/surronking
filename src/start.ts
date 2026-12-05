@@ -23,7 +23,7 @@ try {
   const version = schemaVersion(db);
   db.close();
   console.log(
-    `surronking: starting at http://${config.host}:${config.port}  mail: ${config.mailMode}\n` +
+    `surronking: starting the ${config.siteCopy.toUpperCase()} copy at http://${config.host}:${config.port}  mail: ${config.mailMode}\n` +
       `surronking: database ${path.join(config.dataDir, DATABASE_FILE)} (version ${version})`,
   );
 } catch (error) {

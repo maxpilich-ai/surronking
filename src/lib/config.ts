@@ -5,7 +5,12 @@ import path from 'node:path';
 
 export type MailMode = 'log' | 'send';
 
+/** Which copy of the site this is. Only "live" may send real email. */
+export type SiteCopy = 'live' | 'stage' | 'dev';
+const siteCopies: readonly string[] = ['live', 'stage', 'dev'];
+
 export interface Config {
+  siteCopy: SiteCopy;
   host: string;
   port: number;
   dataDir: string;
@@ -24,6 +29,11 @@ export function loadConfig(env: Env = process.env): Config {
     if (!value) problems.push(`${name} is not set.`);
     return value;
   };
+
+  const siteCopyText = read('SITE_COPY');
+  if (siteCopyText && !siteCopies.includes(siteCopyText)) {
+    problems.push(`SITE_COPY must be "live", "stage" or "dev" (got "${siteCopyText}").`);
+  }
 
   const host = read('HOST');
 
@@ -53,6 +63,10 @@ export function loadConfig(env: Env = process.env): Config {
   if (mailModeText && mailModeText !== 'log' && mailModeText !== 'send') {
     problems.push(`MAIL_MODE must be "log" or "send" (got "${mailModeText}").`);
   }
+  // Safety net: a stage or dev copy must never email real people.
+  if (mailModeText === 'send' && siteCopies.includes(siteCopyText) && siteCopyText !== 'live') {
+    problems.push(`MAIL_MODE=send is only allowed when SITE_COPY=live (this copy is "${siteCopyText}"). Use MAIL_MODE=log.`);
+  }
 
   if (problems.length > 0) {
     throw new ConfigError(
@@ -61,7 +75,7 @@ export function loadConfig(env: Env = process.env): Config {
     );
   }
 
-  return { host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode };
+  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode };
 }
 
 // The data folder must live outside the project, so data can never end up in git.

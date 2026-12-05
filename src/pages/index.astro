@@ -4,6 +4,7 @@
 import { products } from '../data/products.ts';
 import { delivery, pricing } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
+import CopyBanner from '../components/CopyBanner.astro';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`;
@@ -27,6 +28,7 @@ const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered 
     </style>
   </head>
   <body>
+    <CopyBanner />
     <h1>Surron King: bikes</h1>
     <p>New site under construction. {products.length} bikes, all read from <code>src/data/products.ts</code>.</p>
     <p>Prices include {included}. {deliveryText}</p>

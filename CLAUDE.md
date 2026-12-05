@@ -35,10 +35,16 @@ target. Only some of it exists so far:
   either out of `legacy/` into the new site. Pages show grey placeholders
   until the supplier's licensed photos arrive. The owner has already asked
   the supplier for them.
+- **The live site keeps its old photos until the official ones arrive**
+  (owner's decision, 2026-12-04). Do not change the `legacy-live` branch or
+  `legacy/` for this. Never rewrite Git history.
 - **Done (step 3):** SQLite database at `DATA_DIR/surronking.db`. `/healthz`
   answers `ok` only when the database can be read, and 503 otherwise.
-- **Not yet:** the stage copy and `npm run stage` (step 4), `npm run check`
-  (step 5), `npm run backup`. Do not pretend these exist.
+- **Done (step 4):** a stage copy (`npm run stage`, port 8081, own data
+  folder, `MAIL_MODE=log`). Stage and dev pages show a red banner naming the
+  copy.
+- **Not yet:** `npm run check` (step 5), `npm run backup`. Do not pretend
+  these exist.
 
 ### Database rules
 
@@ -55,8 +61,8 @@ target. Only some of it exists so far:
 - The database runs in WAL mode, so `surronking.db-wal` and `-shm` sit next to
   it. **Never back it up by copying the `.db` file alone.** `npm run backup`
   must use SQLite's backup function (`backup()` in `node:sqlite`).
-- Test against the dev data (`.env.dev`, `C:\SiteData\surronking\dev`), never
-  the live folder (owner's rule 2).
+- Test against the stage copy (`npm run stage`) or the dev data, never the
+  live folder (owner's rule 2).
 
 ### Where the live site comes from
 
@@ -73,26 +79,34 @@ target. Only some of it exists so far:
 npm install          install the tools (first time, or after package.json changes)
 npm run dev          development server, reloads on save: .env.dev → http://127.0.0.1:4321
 npm run build        build the site into dist/
-npm start            run the built site: .env.live → http://127.0.0.1:8080
+npm start            run the built site, LIVE copy:  .env.live  → http://127.0.0.1:8080
+npm run stage        run the built site, STAGE copy: .env.stage → http://127.0.0.1:8081
 npm run typecheck    TypeScript + Astro checks (astro check)
 ```
+
+`start` and `stage` both run the last build, so run `npm run build` first.
+Only one stage server at a time (owner's rule 12).
 
 There are no tests yet. Stop every server you start.
 
 ### How settings work
 
-- Each copy has its own settings file: `.env.dev`, `.env.live`, and later
-  `.env.stage`. These are git-ignored and stay on this PC. `.env.example` is
+- Each copy has its own settings file: `.env.live`, `.env.stage` and
+  `.env.dev`. These are git-ignored and stay on this PC. `.env.example` is
   the committed template.
-- `src/lib/config.ts` reads and checks `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`
-  and `MAIL_MODE`. `src/start.ts` (run directly by Node, which strips the type
+- `src/lib/config.ts` reads and checks `SITE_COPY` (`live`, `stage` or
+  `dev`), `HOST`, `PORT`, `DATA_DIR`, `SITE_URL` and `MAIL_MODE`.
+  **`MAIL_MODE=send` is refused unless `SITE_COPY=live`**, so stage and dev
+  can never email real people. `src/start.ts` (run directly by Node, which strips the type
   labels) checks them before importing `dist/server/entry.mjs`. If anything
   is missing or wrong, it exits with a clear message. It also refuses a
   `DATA_DIR` inside the project.
 - The built server reads `HOST` and `PORT` itself at runtime, so one build
   serves every copy. `astro.config.mjs` uses them only for `npm run dev`.
 - Data folders live outside the project, under `C:\SiteData\surronking\`
-  (`live`, `dev`, later `stage`).
+  (`live`, `stage`, `dev`).
+- Every page must include `src/components/CopyBanner.astro` at the top of
+  `<body>`, so stage and dev can never be mistaken for live.
 - `tsconfig.json` sets `erasableSyntaxOnly`. Do not use TypeScript syntax that
   Node cannot strip (enums, namespaces, constructor parameter properties) in
   anything `src/start.ts` imports.

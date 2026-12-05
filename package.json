@@ -10,6 +10,7 @@
     "dev": "node --env-file=.env.dev node_modules/astro/bin/astro.mjs dev",
     "build": "astro build",
     "start": "node --env-file=.env.live src/start.ts",
+    "stage": "node --env-file=.env.stage src/start.ts",
     "typecheck": "astro check"
   },
   "dependencies": {

@@ -1,0 +1,12 @@
+---
+// A loud strip at the top of every page on the stage and dev copies, so they
+// can never be mistaken for the live site. Shows nothing on the live copy.
+import { loadConfig } from '../lib/config.ts';
+
+const { siteCopy, mailMode } = loadConfig();
+---
+{siteCopy !== 'live' && (
+  <div role="note" style="background:#b00020;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-align:center;padding:6px 12px;">
+    {siteCopy.toUpperCase()} COPY: test data only, not the live site.{mailMode === 'log' ? ' Emails are printed, not sent.' : ''}
+  </div>
+)}
