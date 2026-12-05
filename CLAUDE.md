@@ -10,10 +10,16 @@ word for word from `docs/handbook.md`, Appendix A) describes the finished
 target. Only some of it exists so far:
 
 - **Done (step 1):** Astro 7 in server mode with the standalone Node adapter,
-  settings checks, `/healthz`, a placeholder `/`.
-- **Not yet:** `src/data/products.ts` (step 2), SQLite (step 3), the stage copy
-  and `npm run stage` (step 4), `npm run check` (step 5), `npm run backup`.
-  Do not pretend these exist.
+  settings checks, `/healthz`.
+- **Done (step 2):** `src/data/products.ts` holds the six bikes, and `/` lists
+  them. In that file, `null` means "the old site contradicted itself and the
+  owner has not decided". Never fill a `null` yourself. The open questions are
+  in `notes/2026-12-04-product-facts/README.md`. After changing
+  `products.ts`, run `node notes/2026-12-04-product-facts/extract.ts`: it
+  reports every difference from the old home page. A difference is fine when
+  the owner chose it, so say so in the commit.
+- **Not yet:** SQLite (step 3), the stage copy and `npm run stage` (step 4),
+  `npm run check` (step 5), `npm run backup`. Do not pretend these exist.
 
 ### Where the live site comes from
 

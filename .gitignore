@@ -22,6 +22,8 @@ npm-debug.log*
 data/
 backup/
 backups/
+# Exception: src/data/ is code (products.ts, policies.ts), not stored data.
+!src/data/
 
 # Private handbook and business notes: stay on this PC only (GitHub repo is public)
 docs/

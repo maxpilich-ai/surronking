@@ -1,0 +1,160 @@
+// Pulls every bike fact out of the OLD home page (legacy/index.html) and checks
+// that src/data/products.ts says exactly the same thing.
+//
+// Run from the project folder:   node notes/2026-12-04-product-facts/extract.ts
+//
+// It reads, for each of the six product cards: name, specs, price, MSRP,
+// "YOU SAVE", colours, default colour, photo, BUY NOW link, addToCart().
+// Then it cross-checks those against the other copies on the same page:
+// the JSON-LD (Google data), stripeLinks, bikeColors and bikeImages.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { products } from '../../src/data/products.ts';
+
+const root = path.resolve(import.meta.dirname, '..', '..');
+const html = readFileSync(path.join(root, 'legacy', 'index.html'), 'utf8');
+
+const problems: string[] = [];
+const check = (ok: boolean, message: string) => {
+  if (!ok) problems.push(message);
+};
+const money = (text: string) => Number(text.replace(/[$,]/g, ''));
+const strip = (text: string) => text.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim();
+
+// ---- 1. The six visible product cards -----------------------------------
+const section = html.slice(html.indexOf('<section id="bikes">'), html.indexOf('<!-- TRUST BAR -->'));
+const cards = section.split('<div class="product-card').slice(1);
+
+interface CardFacts {
+  name: string;
+  bikeId: string;
+  motor: string;
+  range: string;
+  speed: string;
+  weight: string;
+  msrp: number;
+  price: number;
+  youSave: number;
+  colours: { name: string; style: string; active: boolean }[];
+  photo: string;
+  buyLink: string;
+  cartName: string;
+  cartPrice: number;
+}
+
+const cardFacts: CardFacts[] = cards.map((card) => {
+  const spec = (label: string) =>
+    strip(card.match(new RegExp(`spec-label">${label}</span>\\s*<span class="spec-value">([\\s\\S]*?)</span>`))?.[1] ?? '');
+  const priceBlock = card.match(/retail-price">([^<]+)<\/span>\s*([^<]+)</);
+  const cart = card.match(/addToCart\('([^']+)', (\d+), this\)/);
+  return {
+    name: strip(card.match(/class="product-name">([^<]+)</)?.[1] ?? ''),
+    bikeId: card.match(/data-bike="([^"]+)"/)?.[1] ?? '',
+    motor: spec('Motor'),
+    range: spec('Range'),
+    speed: spec('Top Speed'),
+    weight: spec('Weight'),
+    msrp: money(priceBlock?.[1] ?? ''),
+    price: money(priceBlock?.[2] ?? ''),
+    youSave: money(card.match(/class="you-save">YOU SAVE (\$[\d,]+)/)?.[1] ?? ''),
+    colours: [...card.matchAll(/class="color-swatch( active)?" style="([^"]+)"[\s\S]*?swatch-tooltip">([^<]+)</g)].map((m) => ({
+      name: m[3] ?? '',
+      style: m[2] ?? '',
+      active: Boolean(m[1]),
+    })),
+    photo: card.match(/class="product-img"[^>]*src="([^"]+)"/)?.[1] ?? '',
+    buyLink: card.match(/href="(https:\/\/buy\.stripe\.com\/[^"]+)"/)?.[1] ?? '',
+    cartName: cart?.[1] ?? '',
+    cartPrice: Number(cart?.[2] ?? NaN),
+  };
+});
+
+check(cardFacts.length === 6, `Expected 6 product cards on the old home page, found ${cardFacts.length}.`);
+
+// ---- 2. The other copies on the same page --------------------------------
+const jsonLdBlocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1] ?? 'null'));
+const jsonLdProducts: { name: string; offers: { price: string }; image: string; description: string }[] = jsonLdBlocks
+  .flat()
+  .filter((b) => b && b['@type'] === 'Product');
+
+const stripeLinks = Object.fromEntries(
+  [...(html.match(/var stripeLinks = \{([\s\S]*?)\};/)?.[1] ?? '').matchAll(/'([^']+)': '([^']+)'/g)].map((m) => [m[1], m[2]]),
+);
+
+const objectBlock = (name: string) => html.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n\\};`))?.[1] ?? '';
+const bikeColors: Record<string, string[]> = {};
+for (const m of objectBlock('bikeColors').matchAll(/(\w+): \[([^\]]*)\]/g)) {
+  bikeColors[m[1] ?? ''] = [...(m[2] ?? '').matchAll(/'([^']+)'/g)].map((c) => c[1] ?? '');
+}
+const bikeImages: Record<string, Record<string, string>> = {};
+for (const m of objectBlock('bikeImages').matchAll(/(\w+): \{([^}]*)\}/g)) {
+  bikeImages[m[1] ?? ''] = Object.fromEntries([...(m[2] ?? '').matchAll(/'([^']+)': '([^']+)'/g)].map((c) => [c[1], c[2]]));
+}
+
+// ---- 3. Cross-check the old page against itself ---------------------------
+for (const c of cardFacts) {
+  const ld = jsonLdProducts.find((p) => p.name === c.name);
+  check(Boolean(ld), `${c.name}: no Google (JSON-LD) entry.`);
+  if (ld) check(Number(ld.offers.price) === c.price, `${c.name}: card price $${c.price} but Google data says $${ld.offers.price}.`);
+  check(c.msrp - c.price === c.youSave, `${c.name}: MSRP $${c.msrp} − price $${c.price} ≠ "YOU SAVE" $${c.youSave}.`);
+  check(c.cartName === c.name, `${c.name}: Add to cart uses the name "${c.cartName}".`);
+  check(c.cartPrice === c.price, `${c.name}: Add to cart uses price ${c.cartPrice}.`);
+  check(stripeLinks[c.name] === c.buyLink, `${c.name}: BUY NOW link differs from the cart's checkout link.`);
+  const listed = bikeColors[c.bikeId] ?? [];
+  const shown = c.colours.map((x) => x.name);
+  check(
+    [...listed].sort().join('|') === [...shown].sort().join('|'),
+    `${c.name}: swatches show [${shown.join(', ')}] but the colour list says [${listed.join(', ')}].`,
+  );
+  for (const colour of shown) {
+    check(Boolean(bikeImages[c.bikeId]?.[colour]), `${c.name}: no photo listed for colour "${colour}".`);
+  }
+}
+
+// ---- 4. Compare products.ts with the old home page -----------------------
+const num = (text: string) => Number(text.replace(/[^\d.]/g, ''));
+for (const c of cardFacts) {
+  const p = products.find((x) => x.name === c.name);
+  if (!p) {
+    problems.push(`products.ts: missing "${c.name}".`);
+    continue;
+  }
+  check(p.priceUsd === c.price, `products.ts ${p.slug}: price ${p.priceUsd}, old page ${c.price}.`);
+  check(p.msrpUsd === c.msrp, `products.ts ${p.slug}: MSRP ${p.msrpUsd}, old page ${c.msrp}.`);
+  check(p.motorKw === num(c.motor), `products.ts ${p.slug}: motor ${p.motorKw} kW, old page "${c.motor}".`);
+  check(p.rangeMiles === num(c.range), `products.ts ${p.slug}: range ${p.rangeMiles}, old page "${c.range}".`);
+  check(Boolean(p.rangeAtLeast) === c.range.includes('+'), `products.ts ${p.slug}: "or more" on range does not match "${c.range}".`);
+  check(p.topSpeedMph === num(c.speed), `products.ts ${p.slug}: top speed ${p.topSpeedMph}, old page "${c.speed}".`);
+  check(p.weightLbs === num(c.weight), `products.ts ${p.slug}: weight ${p.weightLbs}, old page "${c.weight}".`);
+  check(p.legacyPaymentLink === c.buyLink, `products.ts ${p.slug}: payment link differs from the old page.`);
+  check(
+    p.colours.map((x) => x.name).join('|') === c.colours.map((x) => x.name).join('|'),
+    `products.ts ${p.slug}: colours [${p.colours.map((x) => x.name).join(', ')}], old page [${c.colours.map((x) => x.name).join(', ')}].`,
+  );
+  const activeColour = c.colours.find((x) => x.active)?.name;
+  check(p.defaultColour === activeColour, `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
+  for (const colour of p.colours) {
+    const oldPhoto = bikeImages[c.bikeId]?.[colour.name];
+    check(colour.photo === oldPhoto, `products.ts ${p.slug} ${colour.name}: photo "${colour.photo}", old page "${oldPhoto}".`);
+    const oldStyle = c.colours.find((x) => x.name === colour.name)?.style.toLowerCase() ?? '';
+    for (const hex of colour.swatch) check(oldStyle.includes(hex.toLowerCase()), `products.ts ${p.slug} ${colour.name}: swatch ${hex} not in old "${oldStyle}".`);
+  }
+}
+check(products.length === cardFacts.length, `products.ts has ${products.length} bikes, the old home page has ${cardFacts.length}.`);
+
+// ---- Report ---------------------------------------------------------------
+console.log(`Old home page: ${cardFacts.length} product cards, ${jsonLdProducts.length} Google entries, ${Object.keys(stripeLinks).length} checkout links.`);
+for (const c of cardFacts) {
+  console.log(
+    `  ${c.name}: ${c.motor}, ${c.range}, ${c.speed}, ${c.weight}, $${c.price} (MSRP $${c.msrp}), colours: ${c.colours
+      .map((x) => x.name + (x.active ? '*' : ''))
+      .join(', ')}`,
+  );
+}
+if (problems.length === 0) {
+  console.log('\nOK: the old home page agrees with itself, and products.ts matches it on every number, colour, photo and link.');
+} else {
+  console.log(`\n${problems.length} problem(s):`);
+  for (const p of problems) console.log('  - ' + p);
+  process.exit(1);
+}
