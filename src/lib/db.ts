@@ -1,0 +1,104 @@
+// The only file that talks to SQLite. Everything else asks this file.
+//
+// The database is ONE file, DATA_DIR/surronking.db, outside the project.
+// It uses Node's built-in SQLite (node:sqlite), so there is nothing to install.
+// `DatabaseSync` is the name the type labels know. Node also calls it
+// `Database`; it is the same class. Rename here once @types/node catches up.
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { assertDataDirOutside, loadConfig } from './config.ts';
+
+export const DATABASE_FILE = 'surronking.db';
+
+// How the database grows over time. Each entry upgrades it by one version.
+// RULES: never edit, remove or reorder an entry once it is committed. To
+// change the database, add a new entry at the end.
+const migrations: string[] = [
+  // Version 1: a small table of facts about the database itself.
+  `CREATE TABLE meta (
+     key   TEXT PRIMARY KEY,
+     value TEXT NOT NULL
+   ) STRICT;
+   INSERT INTO meta (key, value) VALUES ('created_at', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));`,
+];
+
+/** The version this code expects the database to be at. */
+export const SCHEMA_VERSION = migrations.length;
+
+export class DatabaseError extends Error {}
+
+/** Opens (and if needed creates and upgrades) the database in dataDir. */
+export function openDatabase(dataDir: string): DatabaseSync {
+  const file = path.join(dataDir, DATABASE_FILE);
+  let db: DatabaseSync;
+  try {
+    mkdirSync(dataDir, { recursive: true });
+    db = new DatabaseSync(file);
+  } catch (error) {
+    throw new DatabaseError(`Cannot open the database at ${file}: ${(error as Error).message}`);
+  }
+  try {
+    // WAL: readers never block the writer, and a crash cannot corrupt the file.
+    db.exec('PRAGMA journal_mode = WAL');
+    db.exec('PRAGMA foreign_keys = ON');
+    // If another connection is writing, wait up to 5 seconds instead of failing.
+    db.exec('PRAGMA busy_timeout = 5000');
+    migrate(db);
+  } catch (error) {
+    db.close();
+    if (error instanceof DatabaseError) throw error;
+    throw new DatabaseError(`The database at ${file} could not be prepared: ${(error as Error).message}`);
+  }
+  return db;
+}
+
+function migrate(db: DatabaseSync): void {
+  const current = schemaVersion(db);
+  if (current > SCHEMA_VERSION) {
+    throw new DatabaseError(
+      `The database is at version ${current}, but this code only knows up to version ${SCHEMA_VERSION}. ` +
+        'It was probably upgraded by a newer copy of the site. Refusing to touch it.',
+    );
+  }
+  for (let version = current; version < SCHEMA_VERSION; version++) {
+    // All of one upgrade happens, or none of it.
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec(migrations[version] ?? '');
+      db.exec(`PRAGMA user_version = ${version + 1}`);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw new DatabaseError(`Upgrading the database to version ${version + 1} failed: ${(error as Error).message}`);
+    }
+  }
+}
+
+export function schemaVersion(db: DatabaseSync): number {
+  const row = db.prepare('PRAGMA user_version').get() as { user_version: number };
+  return row.user_version;
+}
+
+/** Throws if the database cannot be read or is at the wrong version. */
+export function checkDatabase(db: DatabaseSync): void {
+  const version = schemaVersion(db);
+  if (version !== SCHEMA_VERSION) {
+    throw new DatabaseError(`Database is at version ${version}, expected ${SCHEMA_VERSION}.`);
+  }
+  const row = db.prepare('SELECT value FROM meta WHERE key = ?').get('created_at');
+  if (!row) throw new DatabaseError('Database is missing its created_at record.');
+}
+
+let shared: DatabaseSync | undefined;
+
+/** The site's one shared connection, opened on first use. */
+export function getDatabase(): DatabaseSync {
+  if (!shared) {
+    const config = loadConfig();
+    // Same safety check as src/start.ts, for `npm run dev`, which skips it.
+    assertDataDirOutside(config.dataDir, process.cwd());
+    shared = openDatabase(config.dataDir);
+  }
+  return shared;
+}

@@ -35,8 +35,28 @@ target. Only some of it exists so far:
   either out of `legacy/` into the new site. Pages show grey placeholders
   until the supplier's licensed photos arrive. The owner has already asked
   the supplier for them.
-- **Not yet:** SQLite (step 3), the stage copy and `npm run stage` (step 4),
-  `npm run check` (step 5), `npm run backup`. Do not pretend these exist.
+- **Done (step 3):** SQLite database at `DATA_DIR/surronking.db`. `/healthz`
+  answers `ok` only when the database can be read, and 503 otherwise.
+- **Not yet:** the stage copy and `npm run stage` (step 4), `npm run check`
+  (step 5), `npm run backup`. Do not pretend these exist.
+
+### Database rules
+
+- `src/lib/db.ts` is the only file that touches SQLite. It uses Node's
+  built-in `node:sqlite` (Release candidate in Node 26), so there is nothing
+  to install. It uses the class name `DatabaseSync`, because `@types/node`
+  26.6 does not know the newer name `Database` (same class, no warning).
+- Upgrades ("migrations") are the `migrations` list in `db.ts`, tracked with
+  SQLite's `PRAGMA user_version`. **Never edit, remove or reorder a committed
+  entry. Add a new one at the end.** Each runs in a transaction. A database
+  at a newer version than the code is refused, never touched.
+- `src/start.ts` creates or upgrades the database before the server starts.
+  The site then opens one shared connection with `getDatabase()`.
+- The database runs in WAL mode, so `surronking.db-wal` and `-shm` sit next to
+  it. **Never back it up by copying the `.db` file alone.** `npm run backup`
+  must use SQLite's backup function (`backup()` in `node:sqlite`).
+- Test against the dev data (`.env.dev`, `C:\SiteData\surronking\dev`), never
+  the live folder (owner's rule 2).
 
 ### Where the live site comes from
 
