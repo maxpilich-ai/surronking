@@ -4,89 +4,52 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state (read this first)
 
-The project is being rebuilt from a one-file static site into an Astro app,
-one plan step at a time. The "Owner's rules" section further down (copied
-word for word from `docs/handbook.md`, Appendix A) describes the finished
-target. Only some of it exists so far:
+The one-file static site is being rebuilt as an Astro app, one plan step at a time. The "Owner's
+rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the finished target.
 
-- **Done (step 1):** Astro 7 in server mode with the standalone Node adapter,
-  settings checks, `/healthz`.
-- **Done (step 2):** `src/data/products.ts` holds the bikes on sale (the three
-  2026 models; the 2025 models were removed because the supplier does not
-  sell them), and `/` lists
-  them. `src/data/policies.ts` holds the facts that apply to every order
-  (tax and shipping included, made to order, 4 to 8 weeks). The owner's
-  decisions on the old site's contradictions are in
-  `notes/2026-12-04-product-facts/README.md`. After changing
-  `products.ts`, run `node notes/2026-12-04-product-facts/extract.ts`: it
-  reports every difference from the old home page. A difference is fine when
-  the owner chose it, so say so in the commit.
-- **Owner's content rules from step 2:** no crossed-out "MSRP" prices, no
-  savings claims, and no labels that cannot be proven (Best Seller, Popular,
-  Best Value).
-- **Brand spelling is "Surron"**, the manufacturer's own spelling (surron.com).
-  Owner's choice of 2026-12-05, replacing the earlier "Sur-Ron". Use the
-  `brand` constant in `products.ts`, never a typed brand name.
-- **Specs are not yet verified.** The owner has asked the supplier for the
-  official spec sheets. When they arrive, check every number in
-  `products.ts` against them.
-- **A new Light Bee X model is coming.** Do not add it until the owner gives
-  its details.
-- **Photos: only the supplier's.** The supplier gave permission to use her
-  photos (2026-12-05). They go in `public/photos/` and are listed per colour
-  in `products.ts` (`photo`). So far: the 2026 Light Bee X in White
-  (`legacy/lbx-2026.webp`, which the owner confirmed is hers), Green and
-  Purple. Black has no photo yet: it shows the White photo (`shows: 'White'`)
-  and the page says "Photo shows White. Black photo coming soon." Every other
-  photo on the old site was taken from Google without permission, and the
-  source of its videos is unconfirmed: never copy them into the new site
-  (`tests/products.test.ts` fails if one is copied). Colours without a photo
-  show grey placeholders.
-- `photos-new/` in the project folder is the owner's drop folder for photos
-  from the supplier. It is not committed: copy the chosen files into
-  `public/photos/` (and, for the old site, into `legacy-live`).
-- **The live site keeps its old photos until the official ones arrive**
-  (owner's decision, 2026-12-04). Do not change the `legacy-live` branch or
-  `legacy/` for this. Never rewrite Git history.
-- **Done (step 3):** SQLite database at `DATA_DIR/surronking.db`. `/healthz`
-  answers `ok` only when the database can be read, and 503 otherwise.
-- **Done (step 4):** a stage copy (`npm run stage`, port 8081, own data
-  folder, `MAIL_MODE=log`). Stage and dev pages show a red banner naming the
-  copy.
-- **Done (step 5):** `npm run check` runs the type check, the tests and the
-  secret scan.
-- **Not yet:** the browser run in `npm run check` (the owner's rules list
-  it; it comes once there are real pages to click through), and
-  `npm run backup`. Do not pretend these exist.
+- **Done:** 1 Astro 7 server mode, standalone Node adapter, settings checks, `/healthz`. 2
+  `products.ts`, `policies.ts`, `/` lists the bikes. 3 SQLite; `/healthz` is `ok` only if the
+  database reads, else 503. 4 Stage copy (`npm run stage`, port 8081, own data, `MAIL_MODE=log`, red
+  banner on stage and dev). 5 `npm run check`. **Not yet:** its browser run, `npm run backup`: don't
+  pretend they exist.
 
-### Database rules
+## Product facts (`src/data/`)
 
-- `src/lib/db.ts` is the only file that touches SQLite. It uses Node's
-  built-in `node:sqlite` (Release candidate in Node 26), so there is nothing
-  to install. It uses the class name `DatabaseSync`, because `@types/node`
-  26.6 does not know the newer name `Database` (same class, no warning).
-- Upgrades ("migrations") are the `migrations` list in `db.ts`, tracked with
-  SQLite's `PRAGMA user_version`. **Never edit, remove or reorder a committed
-  entry. Add a new one at the end.** Each runs in a transaction. A database
-  at a newer version than the code is refused, never touched.
-- `src/start.ts` creates or upgrades the database before the server starts.
-  The site then opens one shared connection with `getDatabase()`.
-- The database runs in WAL mode, so `surronking.db-wal` and `-shm` sit next to
-  it. **Never back it up by copying the `.db` file alone.** `npm run backup`
-  must use SQLite's backup function (`backup()` in `node:sqlite`).
-- Test against the stage copy (`npm run stage`) or the dev data, never the
-  live folder (owner's rule 2).
+- `products.ts` holds the bikes on sale: the three 2026 models. The 2025 models were removed (the
+  supplier doesn't sell them); never copy them back. `policies.ts` holds what applies to every order
+  (tax and shipping included, made to order, 4 to 8 weeks).
+- Specs are the owner's official figures of 2026-12-05, checked against the supplier's spec sheets
+  where they exist (`notes/2026-12-05-spec-sheets/`; the Ultra Bee has no sheet yet). List only
+  specs the owner has given. "No wheelie control" on the Light Bee X means: never claim one.
+- After changing `products.ts`, run `node notes/2026-12-04-product-facts/extract.ts`. It reports
+  differences from the old home page. A difference the owner chose is fine: record it there and say
+  so in the commit. Earlier decisions: `notes/2026-12-04-product-facts/README.md`.
+- **Content rules:** no crossed-out "MSRP" prices, no savings claims, no labels that cannot be
+  proven (Best Seller, Popular, Best Value), no hype ("latest and greatest", "maximum power").
+  Comparisons ("lightest") must be true; a test checks them.
+- **Brand spelling is "Surron"** (owner, 2026-12-05). Use the `brand` constant, never a typed brand
+  name. The 2026 Hyper Bee has no "X" in its name.
+- **Light Bee X2** (not the 2026 Light Bee X): do not add it until the owner says so. Its details
+  wait in `notes/2026-12-05-light-bee-x2/`.
+- **Photos: only the supplier's** (permission 2026-12-05). They go in `public/photos/` and are
+  listed per colour in `products.ts` (`photo`). A stand-in photo sets `shows` to the colour it
+  really shows, and the page says so ("Photo shows White. Black photo coming soon."). Colours
+  without a photo show grey placeholders. Every other photo on the old site came from Google without
+  permission, and its videos' source is unconfirmed: never copy them into the new site
+  (`tests/products.test.ts` fails if one is copied).
+- `photos-new/` is the owner's git-ignored drop folder for supplier files. Copy chosen photos into
+  `public/photos/` (and, for the old site, into the `legacy-live` branch).
 
-### Where the live site comes from
+## Where the live site comes from
 
-- **surronking.com is still the OLD site**, served by GitHub Pages from the
-  **`legacy-live` branch**. Changes to the live site go on that branch.
-- `main` holds the new app, plus `legacy/`, a reference copy of the old site.
-  Pushing `main` does not change the live site.
-- Leave `legacy/` unchanged. Read it for content (facts, texts, photos) and
-  never copy its code.
+- **surronking.com is still the OLD site**, served by GitHub Pages from the **`legacy-live`
+  branch**. Live-site changes go on that branch, pushed only when the owner says "publish".
+- `main` holds the new app plus `legacy/`, a frozen copy of the old site as it was before the
+  rebuild. `legacy-live` has moved on since (no 2025 bikes, no chatbot, no Compare section). Leave
+  `legacy/` unchanged; read it for content and never copy its code. Pushing `main` doesn't change it.
+- The old site keeps its other photos until the supplier's replace them. Never rewrite Git history.
 
-### Commands
+## Commands
 
 ```
 npm install          install the tools (first time, or after package.json changes)
@@ -100,132 +63,80 @@ npm run secrets      secret scan: tools/secret-scan.ts
 npm run check        typecheck + tests + secret scan. Run before every commit.
 ```
 
-`start` and `stage` both run the last build, so run `npm run build` first.
-Only one stage server at a time (owner's rule 12). Stop every server you
-start.
+`start` and `stage` run the last build, so run `npm run build` first. One test file: `node --test
+tests/products.test.ts`; by name: `node --test --test-name-pattern="default colour"
+"tests/**/*.test.ts"`.
 
-**Running one test:** `node --test tests/products.test.ts` (one file), or
-`node --test --test-name-pattern="default colour" "tests/**/*.test.ts"`
-(by name).
+## Database
 
-### Tests and the secret scan
+- `src/lib/db.ts` is the only file that touches SQLite: Node's built-in `node:sqlite` (nothing to
+  install), class name `DatabaseSync` (`@types/node` 26.6 lacks the newer name `Database`).
+- Migrations are the `migrations` list in `db.ts`, tracked with `PRAGMA user_version`, each in a
+  transaction. **Never edit, remove or reorder a committed entry; add new ones at the end.** A
+  database newer than the code is refused, never touched.
+- `src/start.ts` creates or upgrades the database before the server starts; the site then shares one
+  connection from `getDatabase()`.
+- WAL mode: `surronking.db-wal` and `-shm` sit next to it. **Never back up by copying the `.db` file
+  alone**; `npm run backup` must use `backup()` from `node:sqlite`.
 
-- Tests are plain `.ts` files in `tests/`, run by `node --test` with no extra
-  tools installed. Use temp folders (`os.tmpdir()`) for paths, never `C:\`
-  paths, so they pass on Linux too.
-- `tests/products.test.ts` also enforces the owner's content rules (no
-  "fastest", "best seller", "best value", "popular" or "MSRP" in names and
-  summaries). Never weaken a test to make it pass. Ask the owner.
-- The secret scan checks every file Git would publish, plus the `.env.*`
-  files. These may only contain `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`,
-  `SITE_URL` and `MAIL_MODE` (`ALLOWED_SETTINGS` in `tools/secrets.ts`). It
-  also looks for the exact values of environment variables whose names look
-  secret. It prints place and kind, never the value.
-- Test code that needs a fake key must glue it together at runtime (see
-  `tests/secrets.test.ts`), or the scan will flag the test itself.
+## Tests and the secret scan
 
-### How settings work
+- Tests are plain `.ts` files in `tests/`, run by `node --test`. Use `os.tmpdir()` for paths, never
+  `C:\` paths, so they pass on Linux too.
+- `tests/products.test.ts` enforces the content rules. Never weaken a test to make it pass: ask.
+- The secret scan checks every file Git would publish plus the `.env.*` files, which may contain
+  only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL` and `MAIL_MODE` (`ALLOWED_SETTINGS` in
+  `tools/secrets.ts`). It also looks for the values of environment variables with secret-looking
+  names, and prints place and kind, never the value. A test needing a fake key must glue it together
+  at runtime (see `tests/secrets.test.ts`).
 
-- Each copy has its own settings file: `.env.live`, `.env.stage` and
-  `.env.dev`. These are git-ignored and stay on this PC. `.env.example` is
-  the committed template.
-- `src/lib/config.ts` reads and checks `SITE_COPY` (`live`, `stage` or
-  `dev`), `HOST`, `PORT`, `DATA_DIR`, `SITE_URL` and `MAIL_MODE`.
-  **`MAIL_MODE=send` is refused unless `SITE_COPY=live`**, so stage and dev
-  can never email real people. `src/start.ts` (run directly by Node, which strips the type
-  labels) checks them before importing `dist/server/entry.mjs`. If anything
-  is missing or wrong, it exits with a clear message. It also refuses a
-  `DATA_DIR` inside the project.
-- The built server reads `HOST` and `PORT` itself at runtime, so one build
-  serves every copy. `astro.config.mjs` uses them only for `npm run dev`.
-- Data folders live outside the project, under `C:\SiteData\surronking\`
-  (`live`, `stage`, `dev`).
-- Every page must include `src/components/CopyBanner.astro` at the top of
-  `<body>`, so stage and dev can never be mistaken for live.
-- `tsconfig.json` sets `erasableSyntaxOnly`. Do not use TypeScript syntax that
-  Node cannot strip (enums, namespaces, constructor parameter properties) in
-  anything `src/start.ts` imports.
-- The Node adapter logs "Enabling sessions with filesystem storage". Sessions
-  are unused. If they are ever used, their storage must point inside
-  `DATA_DIR`, not the project.
+## Settings and secrets
 
-### Settings vs secrets (owner's rule)
+- Each copy has its own git-ignored settings file (`.env.live`, `.env.stage`, `.env.dev`);
+  `.env.example` is the committed template. These files hold **only non-secret settings**.
+- `src/lib/config.ts` checks `SITE_COPY` (`live`/`stage`/`dev`), `HOST`, `PORT`, `DATA_DIR`,
+  `SITE_URL`, `MAIL_MODE`. **`MAIL_MODE=send` is refused unless `SITE_COPY=live`.** `src/start.ts`
+  (run directly by Node) checks them before importing `dist/server/entry.mjs`, exits with a clear
+  message if anything is wrong, and refuses a `DATA_DIR` inside the project. Data folders live under
+  `C:\SiteData\surronking\` (`live`, `stage`, `dev`).
+- The built server reads `HOST`/`PORT` at runtime, so one build serves every copy;
+  `astro.config.mjs` uses them only for `npm run dev`.
+- Every page includes `src/components/CopyBanner.astro` at the top of `<body>`.
+- `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter
+  properties in anything `src/start.ts` imports.
+- The adapter logs "Enabling sessions with filesystem storage". Sessions are unused; if ever used,
+  their storage must point inside `DATA_DIR`.
+- **Keys and passwords** (Stripe, Maton, Cloudflare, e.g. `SK_STRIPE_SECRET_KEY`,
+  `SK_STRIPE_WEBHOOK_SECRET`, `CLOUDFLARE_API_KEY`) **never go in any file in the project**, not
+  even a git-ignored one. They live only in the owner's Windows environment variables (later, the
+  server's), read from `process.env`. If one is missing, name the variable; never ask for, print or
+  write its value.
 
-- `.env.live`, `.env.stage` and `.env.example` may hold **only non-secret
-  settings**: `PORT`, `HOST`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE` and similar.
-- Keys and passwords (Stripe, Maton, Cloudflare, e.g. `SK_STRIPE_SECRET_KEY`,
-  `SK_STRIPE_WEBHOOK_SECRET`, `CLOUDFLARE_API_KEY`) must **never go in any file
-  in the project**, not even a git-ignored one. They live only in the owner's
-  Windows environment variables (later, the Linux server's environment). The
-  app reads them from `process.env` at startup.
-- If a secret is missing, name the variable to set. Never ask for its value,
-  print it, or write it anywhere.
+## The old site (`legacy/` and the `legacy-live` branch)
 
-## The old site (`legacy/`): reference only
-
-To view it: `python -m http.server 8000` from inside `legacy/`. Its forms and
-checkout are live even locally. The contact form sends a real email, and BUY
-NOW opens real Stripe payment links. All paths below are inside `legacy/`.
-
-- `index.html` (~5,800 lines) is the whole store in one file: `<head>` with
-  consent-gated GA loader and JSON-LD product data, then one big `<style>`
-  block (~lines 267–3212), then the markup, then two `<script>` blocks (a
-  small isolated music player next to `<audio id="bgMusic">`, then the main
-  script at the end of `<body>`).
-- `blog.html` and `404.html` are self-contained pages with their own copied
-  CSS. They share nothing with `index.html` at build time.
-- Markup calls JS through inline `onclick=` attributes, so the functions they
-  name (`addToCart`, `selectColor`, `toggleFaq`, `openPolicy`, `toggleCart`,
-  `toggleChatbot`, ...) must stay global.
-- Overlays (cart, mobile menu, policy modal, email popup) share
-  `lockBody()` / `unlockBody()`, which keep a counter of open overlays. Every
-  open must be paired with exactly one close, or page scrolling stays locked.
-- Entry gate: shown on every visit. `acceptEntryGate()` is the single user
-  gesture that both loads Google Analytics (`window.loadAnalytics`) and starts
-  music (`window.startBgMusic`, needed for Safari autoplay rules).
-- No backend. External services only:
-  - Stripe Payment Links: one fixed URL per model, so the chosen colour is
-    **not** sent to Stripe.
-  - FormSubmit.co: the contact form and newsletter POST to it. The recipient
-    address is base64'd in the `atob(...)` calls.
-  - Google Analytics `G-90J4TB8V42`.
-  - Google Fonts.
-- Browser storage (`localStorage`): `surron_cart` (cart, max one bike),
-  `sk_reviews` (reviews, which stay in that visitor's browser only),
-  `surron_cookies` / `surron_terms`.
-- The chatbot is keyword matching (`chatResponses` / `getAIResponse`), not an
-  AI service.
-
-### Product facts are duplicated. Change all copies together
-
-A price, spec, colour or model change must be made in every one of these, or
-the site contradicts itself:
-
-1. The product card markup in `#bikes` (price, "YOU SAVE", speedometer
-   `data-speed` / `--needle-end`, colour swatches, BUY NOW link, the
-   `addToCart('<name>', <price>, this)` arguments).
-2. JSON-LD `Product` blocks in `<head>`.
-3. `stripeLinks` (keyed by exact product name, which must match the
-   `addToCart` name).
-4. `bikeColors` and `bikeImages` (keyed by `data-bike` id; the colour names
-   must match the swatch tooltip text exactly).
-5. `bikeKB` and `chatResponses` in the chatbot (currently only know the 2025
-   models).
-6. The `<select id="rBike">` in the review form.
-7. `sitemap.xml` (videos) and the `blog.html` articles.
-
-The legal text also exists twice: the entry gate's inline paragraph and
-`policyData.terms`.
-
-### Known dead code and unused files
-
-`makeBikeSVG`, `bikeColorDefs`, `getSelectedColor`, `launchConfetti`,
-`originalContactHandler` and `currentBike` are unused, and so is the
-`img[data-src]` lazy loader (no element has `data-src`). The files
-`on-my-own.mp3`, `favicon.png`, `favicon-32.png` and `lightBeeX-4.png` are
-not referenced by any page.
-
----
+- View it with `python -m http.server 8000` from its folder. Its forms and checkout are live even
+  locally: the contact form sends real email, BUY NOW opens real Stripe links.
+- `index.html` is the whole store: `<head>` (consent-gated GA, JSON-LD), one big `<style>`, markup,
+  then scripts. `blog.html` and `404.html` carry their own copied CSS.
+- Inline `onclick=` attributes call global functions (`addToCart`, `selectColor`, `toggleFaq`,
+  `openPolicy`, `toggleCart`, ...): keep them global.
+- Overlays share `lockBody()`/`unlockBody()`, a counter: pair every open with exactly one close, or
+  scrolling stays locked.
+- Entry gate on every visit: `acceptEntryGate()` loads GA and starts music (Safari autoplay needs
+  that one gesture).
+- No backend. Stripe Payment Links (one fixed URL per model: the chosen colour is **not** sent),
+  FormSubmit.co (recipient base64'd in `atob(...)`), Google Analytics `G-90J4TB8V42`, Google Fonts.
+  `localStorage`: `surron_cart`, `sk_reviews` (stays in that visitor's browser),
+  `surron_cookies`/`surron_terms`.
+- **Product facts are duplicated; change all copies together:** card markup in `#bikes` (price,
+  speedometer `data-speed`/`--needle-end`, swatches, BUY NOW, `addToCart('<name>', <price>, this)`),
+  JSON-LD `Product` blocks, `stripeLinks` (keyed by the exact `addToCart` name),
+  `bikeColors`/`bikeImages` (keyed by `data-bike`; colour names match the swatch tooltips), the
+  review form's `<select id="rBike">`, `sitemap.xml` and `blog.html`. The legal text exists twice:
+  the entry gate paragraph and `policyData.terms`.
+- Dead code: `makeBikeSVG`, `bikeColorDefs`, `getSelectedColor`, `launchConfetti`,
+  `originalContactHandler`, `currentBike`, the `img[data-src]` lazy loader. Unused files:
+  `on-my-own.mp3`, `favicon.png`, `favicon-32.png`, `lightBeeX-4.png`.
 
 ## Owner's rules (from docs/handbook.md, Appendix A, verbatim)
 
