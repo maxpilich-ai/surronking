@@ -1,5 +1,11 @@
 # Product facts: from the old home page to products.ts (step 2)
 
+> **Later decisions (2026-12-05) replace some of the ones below:** batteries
+> are now listed where the owner gave them (C7 no longer applies), the 2026
+> Light Bee X2 was added, and the specs are the owner's official figures. See
+> `../2026-12-05-spec-sheets/`, `../2026-12-05-light-bee-x2/` and
+> `../2026-12-05-supplier-photos/`. The rest is kept as it was decided.
+
 ## What was checked
 
 - Every bike fact on the old home page (`legacy/index.html`): the six product
