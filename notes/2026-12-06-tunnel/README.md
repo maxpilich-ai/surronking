@@ -27,6 +27,29 @@ After the owner's yes to the exact requests, three were sent through the API (ac
 
 Read back afterwards: all fields as approved, and the policy's email rule matches. DNS still has its 10 records. The login page can only be seen once `new.surronking.com` has a DNS record (step 4).
 
+## Step 3: the tunnel (done 2026-12-06)
+
+After the owner's yes: `POST /accounts/{id}/cfd_tunnel` `{"name":"surronking-pc","config_src":"cloudflare"}`.
+
+- Tunnel id `5f6f3340-408f-43fa-a0ef-ab8e02262aef`. The script printed only id, name and status, never the token.
+- The owner installed `cloudflared` 2026.12.0 (`winget install --id Cloudflare.cloudflared --exact`, the official MSI from Cloudflare's GitHub). They then ran the dashboard's `cloudflared.exe service install <token>` in an admin terminal.
+- Read back:
+  - tunnel `healthy`, 4 connections (ord11, ord12, msp01 x2);
+  - Windows service `cloudflared` Running, Automatic.
+
+## Step 4: the route (done 2026-12-06)
+
+After the owner's yes:
+
+1. `PUT /accounts/{id}/cfd_tunnel/{tunnel}/configurations`: `new.surronking.com` → `http://localhost:8080`, then `http_status:404` for anything else.
+2. DNS: `CNAME new` → `5f6f3340-….cfargotunnel.com`, proxied (orange). This is the only orange record; `surronking.com` and `www` stay grey on GitHub Pages.
+
+Checked:
+
+- `scripts/cf.mjs dns` shows 11 records.
+- `https://new.surronking.com/` and `/healthz` without a login: 302 to `bold-shadow-e713.cloudflareaccess.com/cdn-cgi/access/login/...`.
+- `https://surronking.com/`: 200, `Server: GitHub.com`.
+
 ## Step 1: the server behind the tunnel
 
 `src/middleware.ts` runs before every page and endpoint, using `src/lib/request-guard.ts`.
