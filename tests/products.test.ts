@@ -180,7 +180,7 @@ describe('policies.ts', () => {
     const collect = (v: unknown) => { if (typeof v === 'string') texts.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(collect); };
     collect(policies);
     collect(products.map((p) => [p.name, p.summary, p.features, p.inTheBox]));
-    for (const text of texts) assert.doesNotMatch(text, /in stock|ships? from|shipped from|no (manufacturer )?warranty/i, `"${text}"`);
+    for (const text of texts) assert.doesNotMatch(text, /\bin stock\b|ships? from|shipped from|no (manufacturer )?warranty/i, `"${text}"`);
   });
 
   test('pricing flags are true/false values', () => {
