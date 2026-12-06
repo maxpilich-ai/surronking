@@ -62,6 +62,7 @@ npm run typecheck    TypeScript + Astro checks (astro check)
 npm test             all tests in tests/ (Node's built-in test runner)
 npm run secrets      secret scan: tools/secret-scan.ts
 npm run check        typecheck + tests + secret scan. Run before every commit.
+node scripts/cf.mjs check|dns|traffic   Cloudflare, read-only (key from CLOUDFLARE_* env vars)
 ```
 
 `start` and `stage` run the last build, so run `npm run build` first. One test file: `node --test
