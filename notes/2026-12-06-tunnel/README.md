@@ -10,6 +10,23 @@ The handbook's steps were reordered so the test name is locked before it can be 
 4. Route `new.surronking.com` → `http://localhost:8080`.
 5. PC kept awake; checklist.
 
+## Step 2: Cloudflare Access on new.surronking.com (done 2026-12-06)
+
+The owner switched on Zero Trust (Free plan; team domain `bold-shadow-e713.cloudflareaccess.com`). The API answers "Access is not enabled" until that is done, and sign-up may involve billing, so it is the owner's part.
+
+After the owner's yes to the exact requests, three were sent through the API (account-level `access/...` endpoints, Global API Key):
+
+1. Identity provider "One-time PIN" (`type: onetimepin`). Only the `cloudflare` type existed.
+2. Reusable policy "Only the owner": `decision: allow`, include one email rule (the owner's address; kept at Cloudflare only, in no file), session 24h.
+3. Self-hosted application "surronking test site":
+   - domain `new.surronking.com`;
+   - session 24h;
+   - only the one-time PIN login, with auto-redirect;
+   - hidden from the app launcher;
+   - policy "Only the owner".
+
+Read back afterwards: all fields as approved, and the policy's email rule matches. DNS still has its 10 records. The login page can only be seen once `new.surronking.com` has a DNS record (step 4).
+
 ## Step 1: the server behind the tunnel
 
 `src/middleware.ts` runs before every page and endpoint, using `src/lib/request-guard.ts`.
