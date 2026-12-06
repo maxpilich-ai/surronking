@@ -69,3 +69,15 @@ From `photos-new/`, with the supplier's permission (owner, 2026-12-05):
 `ultra-bee-2026-desert-brown.png` and `ultra-bee-2026-carbon-black.png`
 (1120 × 640) were copied unchanged into `public/photos/`. The Light Bee X2
 photos (3192 × 2188) wait with that bike (`../2026-12-05-light-bee-x2/`).
+
+## Later on 2026-12-05: more Light Bee X figures from the owner
+
+| Owner's figure | On the Light Bee X sheet | Result |
+|---|---|---|
+| 217 lb-ft wheel torque | 295 N·m | matches (295 N·m = 217.6 lb-ft) |
+| 72V 35Ah battery | blurry, read as "72V35Ah" | matches what could be read |
+| 0 to 31 mph in 2.5 s | not on the sheet | owner's figure, unchecked |
+| Surron Wheelie Control, Bluetooth app, toolkit | not readable | owner's figures, unchecked |
+
+The earlier "no wheelie control" for this bike was wrong (owner). The
+charging time (blurry "2.15h") is still left out: the owner didn't give it.

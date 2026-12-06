@@ -15,12 +15,12 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 
 ## Product facts (`src/data/`)
 
-- `products.ts` holds the bikes on sale: the three 2026 models. The 2025 models were removed (the
+- `products.ts` holds the bikes on sale: four 2026 models. The 2025 models were removed (the
   supplier doesn't sell them); never copy them back. `policies.ts` holds what applies to every order
   (tax and shipping included, made to order, 4 to 8 weeks).
 - Specs are the owner's official figures of 2026-12-05, checked against the supplier's spec sheets
-  where they exist (`notes/2026-12-05-spec-sheets/`; the Ultra Bee has no sheet yet). List only
-  specs the owner has given. "No wheelie control" on the Light Bee X means: never claim one.
+  where they exist (`notes/2026-12-05-spec-sheets/`; the Ultra Bee and X2 have none yet). List
+  only specs the owner has given. The buyer picks the colour at Stripe checkout (`policies.ts`).
 - After changing `products.ts`, run `node notes/2026-12-04-product-facts/extract.ts`. It reports
   differences from the old home page. A difference the owner chose is fine: record it there and say
   so in the commit. Earlier decisions: `notes/2026-12-04-product-facts/README.md`.
@@ -29,16 +29,16 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   Comparisons ("lightest") must be true; a test checks them.
 - **Brand spelling is "Surron"** (owner, 2026-12-05). Use the `brand` constant, never a typed brand
   name. The 2026 Hyper Bee has no "X" in its name.
-- **Light Bee X2** (not the 2026 Light Bee X): do not add it until the owner says so. Its details
-  wait in `notes/2026-12-05-light-bee-x2/`.
+- The **Light Bee X2** is a different bike from the 2026 Light Bee X (added 2026-12-05; figures in
+  `notes/2026-12-05-light-bee-x2/`). Hyper Bee colours: Yellow, Blue, Green (supplier's names).
 - **Photos: only the supplier's** (permission 2026-12-05). They go in `public/photos/` and are
   listed per colour in `products.ts` (`photo`). A stand-in photo sets `shows` to the colour it
-  really shows, and the page says so ("Photo shows White. Black photo coming soon."). Colours
-  without a photo show grey placeholders. Every other photo on the old site came from Google without
+  really shows, and the page says so. Colours without a photo show grey placeholders. Every other photo on the old site came from Google without
   permission, and its videos' source is unconfirmed: never copy them into the new site
   (`tests/products.test.ts` fails if one is copied).
 - `photos-new/` is the owner's git-ignored drop folder for supplier files. Copy chosen photos into
-  `public/photos/` (and, for the old site, into the `legacy-live` branch).
+  `public/photos/` (and the `legacy-live` branch); shrink big ones with
+  `notes/2026-12-05-supplier-photos/resize.mjs`.
 
 ## Where the live site comes from
 

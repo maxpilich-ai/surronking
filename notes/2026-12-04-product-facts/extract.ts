@@ -120,7 +120,14 @@ const ownerAddedColours: Record<string, string[]> = { 'light-bee-x-2026': ['Blac
 // numbers (notes/2026-12-05-spec-sheets/README.md), the Hyper Bee X is now
 // the Hyper Bee, and Desert Brown replaced Sandstorm Tan on the Ultra Bee.
 const ownerRenamed: Record<string, string> = { '2026 Surron Hyper Bee X': '2026 Surron Hyper Bee' };
-const ownerReplacedColours: Record<string, Record<string, string>> = { 'ultra-bee-x-hp-2026': { 'Sandstorm Tan': 'Desert Brown' } };
+// Owner's changes of the evening of 2026-12-05: the Hyper Bee colours take
+// the supplier's names (and swatches matching its photos), and the 2026
+// Light Bee X2 is added (it was never on the old page).
+const ownerReplacedColours: Record<string, Record<string, string>> = {
+  'ultra-bee-x-hp-2026': { 'Sandstorm Tan': 'Desert Brown' },
+  'hyper-bee-2026': { 'Yellow / Black': 'Yellow', 'Black / Blue': 'Blue', 'Black / Green': 'Green' },
+};
+const ownerAddedBikes = ['light-bee-x2-2026'];
 // Owner removed the 2025 models (the supplier does not sell them).
 const isRemoved = (c: CardFacts) => c.name.startsWith('2025 ');
 const removedCount = cardFacts.filter(isRemoved).length;
@@ -170,8 +177,12 @@ for (const c of cardFacts) {
   }
 }
 check(
-  products.length === cardFacts.length - removedCount,
-  `products.ts has ${products.length} bikes; expected ${cardFacts.length - removedCount} (old page ${cardFacts.length}, minus ${removedCount} removed 2025 models).`,
+  products.length === cardFacts.length - removedCount + ownerAddedBikes.length,
+  `products.ts has ${products.length} bikes; expected ${cardFacts.length - removedCount + ownerAddedBikes.length} (old page ${cardFacts.length}, minus ${removedCount} removed 2025 models, plus ${ownerAddedBikes.length} added by the owner).`,
+);
+check(
+  ownerAddedBikes.every((slug) => products.some((p) => p.slug === slug)),
+  `products.ts is missing a bike the owner added (${ownerAddedBikes.join(', ')}).`,
 );
 
 // ---- Report ---------------------------------------------------------------
@@ -185,7 +196,7 @@ for (const c of cardFacts) {
 }
 if (specChanges.length) console.log('\nSpecs changed to the official figures (owner, 2026-12-05):\n  ' + specChanges.join('\n  '));
 if (problems.length === 0) {
-  console.log("\nOK: the old home page agrees with itself, and products.ts matches it on every price, colour and link, apart from the owner's recorded changes (MSRP, photos, 2025 models, official specs, Hyper Bee name, Desert Brown).");
+  console.log("\nOK: the old home page agrees with itself, and products.ts matches it on every price, colour and link, apart from the owner's recorded changes (MSRP, photos, 2025 models, official specs, Hyper Bee name and colours, Desert Brown, Light Bee X2 added).");
 } else {
   console.log(`\n${problems.length} problem(s):`);
   for (const p of problems) console.log('  - ' + p);

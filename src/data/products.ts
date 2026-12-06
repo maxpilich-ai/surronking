@@ -11,17 +11,15 @@
 // from the old page, run:
 //   node notes/2026-12-04-product-facts/extract.ts
 //
-// Only list a spec the owner has given from the supplier. No spec sheet
-// means no number (e.g. the Light Bee X battery is left out on purpose).
+// Only list a spec the owner has given from the supplier.
 //
 // The 2025 models (Light Bee X, Ultra Bee, Hyper Bee) were removed on
 // 2026-12-04: the supplier does not sell them. Do not copy them back from the
 // old site.
 //
-// The Light Bee X2 (a different bike from the 2026 Light Bee X) is waiting
-// for its price and Stripe link: its details are in
-// notes/2026-12-05-light-bee-x2/README.md. Do not add it until the owner
-// says so.
+// The 2026 Light Bee X2 (a different bike from the 2026 Light Bee X) was
+// added on 2026-12-05 with the owner's price and Stripe link; its figures
+// are in notes/2026-12-05-light-bee-x2/README.md.
 
 /** Brand spelling used in every bike name. Owner's choice (C8). */
 export const brand = 'Surron';
@@ -64,8 +62,8 @@ export interface Product {
   boost?: { name: string; kw: number; aboutSeconds: number };
   /** Maximum torque, in the unit and wording the supplier uses. */
   torque?: { value: number; unit: 'lb-ft' | 'Nm'; what: string };
-  /** 0 to `toMph` in `seconds`. */
-  acceleration?: { toMph: number; seconds: number };
+  /** 0 to `toMph` in `seconds`, one entry per figure the supplier gives. */
+  acceleration?: { toMph: number; seconds: number }[];
   rangeMiles: number;
   /** true when the supplier says "up to", as in "up to 71 miles". */
   rangeUpTo?: boolean;
@@ -73,11 +71,14 @@ export interface Product {
   rangeAtMph?: number;
   topSpeedMph: number;
   weightLbs: number;
-  battery?: { volts: number; ampHours: number };
+  /** Volts and amp-hours, or energy in kWh: whichever the supplier gives. */
+  battery?: { volts: number; ampHours: number } | { kWh: number };
   /** Charging time between two battery levels, e.g. 20% to 80%. */
   charge?: { hours: number; fromPercent: number; toPercent: number };
   /** Named features from the supplier, e.g. "Surron Wheelie Control (SWC)". Never a feature the bike lacks. */
   features: string[];
+  /** What comes with this bike, besides what comes with every bike (policies.ts). */
+  inTheBox?: string[];
   colours: Colour[];
   /** The colour selected when the page opens. */
   defaultColour: string;
@@ -91,13 +92,9 @@ export interface Product {
 // They live in public/photos/. The old site's other photos were taken from
 // Google without permission (owner, C5): never copy them here. A colour with
 // no photo shows a grey placeholder.
-const lbxWhitePhoto: Photo = { src: '/photos/lbx-2026-white.webp', width: 847, height: 600, shows: 'White' };
-
-const ultraPhoto = (colour: string, file: string): Photo => ({ src: `/photos/${file}`, width: 1120, height: 640, shows: colour });
-
-const yellowBlack: Colour = { name: 'Yellow / Black', swatch: ['#e6c619', '#1a1a1a'] };
-const blackBlue: Colour = { name: 'Black / Blue', swatch: ['#1a1a1a', '#2a5caa'] };
-const blackGreen: Colour = { name: 'Black / Green', swatch: ['#1a1a1a', '#27ae60'] };
+// Full-size originals are in the owner's photos-new/ folder; the large ones
+// were made smaller with notes/2026-12-05-supplier-photos/resize.mjs.
+const photo = (colour: string, file: string, width: number, height: number): Photo => ({ src: `/photos/${file}`, width, height, shows: colour });
 
 export const products: Product[] = [
   {
@@ -106,20 +103,27 @@ export const products: Product[] = [
     modelYear: 2026,
     priceUsd: 4500,
     motorKw: 10,
-    // Spec sheet: 10 kW peak, 80 km/h, 75 km, 59 kg. Battery and charging
-    // time are too blurry to read on the sheet, so they are left out.
+    // Spec sheet: 10 kW peak, 80 km/h, 75 km, 59 kg, 295 N·m (= 217 lb-ft),
+    // and a blurry "72V35Ah" that the owner confirmed. Torque, 0-31 mph,
+    // battery, wheelie control, app and toolkit: owner, 2026-12-05 (the
+    // earlier "no wheelie control" was wrong). Charging time: not given.
     motorKwIsPeak: true,
+    torque: { value: 217, unit: 'lb-ft', what: 'wheel torque' },
+    acceleration: [{ toMph: 31, seconds: 2.5 }],
     rangeMiles: 46.6,
     topSpeedMph: 50,
     weightLbs: 130,
-    features: [],
-    // Four colours (owner, 2026-12-05). No Black photo yet: it shows the
-    // White photo, and the page says so, until the supplier sends one.
+    battery: { volts: 72, ampHours: 35 },
+    features: [
+      'Surron Wheelie Control (SWC)',
+      'Bluetooth app: adjust wheelie control and throttle, switch riding modes, check the battery, track rides, install updates',
+    ],
+    inTheBox: ['A dedicated toolkit'],
     colours: [
-      { name: 'White', swatch: ['#eef1f4'], photo: lbxWhitePhoto },
-      { name: 'Black', swatch: ['#1a1a1a'], photo: lbxWhitePhoto },
-      { name: 'Green', swatch: ['#8fa21e'], photo: { src: '/photos/lbx-2026-green.png', width: 720, height: 720, shows: 'Green' } },
-      { name: 'Purple', swatch: ['#3b2f8f'], photo: { src: '/photos/lbx-2026-purple.png', width: 720, height: 720, shows: 'Purple' } },
+      { name: 'White', swatch: ['#eef1f4'], photo: photo('White', 'lbx-2026-white.webp', 847, 600) },
+      { name: 'Black', swatch: ['#1a1a1a'], photo: photo('Black', 'lbx-2026-black.webp', 1200, 690) },
+      { name: 'Green', swatch: ['#8fa21e'], photo: photo('Green', 'lbx-2026-green.png', 720, 720) },
+      { name: 'Purple', swatch: ['#3b2f8f'], photo: photo('Purple', 'lbx-2026-purple.png', 720, 720) },
     ],
     defaultColour: 'White',
     summary: 'The 2026 Light Bee X. Light, quick and easy to handle, in White, Black, Green or Purple.',
@@ -135,7 +139,7 @@ export const products: Product[] = [
     motorKwIsPeak: false,
     boost: { name: 'Turbo', kw: 24.5, aboutSeconds: 10 },
     torque: { value: 384, unit: 'lb-ft', what: 'max torque' },
-    acceleration: { toMph: 31, seconds: 1.84 },
+    acceleration: [{ toMph: 31, seconds: 1.84 }],
     rangeMiles: 71,
     rangeUpTo: true,
     rangeAtMph: 31,
@@ -146,11 +150,11 @@ export const products: Product[] = [
     features: ['Surron Wheelie Control (SWC)', 'App controlled'],
     // Desert Brown replaced Sandstorm Tan (owner, 2026-12-05).
     colours: [
-      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: ultraPhoto('Desert Brown', 'ultra-bee-2026-desert-brown.png') },
-      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: ultraPhoto('Carbon Black', 'ultra-bee-2026-carbon-black.png') },
+      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown.png', 1120, 640) },
+      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black.png', 1120, 640) },
     ],
     defaultColour: 'Desert Brown',
-    summary: 'The 2026 Ultra Bee X HP, the most powerful of the three, in Desert Brown or Carbon Black.',
+    summary: 'The 2026 Ultra Bee X HP, the most powerful bike we sell, in Desert Brown or Carbon Black.',
     legacyPaymentLink: 'https://buy.stripe.com/dRm9ASfET78L9xPgSs5gc08',
   },
   {
@@ -171,9 +175,44 @@ export const products: Product[] = [
     battery: { volts: 58, ampHours: 22 },
     charge: { hours: 2, fromPercent: 20, toPercent: 80 },
     features: ['Surron Wheelie Control (SWC)'],
-    colours: [yellowBlack, blackBlue, blackGreen],
-    defaultColour: 'Yellow / Black',
-    summary: 'The 2026 Hyper Bee, the lightest of the three, in Yellow / Black, Black / Blue or Black / Green.',
+    // The supplier's colour names (owner, 2026-12-05; were "Yellow / Black",
+    // "Black / Blue", "Black / Green"). Swatches match the photos.
+    colours: [
+      { name: 'Yellow', swatch: ['#f2d81e', '#1a1a1a'], photo: photo('Yellow', 'hyper-bee-2026-yellow-black.webp', 1126, 756) },
+      { name: 'Blue', swatch: ['#1a1a1a', '#74d1d1'], photo: photo('Blue', 'hyper-bee-2026-black-blue.webp', 1126, 756) },
+      { name: 'Green', swatch: ['#1a1a1a', '#b5e64a'], photo: photo('Green', 'hyper-bee-2026-black-green.webp', 1126, 756) },
+    ],
+    defaultColour: 'Yellow',
+    summary: 'The 2026 Hyper Bee, the lightest bike we sell, in Yellow, Blue or Green.',
     legacyPaymentLink: 'https://buy.stripe.com/3cI3cu1O3akX9xPgSs5gc07',
+  },
+  {
+    // Added 2026-12-05 (owner): price, Stripe link, colours and figures. No
+    // spec sheet received, so the figures are unchecked
+    // (notes/2026-12-05-light-bee-x2/README.md).
+    slug: 'light-bee-x2-2026',
+    name: `2026 ${brand} Light Bee X2`,
+    modelYear: 2026,
+    priceUsd: 5100,
+    motorKw: 24,
+    motorKwIsPeak: true,
+    torque: { value: 320.4, unit: 'lb-ft', what: 'wheel torque' },
+    acceleration: [{ toMph: 31, seconds: 1.8 }, { toMph: 50, seconds: 3.43 }],
+    rangeMiles: 67,
+    rangeUpTo: true,
+    rangeAtMph: 25,
+    topSpeedMph: 55.9,
+    weightLbs: 143.3,
+    battery: { kWh: 3.53 },
+    features: ['SRTC traction control', 'Surron Wheelie Control (SWC)', 'Cruise control'],
+    colours: [
+      { name: 'Glacier White', swatch: ['#e8ecef'], photo: photo('Glacier White', 'light-bee-x2-glacier-white.webp', 1200, 823) },
+      { name: 'Desert Brown', swatch: ['#7d7368'], photo: photo('Desert Brown', 'light-bee-x2-desert-brown.webp', 1200, 823) },
+      { name: 'Midnight Black', swatch: ['#1a1a1a'], photo: photo('Midnight Black', 'light-bee-x2-midnight-black.webp', 1200, 823) },
+      { name: 'Spruce Green', swatch: ['#6b7a3a'], photo: photo('Spruce Green', 'light-bee-x2-spruce-green.webp', 1200, 823) },
+    ],
+    defaultColour: 'Glacier White',
+    summary: 'The 2026 Light Bee X2, in Glacier White, Desert Brown, Midnight Black or Spruce Green.',
+    legacyPaymentLink: 'https://buy.stripe.com/fZufZg78n9gTcK145G5gc0a',
   },
 ];

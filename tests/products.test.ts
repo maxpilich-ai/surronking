@@ -53,12 +53,21 @@ describe('products.ts', () => {
       const specs = {
         motorKw: p.motorKw, rangeMiles: p.rangeMiles, topSpeedMph: p.topSpeedMph, weightLbs: p.weightLbs,
         boostKw: p.boost?.kw, boostSeconds: p.boost?.aboutSeconds, torque: p.torque?.value,
-        accelerationMph: p.acceleration?.toMph, accelerationSeconds: p.acceleration?.seconds, rangeAtMph: p.rangeAtMph,
-        batteryVolts: p.battery?.volts, batteryAh: p.battery?.ampHours, chargeHours: p.charge?.hours,
+        rangeAtMph: p.rangeAtMph, chargeHours: p.charge?.hours,
+        ...Object.fromEntries((p.acceleration ?? []).flatMap((a, i) => [[`acceleration${i}Mph`, a.toMph], [`acceleration${i}Seconds`, a.seconds]])),
+        ...(p.battery && 'kWh' in p.battery ? { batteryKWh: p.battery.kWh } : { batteryVolts: p.battery?.volts, batteryAh: p.battery?.ampHours }),
       };
       for (const [label, value] of Object.entries(specs)) {
         if (value === undefined) continue;
         assert.ok(Number.isFinite(value) && value > 0, `${p.slug}: ${label} is ${value}`);
+      }
+      const acc = p.acceleration;
+      if (acc) {
+        assert.ok(acc.length > 0, `${p.slug}: empty acceleration list`);
+        acc.slice(1).forEach((b, i) => {
+          const a = acc[i]!;
+          assert.ok(b.toMph > a.toMph && b.seconds > a.seconds, `${p.slug}: acceleration figures out of order`);
+        });
       }
       if (p.boost) assert.ok(p.boost.kw > p.motorKw, `${p.slug}: ${p.boost.name} power should be above the normal power`);
       if (p.charge) assert.ok(0 <= p.charge.fromPercent && p.charge.fromPercent < p.charge.toPercent && p.charge.toPercent <= 100, `${p.slug}: charge range`);

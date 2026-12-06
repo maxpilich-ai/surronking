@@ -6,7 +6,7 @@
 // checked colour, so it works without JavaScript. Browsers too old for the
 // CSS :has() selector simply keep showing the default colour's photo.
 import { products, type Product } from '../data/products.ts';
-import { delivery, pricing } from '../data/policies.ts';
+import { checkout, delivery, pricing } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import CopyBanner from '../components/CopyBanner.astro';
 
@@ -24,13 +24,14 @@ const specRows = (p: Product): [string, string][] => {
     ['Motor', `${n(p.motorKw)} kW${p.motorKwIsPeak ? ' peak' : ''}` + (p.boost ? `, up to ${n(p.boost.kw)} kW in ${p.boost.name} for about ${n(p.boost.aboutSeconds)} seconds` : '')],
   ];
   if (p.torque) rows.push(['Torque', `${n(p.torque.value)} ${p.torque.unit === 'Nm' ? 'N·m' : p.torque.unit} ${p.torque.what}`]);
-  if (p.acceleration) rows.push(['Acceleration', `0 to ${n(p.acceleration.toMph)} mph in ${n(p.acceleration.seconds)} seconds`]);
+  if (p.acceleration) rows.push(['Acceleration', p.acceleration.map((a) => `0 to ${n(a.toMph)} mph in ${n(a.seconds)} seconds`).join(', ')]);
   rows.push(['Top speed', `${n(p.topSpeedMph)} mph`]);
   rows.push(['Range', `${p.rangeUpTo ? 'Up to ' : ''}${n(p.rangeMiles)} miles${p.rangeAtMph ? ` at ${n(p.rangeAtMph)} mph` : ''}`]);
   rows.push(['Weight', `${n(p.weightLbs)} lbs`]);
-  if (p.battery) rows.push(['Battery', `${n(p.battery.volts)} V ${n(p.battery.ampHours)} Ah`]);
+  if (p.battery) rows.push(['Battery', 'kWh' in p.battery ? `${n(p.battery.kWh)} kWh` : `${n(p.battery.volts)} V ${n(p.battery.ampHours)} Ah`]);
   if (p.charge) rows.push(['Charging', `${n(p.charge.hours)} hours from ${p.charge.fromPercent}% to ${p.charge.toPercent}%`]);
-  if (p.features.length) rows.push(['Features', p.features.join(', ')]);
+  if (p.features.length) rows.push(['Features', p.features.join('; ')]);
+  if (p.inTheBox?.length) rows.push(['Comes with', p.inTheBox.join('; ')]);
   return rows;
 };
 
@@ -64,6 +65,7 @@ const pickerCss = Array.from(
       .swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1px solid #999; border-radius: 50%; vertical-align: -0.1em; }
       .colours { border: 0; padding: 0; margin: 0.5rem 0; }
       .colours legend { color: #555; padding: 0; }
+      .note { font-size: 0.9rem; color: #555; margin: 0; }
       .colours label { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.25rem 1rem 0.25rem 0; min-height: 2.75rem; cursor: pointer; }
     </style>
     <style is:inline set:html={pickerCss}></style>
@@ -104,6 +106,7 @@ const pickerCss = Array.from(
             </label>
           ))}
         </fieldset>
+        {checkout.colourChosenAtCheckout && <p class="note">You'll confirm your colour at checkout.</p>}
       </article>
     ))}
   </body>

@@ -15,3 +15,11 @@ export const delivery = {
   minWeeks: 4,
   maxWeeks: 8,
 } as const;
+
+export const checkout = {
+  /**
+   * The buyer picks the bike's colour on the Stripe checkout page, so a
+   * colour chosen on our page is not passed on. (Owner, 2026-12-05.)
+   */
+  colourChosenAtCheckout: true,
+} as const;
