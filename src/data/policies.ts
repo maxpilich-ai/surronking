@@ -29,9 +29,22 @@ export const shipping = {
   tracked: true,
   doorToDoor: true,
   insured: true,
-  /** Where we deliver: the United States only (owner, 2026-12-05). Never say where bikes ship from. */
+  /**
+   * Where we deliver: the lower 48 US states only (supplier's rule, owner 2026-12-06).
+   * No Alaska, Hawaii, Puerto Rico or other US territories. Never say where bikes ship from.
+   */
   countries: ['US'],
-  destination: 'We ship to addresses in the United States only.',
+  /** The lower 48 states as ISO 3166-2 codes without "US-" (for Google's shop data). */
+  states: [
+    'AL', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA',
+    'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND',
+    'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+  ],
+  /** Short form, shown next to the price. */
+  areaShort: 'Lower 48 US states only',
+  destination: 'We ship to the lower 48 US states only. No Alaska, Hawaii, Puerto Rico or other US territories.',
+  /** Owner's wording, word for word (2026-12-06). */
+  outsideArea: "If you order from outside these areas, we'll cancel and refund your order.",
   /** How the bike arrives. Owner's wording, 2026-12-05. */
   assembly: 'Arrives almost fully assembled. You only install the front wheel.',
 } as const;
@@ -83,6 +96,11 @@ export const cancelling = {
 
 export const deliveryBooking = {
   text: 'The carrier will contact you by phone or email to book your delivery time, so please give us a correct phone number and email.',
+} as const;
+
+/** Supplier's rule, owner's wording word for word (2026-12-06). */
+export const registration = {
+  text: "Need paperwork to register your bike? Contact us after you order and we'll send a letter.",
 } as const;
 
 export const battery = {

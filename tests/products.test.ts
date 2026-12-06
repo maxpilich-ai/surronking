@@ -175,9 +175,20 @@ describe('policies.ts', () => {
     assert.match(returns.text, new RegExp(`within ${returns.withinDays} days of delivery`));
   });
 
-  test('we ship to the United States only (owner, 2026-12-05)', () => {
+  test('we ship to the lower 48 US states only (supplier, owner 2026-12-06)', () => {
     assert.deepEqual(shipping.countries, ['US']);
-    assert.match(shipping.destination, /United States only/);
+    assert.equal(shipping.states.length, 48);
+    assert.ok(unique([...shipping.states]), 'a state is listed twice');
+    for (const code of shipping.states) assert.match(code, /^[A-Z]{2}$/);
+    for (const outside of ['AK', 'HI', 'PR', 'GU', 'VI', 'AS', 'MP', 'DC']) assert.ok(!(shipping.states as readonly string[]).includes(outside), `${outside} must not be listed`);
+    assert.match(shipping.destination, /lower 48 US states only/);
+    for (const name of ['Alaska', 'Hawaii', 'Puerto Rico', 'territories']) assert.match(shipping.destination, new RegExp(name));
+    assert.match(shipping.areaShort, /^Lower 48 US states only$/);
+    assert.equal(shipping.outsideArea, "If you order from outside these areas, we'll cancel and refund your order.");
+  });
+
+  test("the registration letter is the owner's wording (2026-12-06)", () => {
+    assert.equal(policies.registration.text, "Need paperwork to register your bike? Contact us after you order and we'll send a letter.");
   });
 
   test('never say where bikes ship from, "in stock", worldwide shipping, or that there is no warranty', () => {

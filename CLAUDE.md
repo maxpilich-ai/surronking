@@ -17,7 +17,7 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 
 - `products.ts` holds the bikes on sale: four 2026 models. The 2025 models were removed (the
   supplier doesn't sell them); never copy them back. `policies.ts` holds what applies to every order
-  (tax and shipping included, made to order, 4 to 8 weeks, US addresses only).
+  (tax and shipping included, made to order, 4 to 8 weeks, lower 48 US states only).
 - Specs are the owner's official figures of 2026-12-05, checked against the supplier's spec sheets
   where they exist (`notes/2026-12-05-spec-sheets/`; the Ultra Bee and X2 have none yet). List
   only specs the owner has given. The buyer picks the colour at Stripe checkout (`policies.ts`).

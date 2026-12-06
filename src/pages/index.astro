@@ -8,7 +8,7 @@
 import { brand, products, type Product } from '../data/products.ts';
 import {
   about, battery, cancelling, checkout, damage, defectiveParts, delivery, deliveryBooking, includedWithEveryBike, pricing,
-  returns, shipping, specsNotice, warranty,
+  registration, returns, shipping, specsNotice, warranty,
 } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import CopyBanner from '../components/CopyBanner.astro';
@@ -105,12 +105,13 @@ const pickerCss = Array.from(
     <h2>Delivery</h2>
     <ul>
       {shippingText && <li>Shipping is {shippingText}.</li>}
-      <li>{shipping.destination}</li>
+      <li>{shipping.destination} {shipping.outsideArea}</li>
       <li>{shipping.assembly}</li>
       <li>Every bike comes with {everyBikeText}.</li>
       <li>{deliveryBooking.text}</li>
       <li>{battery.text}</li>
       <li>{damage.text}</li>
+      <li>{registration.text}</li>
     </ul>
     <h2>Warranty and returns</h2>
     <ul>
@@ -137,7 +138,7 @@ const pickerCss = Array.from(
             )}
           </figure>
         ))}
-        <p><strong>{formatUsd(p.priceUsd)}</strong></p>
+        <p><strong>{formatUsd(p.priceUsd)}</strong> · {shipping.areaShort}</p>
         <p>{p.summary}</p>
         <dl>
           {specRows(p).map(([label, value]) => (<><dt>{label}</dt><dd>{value}</dd></>))}
