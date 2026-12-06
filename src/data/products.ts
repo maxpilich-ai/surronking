@@ -3,21 +3,25 @@
 // Facts that apply to every bike (tax, shipping, delivery time) live in
 // src/data/policies.ts instead.
 //
-// Source: the old home page (legacy/index.html), then the owner's decisions
-// of 2026-12-04 (see notes/2026-12-04-product-facts/README.md). To prove the
-// numbers still match the old page, run:
+// Source: the old home page (legacy/index.html) for prices, payment links and
+// the Hyper Bee colours; the owner's decisions of 2026-12-04 (see
+// notes/2026-12-04-product-facts/README.md); and the official specs the
+// owner gave on 2026-12-05, checked against the supplier's spec sheets (see
+// notes/2026-12-05-spec-sheets/README.md). To prove nothing else drifted
+// from the old page, run:
 //   node notes/2026-12-04-product-facts/extract.ts
 //
-// SPECS NOT YET VERIFIED: the owner believes they are right and has asked the
-// supplier for the official spec sheets. Check every number against them when
-// they arrive.
+// Only list a spec the owner has given from the supplier. No spec sheet
+// means no number (e.g. the Light Bee X battery is left out on purpose).
 //
 // The 2025 models (Light Bee X, Ultra Bee, Hyper Bee) were removed on
 // 2026-12-04: the supplier does not sell them. Do not copy them back from the
 // old site.
 //
-// A new Light Bee X model is coming. Do not add it until the owner has its
-// details from the supplier.
+// The Light Bee X2 (a different bike from the 2026 Light Bee X) is waiting
+// for its price and Stripe link: its details are in
+// notes/2026-12-05-light-bee-x2/README.md. Do not add it until the owner
+// says so.
 
 /** Brand spelling used in every bike name. Owner's choice (C8). */
 export const brand = 'Surron';
@@ -52,12 +56,28 @@ export interface Product {
   modelYear: number;
   /** What the customer pays, in US dollars. Tax and shipping included (policies.ts). */
   priceUsd: number;
+  /** Motor power in kW, as the supplier states it. */
   motorKw: number;
+  /** true when the supplier gives motorKw as peak power. */
+  motorKwIsPeak: boolean;
+  /** Extra power for a short time, e.g. Turbo on the Ultra Bee. */
+  boost?: { name: string; kw: number; aboutSeconds: number };
+  /** Maximum torque, in the unit and wording the supplier uses. */
+  torque?: { value: number; unit: 'lb-ft' | 'Nm'; what: string };
+  /** 0 to `toMph` in `seconds`. */
+  acceleration?: { toMph: number; seconds: number };
   rangeMiles: number;
-  /** true when the range is "or more", as in "70+ miles". */
-  rangeAtLeast?: boolean;
+  /** true when the supplier says "up to", as in "up to 71 miles". */
+  rangeUpTo?: boolean;
+  /** The steady speed the range was measured at, when the supplier gives one. */
+  rangeAtMph?: number;
   topSpeedMph: number;
   weightLbs: number;
+  battery?: { volts: number; ampHours: number };
+  /** Charging time between two battery levels, e.g. 20% to 80%. */
+  charge?: { hours: number; fromPercent: number; toPercent: number };
+  /** Named features from the supplier, e.g. "Surron Wheelie Control (SWC)". Never a feature the bike lacks. */
+  features: string[];
   colours: Colour[];
   /** The colour selected when the page opens. */
   defaultColour: string;
@@ -73,6 +93,8 @@ export interface Product {
 // no photo shows a grey placeholder.
 const lbxWhitePhoto: Photo = { src: '/photos/lbx-2026-white.webp', width: 847, height: 600, shows: 'White' };
 
+const ultraPhoto = (colour: string, file: string): Photo => ({ src: `/photos/${file}`, width: 1120, height: 640, shows: colour });
+
 const yellowBlack: Colour = { name: 'Yellow / Black', swatch: ['#e6c619', '#1a1a1a'] };
 const blackBlue: Colour = { name: 'Black / Blue', swatch: ['#1a1a1a', '#2a5caa'] };
 const blackGreen: Colour = { name: 'Black / Green', swatch: ['#1a1a1a', '#27ae60'] };
@@ -84,9 +106,13 @@ export const products: Product[] = [
     modelYear: 2026,
     priceUsd: 4500,
     motorKw: 10,
+    // Spec sheet: 10 kW peak, 80 km/h, 75 km, 59 kg. Battery and charging
+    // time are too blurry to read on the sheet, so they are left out.
+    motorKwIsPeak: true,
     rangeMiles: 46.6,
     topSpeedMph: 50,
-    weightLbs: 125.6,
+    weightLbs: 130,
+    features: [],
     // Four colours (owner, 2026-12-05). No Black photo yet: it shows the
     // White photo, and the page says so, until the supplier sends one.
     colours: [
@@ -104,30 +130,50 @@ export const products: Product[] = [
     name: `2026 ${brand} Ultra Bee X HP`,
     modelYear: 2026,
     priceUsd: 5900,
-    motorKw: 24.5,
+    // Owner's figures of 2026-12-05 (no spec sheet received for this bike).
+    motorKw: 21.5,
+    motorKwIsPeak: false,
+    boost: { name: 'Turbo', kw: 24.5, aboutSeconds: 10 },
+    torque: { value: 384, unit: 'lb-ft', what: 'max torque' },
+    acceleration: { toMph: 31, seconds: 1.84 },
     rangeMiles: 71,
+    rangeUpTo: true,
+    rangeAtMph: 31,
     topSpeedMph: 59,
     weightLbs: 195,
+    battery: { volts: 74, ampHours: 60 },
+    charge: { hours: 2.5, fromPercent: 20, toPercent: 80 },
+    features: ['Surron Wheelie Control (SWC)', 'App controlled'],
+    // Desert Brown replaced Sandstorm Tan (owner, 2026-12-05).
     colours: [
-      { name: 'Sandstorm Tan', swatch: ['#c2a878'] },
-      { name: 'Carbon Black', swatch: ['#1a1a1a'] },
+      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: ultraPhoto('Desert Brown', 'ultra-bee-2026-desert-brown.png') },
+      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: ultraPhoto('Carbon Black', 'ultra-bee-2026-carbon-black.png') },
     ],
-    defaultColour: 'Sandstorm Tan',
-    summary: 'The newest Ultra Bee for 2026. Maximum power and range, now in two bold finishes: Sandstorm Tan and Carbon Black.',
+    defaultColour: 'Desert Brown',
+    summary: 'The 2026 Ultra Bee X HP, the most powerful of the three, in Desert Brown or Carbon Black.',
     legacyPaymentLink: 'https://buy.stripe.com/dRm9ASfET78L9xPgSs5gc08',
   },
   {
-    slug: 'hyper-bee-x-2026',
-    name: `2026 ${brand} Hyper Bee X`,
+    // Renamed from "Hyper Bee X" (owner, 2026-12-05). The new site is not
+    // live yet, so the slug changes with it.
+    slug: 'hyper-bee-2026',
+    name: `2026 ${brand} Hyper Bee`,
     modelYear: 2026,
     priceUsd: 3100,
+    // Spec sheet: 8000 W peak, 185 N·m, 65 km/h, 56 km, 39 kg, 58 V 22 Ah,
+    // 2 h from 20% to 80%, SWC.
     motorKw: 8,
+    motorKwIsPeak: true,
+    torque: { value: 185, unit: 'Nm', what: 'wheel torque' },
     rangeMiles: 35,
     topSpeedMph: 40,
     weightLbs: 86,
+    battery: { volts: 58, ampHours: 22 },
+    charge: { hours: 2, fromPercent: 20, toPercent: 80 },
+    features: ['Surron Wheelie Control (SWC)'],
     colours: [yellowBlack, blackBlue, blackGreen],
     defaultColour: 'Yellow / Black',
-    summary: 'The lightest bee, now in its 2026 model year. Same compact, nimble ride — the latest and greatest Hyper Bee.',
+    summary: 'The 2026 Hyper Bee, the lightest of the three, in Yellow / Black, Black / Blue or Black / Green.',
     legacyPaymentLink: 'https://buy.stripe.com/3cI3cu1O3akX9xPgSs5gc07',
   },
 ];

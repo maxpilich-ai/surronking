@@ -5,7 +5,7 @@
 // Colour picker: one radio button per colour. CSS shows the photo of the
 // checked colour, so it works without JavaScript. Browsers too old for the
 // CSS :has() selector simply keep showing the default colour's photo.
-import { products } from '../data/products.ts';
+import { products, type Product } from '../data/products.ts';
 import { delivery, pricing } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import CopyBanner from '../components/CopyBanner.astro';
@@ -15,6 +15,24 @@ const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered 
 
 const swatchStyle = (swatch: string[]) =>
   `background: ${swatch.length > 1 ? `linear-gradient(90deg, ${swatch[0]} 50%, ${swatch[1]} 50%)` : swatch[0]}`;
+
+// The spec list for one bike, as label/value rows. Optional specs appear
+// only when products.ts has them.
+const specRows = (p: Product): [string, string][] => {
+  const n = formatNumber;
+  const rows: [string, string][] = [
+    ['Motor', `${n(p.motorKw)} kW${p.motorKwIsPeak ? ' peak' : ''}` + (p.boost ? `, up to ${n(p.boost.kw)} kW in ${p.boost.name} for about ${n(p.boost.aboutSeconds)} seconds` : '')],
+  ];
+  if (p.torque) rows.push(['Torque', `${n(p.torque.value)} ${p.torque.unit === 'Nm' ? 'N·m' : p.torque.unit} ${p.torque.what}`]);
+  if (p.acceleration) rows.push(['Acceleration', `0 to ${n(p.acceleration.toMph)} mph in ${n(p.acceleration.seconds)} seconds`]);
+  rows.push(['Top speed', `${n(p.topSpeedMph)} mph`]);
+  rows.push(['Range', `${p.rangeUpTo ? 'Up to ' : ''}${n(p.rangeMiles)} miles${p.rangeAtMph ? ` at ${n(p.rangeAtMph)} mph` : ''}`]);
+  rows.push(['Weight', `${n(p.weightLbs)} lbs`]);
+  if (p.battery) rows.push(['Battery', `${n(p.battery.volts)} V ${n(p.battery.ampHours)} Ah`]);
+  if (p.charge) rows.push(['Charging', `${n(p.charge.hours)} hours from ${p.charge.fromPercent}% to ${p.charge.toPercent}%`]);
+  if (p.features.length) rows.push(['Features', p.features.join(', ')]);
+  return rows;
+};
 
 // One CSS rule per colour position: "when colour i is checked, show photo i".
 const mostColours = Math.max(...products.map((p) => p.colours.length));
@@ -74,10 +92,7 @@ const pickerCss = Array.from(
         <p><strong>{formatUsd(p.priceUsd)}</strong></p>
         <p>{p.summary}</p>
         <dl>
-          <dt>Motor</dt><dd>{formatNumber(p.motorKw)} kW</dd>
-          <dt>Range</dt><dd>{formatNumber(p.rangeMiles)}{p.rangeAtLeast ? '+' : ''} miles</dd>
-          <dt>Top speed</dt><dd>{formatNumber(p.topSpeedMph)} mph</dd>
-          <dt>Weight</dt><dd>{formatNumber(p.weightLbs)} lbs</dd>
+          {specRows(p).map(([label, value]) => (<><dt>{label}</dt><dd>{value}</dd></>))}
         </dl>
         <fieldset class="colours">
           <legend>Colour</legend>

@@ -50,9 +50,27 @@ describe('products.ts', () => {
 
   test('specs are numbers above zero', () => {
     for (const p of products) {
-      for (const [label, value] of Object.entries({ motorKw: p.motorKw, rangeMiles: p.rangeMiles, topSpeedMph: p.topSpeedMph, weightLbs: p.weightLbs })) {
+      const specs = {
+        motorKw: p.motorKw, rangeMiles: p.rangeMiles, topSpeedMph: p.topSpeedMph, weightLbs: p.weightLbs,
+        boostKw: p.boost?.kw, boostSeconds: p.boost?.aboutSeconds, torque: p.torque?.value,
+        accelerationMph: p.acceleration?.toMph, accelerationSeconds: p.acceleration?.seconds, rangeAtMph: p.rangeAtMph,
+        batteryVolts: p.battery?.volts, batteryAh: p.battery?.ampHours, chargeHours: p.charge?.hours,
+      };
+      for (const [label, value] of Object.entries(specs)) {
+        if (value === undefined) continue;
         assert.ok(Number.isFinite(value) && value > 0, `${p.slug}: ${label} is ${value}`);
       }
+      if (p.boost) assert.ok(p.boost.kw > p.motorKw, `${p.slug}: ${p.boost.name} power should be above the normal power`);
+      if (p.charge) assert.ok(0 <= p.charge.fromPercent && p.charge.fromPercent < p.charge.toPercent && p.charge.toPercent <= 100, `${p.slug}: charge range`);
+    }
+  });
+
+  test('"lightest" and "most powerful" in a summary are true for that bike', () => {
+    const power = (p: (typeof products)[number]) => p.boost?.kw ?? p.motorKw;
+    for (const p of products) {
+      const others = products.filter((x) => x !== p);
+      if (/\blightest\b/i.test(p.summary)) assert.ok(others.every((x) => x.weightLbs > p.weightLbs), `${p.slug} says "lightest" but is not`);
+      if (/\bmost powerful\b/i.test(p.summary)) assert.ok(others.every((x) => power(x) < power(p)), `${p.slug} says "most powerful" but is not`);
     }
   });
 
@@ -109,7 +127,7 @@ describe('products.ts', () => {
 
   test('owner\'s content rules: no unprovable claims in names or summaries', () => {
     // Owner's decisions C3, C4, C6 (notes/2026-12-04-product-facts/README.md).
-    const banned = /\b(fastest|best[- ]seller|best value|popular|msrp|below retail)\b/i;
+    const banned = /\b(fastest|best[- ]seller|best value|popular|msrp|below retail|latest and greatest|maximum power)\b/i;
     for (const p of products) {
       assert.ok(p.summary.trim().length > 0, `${p.slug}: empty summary`);
       for (const text of [p.name, p.summary]) assert.doesNotMatch(text, banned, `${p.slug}: "${text}"`);

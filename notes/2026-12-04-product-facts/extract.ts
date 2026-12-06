@@ -15,6 +15,7 @@ const root = path.resolve(import.meta.dirname, '..', '..');
 const html = readFileSync(path.join(root, 'legacy', 'index.html'), 'utf8');
 
 const problems: string[] = [];
+const specChanges: string[] = [];
 const check = (ok: boolean, message: string) => {
   if (!ok) problems.push(message);
 };
@@ -115,6 +116,11 @@ for (const c of cardFacts) {
 const num = (text: string) => Number(text.replace(/[^\d.]/g, ''));
 // Owner added Black, Green and Purple to the 2026 Light Bee X on 2026-12-05.
 const ownerAddedColours: Record<string, string[]> = { 'light-bee-x-2026': ['Black', 'Green', 'Purple'] };
+// Owner's changes of 2026-12-05: official specs replace the old page's
+// numbers (notes/2026-12-05-spec-sheets/README.md), the Hyper Bee X is now
+// the Hyper Bee, and Desert Brown replaced Sandstorm Tan on the Ultra Bee.
+const ownerRenamed: Record<string, string> = { '2026 Surron Hyper Bee X': '2026 Surron Hyper Bee' };
+const ownerReplacedColours: Record<string, Record<string, string>> = { 'ultra-bee-x-hp-2026': { 'Sandstorm Tan': 'Desert Brown' } };
 // Owner removed the 2025 models (the supplier does not sell them).
 const isRemoved = (c: CardFacts) => c.name.startsWith('2025 ');
 const removedCount = cardFacts.filter(isRemoved).length;
@@ -125,7 +131,7 @@ for (const c of cardFacts) {
   }
   // Owner's choice C8: products.ts builds names from `brand` (now "Surron",
   // the same as the old page), so the spelling can change in one place.
-  const expectedName = c.name.replace('Surron', brand);
+  const expectedName = (ownerRenamed[c.name] ?? c.name).replace('Surron', brand);
   const p = products.find((x) => x.name === expectedName);
   if (!p) {
     problems.push(`products.ts: missing "${expectedName}" (old page: "${c.name}").`);
@@ -135,23 +141,30 @@ for (const c of cardFacts) {
   // removed (C6), photos removed until licensed (C5), Ultra Bee summary
   // rewritten (C3).
   check(p.priceUsd === c.price, `products.ts ${p.slug}: price ${p.priceUsd}, old page ${c.price}.`);
-  check(p.motorKw === num(c.motor), `products.ts ${p.slug}: motor ${p.motorKw} kW, old page "${c.motor}".`);
-  check(p.rangeMiles === num(c.range), `products.ts ${p.slug}: range ${p.rangeMiles}, old page "${c.range}".`);
-  check(Boolean(p.rangeAtLeast) === c.range.includes('+'), `products.ts ${p.slug}: "or more" on range does not match "${c.range}".`);
-  check(p.topSpeedMph === num(c.speed), `products.ts ${p.slug}: top speed ${p.topSpeedMph}, old page "${c.speed}".`);
-  check(p.weightLbs === num(c.weight), `products.ts ${p.slug}: weight ${p.weightLbs}, old page "${c.weight}".`);
+  // Specs are no longer compared: the owner's official figures (2026-12-05)
+  // replace the old page's. Differences are printed for the record only.
+  for (const [label, ours, old] of [
+    ['motor kW', p.motorKw, num(c.motor)],
+    ['range miles', p.rangeMiles, num(c.range)],
+    ['top speed mph', p.topSpeedMph, num(c.speed)],
+    ['weight lbs', p.weightLbs, num(c.weight)],
+  ] as const) {
+    if (ours !== old) specChanges.push(`${p.slug}: ${label} ${old} on the old page, ${ours} now (official).`);
+  }
   check(p.legacyPaymentLink === c.buyLink, `products.ts ${p.slug}: payment link differs from the old page.`);
   // Colours the owner added after the old page was copied, so not on it.
   const added = ownerAddedColours[p.slug] ?? [];
+  const replaced = ownerReplacedColours[p.slug] ?? {};
+  const asNow = (name: string) => replaced[name] ?? name;
   const compared = p.colours.filter((x) => !added.includes(x.name));
   check(
-    compared.map((x) => x.name).join('|') === c.colours.map((x) => x.name).join('|'),
+    compared.map((x) => x.name).join('|') === c.colours.map((x) => asNow(x.name)).join('|'),
     `products.ts ${p.slug}: colours [${compared.map((x) => x.name).join(', ')}], old page [${c.colours.map((x) => x.name).join(', ')}].`,
   );
   check(added.every((name) => p.colours.some((x) => x.name === name)), `products.ts ${p.slug}: missing a colour the owner added (${added.join(', ')}).`);
   const activeColour = c.colours.find((x) => x.active)?.name;
-  check(p.defaultColour === activeColour, `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
-  for (const colour of compared) {
+  check(p.defaultColour === asNow(activeColour ?? ''), `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
+  for (const colour of compared.filter((x) => !Object.values(replaced).includes(x.name))) {
     const oldStyle = c.colours.find((x) => x.name === colour.name)?.style.toLowerCase() ?? '';
     for (const hex of colour.swatch) check(oldStyle.includes(hex.toLowerCase()), `products.ts ${p.slug} ${colour.name}: swatch ${hex} not in old "${oldStyle}".`);
   }
@@ -170,8 +183,9 @@ for (const c of cardFacts) {
       .join(', ')}`,
   );
 }
+if (specChanges.length) console.log('\nSpecs changed to the official figures (owner, 2026-12-05):\n  ' + specChanges.join('\n  '));
 if (problems.length === 0) {
-  console.log('\nOK: the old home page agrees with itself, and products.ts matches it on every price, spec, colour and link (MSRP, photos and the 2025 models removed by the owner).');
+  console.log("\nOK: the old home page agrees with itself, and products.ts matches it on every price, colour and link, apart from the owner's recorded changes (MSRP, photos, 2025 models, official specs, Hyper Bee name, Desert Brown).");
 } else {
   console.log(`\n${problems.length} problem(s):`);
   for (const p of problems) console.log('  - ' + p);
