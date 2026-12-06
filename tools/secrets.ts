@@ -52,7 +52,7 @@ export function findKnownValues(text: string, secrets: Map<string, string>): Fin
 }
 
 /** The only settings allowed in .env files (owner's rule: no secrets there). */
-export const ALLOWED_SETTINGS = ['SITE_COPY', 'HOST', 'PORT', 'DATA_DIR', 'SITE_URL', 'MAIL_MODE'];
+export const ALLOWED_SETTINGS = ['SITE_COPY', 'HOST', 'PORT', 'DATA_DIR', 'SITE_URL', 'MAIL_MODE', 'ALLOWED_HOSTS', 'BEHIND_CLOUDFLARE'];
 
 /** Lists settings in a .env file that are not on the allowed list. */
 export function findDisallowedSettings(text: string): Finding[] {

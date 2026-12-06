@@ -16,7 +16,14 @@ export interface Config {
   dataDir: string;
   siteUrl: string;
   mailMode: MailMode;
+  /** Host names the server answers for; any other name is refused. */
+  allowedHosts: string[];
+  /** Trust Cloudflare's headers on requests from this machine (the tunnel). Live only. */
+  behindCloudflare: boolean;
 }
+
+/** Used when ALLOWED_HOSTS is not set: this computer only. */
+export const DEFAULT_ALLOWED_HOSTS = ['localhost', '127.0.0.1'];
 
 export class ConfigError extends Error {}
 
@@ -68,6 +75,26 @@ export function loadConfig(env: Env = process.env): Config {
     problems.push(`MAIL_MODE=send is only allowed when SITE_COPY=live (this copy is "${siteCopyText}"). Use MAIL_MODE=log.`);
   }
 
+  // Optional: the host names this copy answers for, separated by commas.
+  const hostsText = env.ALLOWED_HOSTS?.trim() ?? '';
+  const allowedHosts = hostsText ? hostsText.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean) : DEFAULT_ALLOWED_HOSTS;
+  for (const h of allowedHosts) {
+    if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(h)) {
+      problems.push(`ALLOWED_HOSTS must be host names separated by commas, like surronking.com,localhost (got "${h}").`);
+    }
+  }
+
+  // Optional: 1 = behind the Cloudflare Tunnel, 0 or unset = not.
+  const behindText = env.BEHIND_CLOUDFLARE?.trim() ?? '';
+  if (behindText && behindText !== '0' && behindText !== '1') {
+    problems.push(`BEHIND_CLOUDFLARE must be 1 or 0 (got "${behindText}").`);
+  }
+  const behindCloudflare = behindText === '1';
+  // The tunnel only reaches the live copy; stage and dev never trust Cloudflare's headers.
+  if (behindCloudflare && siteCopies.includes(siteCopyText) && siteCopyText !== 'live') {
+    problems.push(`BEHIND_CLOUDFLARE=1 is only allowed when SITE_COPY=live (this copy is "${siteCopyText}").`);
+  }
+
   if (problems.length > 0) {
     throw new ConfigError(
       problems.map((p) => `  - ${p}`).join('\n') +
@@ -75,7 +102,7 @@ export function loadConfig(env: Env = process.env): Config {
     );
   }
 
-  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode };
+  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare };
 }
 
 // The data folder must live outside the project, so data can never end up in git.

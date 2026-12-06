@@ -44,6 +44,23 @@ describe('loadConfig', () => {
     refusedWith({ ...good, SITE_COPY: 'dev', MAIL_MODE: 'send' }, 'only allowed when SITE_COPY=live');
     assert.equal(loadConfig({ ...good, SITE_COPY: 'live', MAIL_MODE: 'send' }).mailMode, 'send');
   });
+
+  test('ALLOWED_HOSTS: this PC only when unset, a tidy list when set, bad names refused', () => {
+    assert.deepEqual(loadConfig(good).allowedHosts, ['localhost', '127.0.0.1']);
+    assert.deepEqual(loadConfig({ ...good, ALLOWED_HOSTS: ' Surronking.com, new.surronking.com ,localhost' }).allowedHosts,
+      ['surronking.com', 'new.surronking.com', 'localhost']);
+    refusedWith({ ...good, ALLOWED_HOSTS: 'surronking.com,http://evil.example' }, 'ALLOWED_HOSTS must be host names');
+    refusedWith({ ...good, ALLOWED_HOSTS: 'surronking.com:8080' }, 'ALLOWED_HOSTS must be host names');
+  });
+
+  test('BEHIND_CLOUDFLARE: off unless 1, and only the live copy may turn it on', () => {
+    assert.equal(loadConfig(good).behindCloudflare, false);
+    assert.equal(loadConfig({ ...good, BEHIND_CLOUDFLARE: '0' }).behindCloudflare, false);
+    refusedWith({ ...good, BEHIND_CLOUDFLARE: 'yes' }, 'BEHIND_CLOUDFLARE must be 1 or 0');
+    refusedWith({ ...good, SITE_COPY: 'stage', BEHIND_CLOUDFLARE: '1' }, 'only allowed when SITE_COPY=live');
+    refusedWith({ ...good, SITE_COPY: 'dev', BEHIND_CLOUDFLARE: '1' }, 'only allowed when SITE_COPY=live');
+    assert.equal(loadConfig({ ...good, SITE_COPY: 'live', BEHIND_CLOUDFLARE: '1' }).behindCloudflare, true);
+  });
 });
 
 describe('assertDataDirOutside', () => {

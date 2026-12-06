@@ -1,0 +1,63 @@
+// The server's four rules behind the Cloudflare Tunnel (handbook, Module 5).
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { guardRequest, hostnameFromHostHeader, type GuardSettings } from '../src/lib/request-guard.ts';
+
+const live: GuardSettings = {
+  allowedHosts: ['surronking.com', 'www.surronking.com', 'new.surronking.com', 'localhost', '127.0.0.1'],
+  behindCloudflare: true,
+};
+const stage: GuardSettings = { allowedHosts: ['localhost', '127.0.0.1'], behindCloudflare: false };
+
+const req = (hostname: string, clientAddress: string, headers: Record<string, string> = {}) =>
+  ({ hostname, clientAddress, headers: new Headers(headers) });
+const fromTunnel = { 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-proto': 'https' };
+
+describe('hostnameFromHostHeader', () => {
+  test('reads the name from the Host header, without the port', () => {
+    assert.equal(hostnameFromHostHeader('new.surronking.com'), 'new.surronking.com');
+    assert.equal(hostnameFromHostHeader('localhost:8080'), 'localhost');
+    assert.equal(hostnameFromHostHeader('Evil.Example:443'), 'evil.example');
+    assert.equal(hostnameFromHostHeader('[::1]:8080'), '[::1]');
+    for (const bad of [null, undefined, '', 'a b', 'evil.example:notaport']) assert.equal(hostnameFromHostHeader(bad), '', String(bad));
+  });
+});
+
+describe('guardRequest', () => {
+  test('1. answers only for the names in ALLOWED_HOSTS', () => {
+    for (const host of ['surronking.com', 'WWW.surronking.com', 'new.surronking.com', 'surronking.com.', 'localhost']) {
+      assert.equal(guardRequest(req(host, '127.0.0.1'), live).allowed, true, host);
+    }
+    for (const host of ['evil.example', 'surronking.com.evil.example', 'old.surronking.com', '']) {
+      assert.equal(guardRequest(req(host, '127.0.0.1'), live).allowed, false, host);
+    }
+    assert.equal(guardRequest(req('new.surronking.com', '127.0.0.1'), stage).allowed, false, 'stage only answers on this PC');
+  });
+
+  test('2. uses CF-Connecting-IP only when BEHIND_CLOUDFLARE is on and the request came from this machine', () => {
+    assert.equal(guardRequest(req('new.surronking.com', '127.0.0.1', fromTunnel), live).visitorIp, '203.0.113.7');
+    assert.equal(guardRequest(req('new.surronking.com', '::1', fromTunnel), live).visitorIp, '203.0.113.7');
+    // A direct outside connection: the header could be faked, so it is ignored.
+    assert.equal(guardRequest(req('surronking.com', '198.51.100.9', fromTunnel), live).visitorIp, '198.51.100.9');
+    // Setting off (stage): ignored even from this machine.
+    assert.equal(guardRequest(req('localhost', '127.0.0.1', fromTunnel), stage).visitorIp, '127.0.0.1');
+    // Not an address: ignored.
+    assert.equal(guardRequest(req('surronking.com', '127.0.0.1', { 'cf-connecting-ip': 'nonsense' }), live).visitorIp, '127.0.0.1');
+  });
+
+  test('3. sends noindex on every name except surronking.com and www.surronking.com', () => {
+    assert.equal(guardRequest(req('surronking.com', '127.0.0.1'), live).noindex, false);
+    assert.equal(guardRequest(req('www.surronking.com', '127.0.0.1'), live).noindex, false);
+    for (const host of ['new.surronking.com', 'localhost', '127.0.0.1']) {
+      assert.equal(guardRequest(req(host, '127.0.0.1'), live).noindex, true, host);
+    }
+  });
+
+  test('4. treats a request as secure when the forwarded protocol is https, from the tunnel only', () => {
+    assert.equal(guardRequest(req('new.surronking.com', '127.0.0.1', fromTunnel), live).secure, true);
+    assert.equal(guardRequest(req('new.surronking.com', '127.0.0.1', { 'x-forwarded-proto': 'http' }), live).secure, false);
+    assert.equal(guardRequest(req('new.surronking.com', '127.0.0.1'), live).secure, false);
+    assert.equal(guardRequest(req('surronking.com', '198.51.100.9', fromTunnel), live).secure, false);
+    assert.equal(guardRequest(req('localhost', '127.0.0.1', fromTunnel), stage).secure, false);
+  });
+});

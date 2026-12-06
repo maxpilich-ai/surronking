@@ -87,7 +87,8 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   `C:\` paths, so they pass on Linux too.
 - `tests/products.test.ts` enforces the content rules. Never weaken a test to make it pass: ask.
 - The secret scan checks every file Git would publish plus the `.env.*` files, which may contain
-  only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL` and `MAIL_MODE` (`ALLOWED_SETTINGS` in
+  only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE`, `ALLOWED_HOSTS` and
+  `BEHIND_CLOUDFLARE` (`ALLOWED_SETTINGS` in
   `tools/secrets.ts`). It also looks for the values of environment variables with secret-looking
   names, and prints place and kind, never the value. A test needing a fake key must glue it together
   at runtime (see `tests/secrets.test.ts`).
@@ -104,6 +105,12 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
 - The built server reads `HOST`/`PORT` at runtime, so one build serves every copy;
   `astro.config.mjs` uses them only for `npm run dev`.
 - Every page includes `src/components/CopyBanner.astro` at the top of `<body>`.
+- **Behind the Cloudflare Tunnel** (Module 5): `src/middleware.ts` applies `src/lib/request-guard.ts`.
+  It refuses names not in `ALLOWED_HOSTS` (421), sends `X-Robots-Tag: noindex` except on
+  `surronking.com`/`www`, and sets `locals.visitorIp`/`locals.secure` from `CF-Connecting-IP`/
+  `X-Forwarded-Proto` only when `BEHIND_CLOUDFLARE=1` (live only) and the request came from this PC.
+  Read the Host header, never `context.url.hostname` (Astro sets it to "localhost"). Use
+  `locals.visitorIp` for anything counted per visitor. Static files in `dist/client` skip middleware.
 - `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter
   properties in anything `src/start.ts` imports.
 - The adapter logs "Enabling sessions with filesystem storage". Sessions are unused; if ever used,
