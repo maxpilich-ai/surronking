@@ -50,6 +50,24 @@ Checked:
 - `https://new.surronking.com/` and `/healthz` without a login: 302 to `bold-shadow-e713.cloudflareaccess.com/cdn-cgi/access/login/...`.
 - `https://surronking.com/`: 200, `Server: GitHub.com`.
 
+## Step 5: PC awake and the checklist (done 2026-12-06)
+
+Power settings, read with `powercfg` (nothing changed):
+
+- sleep when plugged in: Never;
+- hibernate when plugged in: Never;
+- Windows Update active hours 10:00 to 01:00, so restarts happen only at night.
+
+After a restart, `cloudflared` comes back by itself (Automatic service), but the site needs `npm start` until Module 13.
+
+Handbook checklist:
+
+- Tunnel Healthy: yes.
+- Phone on mobile data: login page, email code, bike page, padlock: yes (owner).
+- Without a login it asks for a code first: yes (curl 302, and the owner's phone).
+- Stop the server: Cloudflare "Bad gateway" 502. Start it: the page is back (owner's phone, with their yes to stop the live copy).
+- `surronking.com` still the old site from GitHub Pages: yes.
+
 ## Step 1: the server behind the tunnel
 
 `src/middleware.ts` runs before every page and endpoint, using `src/lib/request-guard.ts`.
