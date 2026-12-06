@@ -64,7 +64,7 @@ Statuses:
 
 | Problem | Status |
 | --- | --- |
-| The chosen colour does not reach the payment | Not fixed yet. For now each bike says "You'll confirm your colour at checkout", and the owner adds a colour question to each Stripe Payment Link (owner). Proper fix: model and colour carried into a Stripe Checkout Session, Modules 7 and 8 |
+| The chosen colour does not reach the payment | Worked around: each bike says "You'll confirm your colour at checkout", and the owner added a colour question to all four Stripe Payment Links (2026-12-05). Proper fix: model and colour carried into a Stripe Checkout Session, Modules 7 and 8 |
 | Two bikes in the cart open two payment tabs | Fixed: one bike per order (the cart says so) |
 | Policies are pop-ups with no address of their own | Planned, Modules 7 and 8 (`/shipping`, `/returns`, `/privacy`, `/terms`) |
 | Personal Gmail in the code (base64) and a phone number on the page | Planned, Module 7 (own form handling, `hello@surronking.com`) |
@@ -87,7 +87,7 @@ Statuses:
 | Title "Electric Bikes That Hit Different" | Fixed: "2026 Surron Electric Bikes, Made to Order \| Surron King" (both sites) |
 | Sitemap said July 1 | Fixed (2026-12-05) |
 | No `llms.txt` | Planned, Module 10 |
-| `http://` does not send visitors to `https://` | Owner: tick "Enforce HTTPS" in the GitHub Pages settings. After the move to Cloudflare (Modules 5 and 6) Cloudflare does it. |
+| `http://` does not send visitors to `https://` | Fixed: the owner turned on "Enforce HTTPS" in GitHub Pages (2026-12-05). After the move to Cloudflare (Modules 5 and 6) Cloudflare does it. |
 
 ### How it is built and hosted
 
@@ -99,7 +99,7 @@ Statuses:
 ### Business questions (for the owner, with an adviser)
 
 - The "Surron" name.
-- Claims. The handbook names four: "below MSRP", "tested before it ships", "legal everywhere" and "taxes included" worldwide. The first three are gone. Still on the old site, not yet proven: "Shipping worldwide", "Fast Support", "In most areas you don't need a motorcycle license", the "community" lines, "Get exclusive deals", "future of urban mobility" and the dealership-markup story.
+- Claims. The handbook names four: "below MSRP", "tested before it ships", "legal everywhere" and "taxes included" worldwide. All four are gone. "Taxes included" is now only true for the US, because we ship to the US only (Stripe set to US-only shipping, 2026-12-05). The owner also had these removed (`legacy-live` 4cfa1b5): "Shipping worldwide", "Fast Support", "In most areas you don't need a motorcycle license", the "community" lines, "exclusive deals", "future of urban mobility" and the dealership-markup story.
 - Stripe's rules for taking payment 4 to 8 weeks before delivery.
 - Battery shipping rules and customs.
 
@@ -109,11 +109,9 @@ Checked by reading the handbook modules and the files named.
 
 ### Important
 
-1. **Nothing is pushed, so there is no copy off this PC.**
-   - The handbook (Module 13) says "every commit is on GitHub. Push every day you work."
-   - The owner's rule says never publish to either site until the project is finished.
-   - Pushing `legacy-live` publishes the site. Pushing `main` does not change the site, but the repository is public.
-   - The owner decides whether `main` may be pushed, or whether another off-PC copy should be used.
+1. **Pushing.** The handbook (Module 13) says "every commit is on GitHub. Push every day you work."
+   - On 2026-12-05 the owner had `main` pushed as a backup. It does not change the site: GitHub Pages serves `legacy-live`, and the live page was checked to match it byte for byte.
+   - `legacy-live` stays unpushed until the owner says the whole project is finished, because pushing it publishes the site.
 2. **The colour does not go through checkout.** The handbook (Module 8) uses a Checkout Session made by the server. Until then: Stripe asks for the colour (see above).
 
 ### Medium
@@ -147,6 +145,10 @@ Checked by reading the handbook modules and the files named.
 
 ## Changed in this step
 
+- `legacy-live` 4cfa1b5: the owner's list of unproven claims removed; "we ship to the United States only".
+- `legacy-live` a5fccc9: the eight unused Google photos deleted. The three videos stay: nothing from the supplier can replace them yet.
+- `main` 47ee8c6: US-only shipping in `policies.ts`, with tests.
+- `main` 74a10cb: the "in stock" test could never fail. Fixed.
 - `legacy-live` 2c95fb1: the entry gate fits and scrolls on a phone held sideways.
 - `main` ab8326a: `.gitignore` blocks stray database and key files.
 
