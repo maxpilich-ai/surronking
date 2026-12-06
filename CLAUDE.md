@@ -25,8 +25,8 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   differences from the old home page. A difference the owner chose is fine: record it there and say
   so in the commit. Earlier decisions: `notes/2026-12-04-product-facts/README.md`.
 - **Content rules:** no crossed-out "MSRP" prices, no savings claims, no labels that cannot be
-  proven (Best Seller, Popular, Best Value), no hype ("latest and greatest", "maximum power").
-  Comparisons ("lightest") must be true; a test checks them.
+  proven (Best Seller, Popular, Best Value), no hype. Comparisons must be true (tested). Never call
+  us a Surron dealer or authorized seller, or use Surron's logo as ours. Wording: `policies.ts`.
 - **Brand spelling is "Surron"** (owner, 2026-12-05). Use the `brand` constant, never a typed brand
   name. The 2026 Hyper Bee has no "X" in its name.
 - The **Light Bee X2** is a different bike from the 2026 Light Bee X (added 2026-12-05; figures in

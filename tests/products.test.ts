@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { delivery, pricing } from '../src/data/policies.ts';
+import { about, damage, delivery, pricing, shipping } from '../src/data/policies.ts';
 import { brand, products } from '../src/data/products.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -148,6 +148,23 @@ describe('policies.ts', () => {
   test('delivery window is sensible', () => {
     assert.ok(Number.isInteger(delivery.minWeeks) && delivery.minWeeks > 0);
     assert.ok(delivery.maxWeeks >= delivery.minWeeks);
+  });
+
+  test('the damage rule is the owner\'s: 7 days, replacement parts, no refund or replacement bike, no 48 hours', () => {
+    assert.equal(damage.reportWithinDays, 7);
+    assert.match(damage.text, new RegExp(`within ${damage.reportWithinDays} days of delivery`));
+    assert.match(damage.text, /replacement parts free of charge/);
+    assert.doesNotMatch(damage.text, /refund|replacement bike|48|forty-eight/i);
+  });
+
+  test('assembly wording: almost fully assembled, never "fully assembled" or "double-boxed" alone', () => {
+    assert.match(shipping.assembly, /almost fully assembled/i);
+    assert.doesNotMatch(shipping.assembly, /double-boxed|ready to ride/i);
+  });
+
+  test('never call Surron King a Surron dealer or authorized seller (owner, 2026-12-05)', () => {
+    const texts = [about.owner, ...products.flatMap((p) => [p.name, p.summary, ...p.features, ...(p.inTheBox ?? [])])];
+    for (const text of texts) assert.doesNotMatch(text, /\b(dealer|dealership|authori[sz]ed)\b/i, `"${text}"`);
   });
 
   test('pricing flags are true/false values', () => {

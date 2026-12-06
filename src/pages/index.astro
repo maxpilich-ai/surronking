@@ -6,12 +6,14 @@
 // checked colour, so it works without JavaScript. Browsers too old for the
 // CSS :has() selector simply keep showing the default colour's photo.
 import { products, type Product } from '../data/products.ts';
-import { checkout, delivery, pricing } from '../data/policies.ts';
+import { about, checkout, damage, delivery, includedWithEveryBike, pricing, shipping } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import CopyBanner from '../components/CopyBanner.astro';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`;
+const shippingText = [shipping.tracked && 'tracked', shipping.doorToDoor && 'door to door'].filter(Boolean).join(', ');
+const everyBikeText = includedWithEveryBike.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ');
 
 const swatchStyle = (swatch: string[]) =>
   `background: ${swatch.length > 1 ? `linear-gradient(90deg, ${swatch[0]} 50%, ${swatch[1]} 50%)` : swatch[0]}`;
@@ -75,6 +77,14 @@ const pickerCss = Array.from(
     <h1>Surron King: bikes</h1>
     <p>New site under construction. {products.length} bikes, all read from <code>src/data/products.ts</code>.</p>
     <p>Prices include {included}. {deliveryText}</p>
+    <h2>Delivery</h2>
+    <ul>
+      {shippingText && <li>Shipping is {shippingText}.</li>}
+      <li>{shipping.assembly}</li>
+      <li>Every bike comes with {everyBikeText}.</li>
+      <li>{damage.text}</li>
+    </ul>
+    <p>{about.owner}</p>
 
     {products.map((p) => (
       <article class="bike">
