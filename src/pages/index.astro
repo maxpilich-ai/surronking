@@ -6,7 +6,10 @@
 // checked colour, so it works without JavaScript. Browsers too old for the
 // CSS :has() selector simply keep showing the default colour's photo.
 import { products, type Product } from '../data/products.ts';
-import { about, checkout, damage, delivery, includedWithEveryBike, pricing, shipping } from '../data/policies.ts';
+import {
+  about, battery, cancelling, checkout, damage, defectiveParts, delivery, deliveryBooking, includedWithEveryBike, pricing,
+  returns, shipping, specsNotice, warranty,
+} from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import CopyBanner from '../components/CopyBanner.astro';
 
@@ -83,8 +86,18 @@ const pickerCss = Array.from(
       {shippingText && <li>Shipping is {shippingText}.</li>}
       <li>{shipping.assembly}</li>
       <li>Every bike comes with {everyBikeText}.</li>
+      <li>{deliveryBooking.text}</li>
+      <li>{battery.text}</li>
       <li>{damage.text}</li>
     </ul>
+    <h2>Warranty and returns</h2>
+    <ul>
+      <li>{warranty.text}</li>
+      <li>{defectiveParts.text}</li>
+      <li>{returns.text}</li>
+      <li>{cancelling.text}</li>
+    </ul>
+    <p>{specsNotice.text}</p>
     <p>{about.owner}</p>
 
     {products.map((p) => (

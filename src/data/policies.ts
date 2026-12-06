@@ -54,3 +54,38 @@ export const about = {
   owner: "I'm Max. I run Surron King myself, and I ride a Surron Ultra Bee.",
   independentSeller: true,
 } as const;
+
+// ---- The supplier's rules (owner, 2026-12-05), word for word ---------------
+// Use these texts everywhere; never write a different version by hand. Never
+// say where the bikes ship from, "in stock" or "ships from the US".
+
+export const warranty = {
+  months: 12,
+  text: "12-month limited warranty on the motor, controller, display, battery, frame and swing arm. Not covered: normal wear parts (chain, brakes, bearings, seals, suspension), crashes, misuse, racing, modifications, non-genuine parts, and battery damage from improper charging or storage. To claim, contact us with proof of purchase, a description, and a clear video showing the problem and the VIN. Don't take the part apart yourself, or the warranty is void. You pay to send the faulty part back; we pay to ship the replacement. Warranty isn't transferable.",
+} as const;
+
+export const defectiveParts = {
+  withinDays: 30,
+  text: 'Parts that are defective from the factory are replaced within 30 days of delivery.',
+} as const;
+
+export const returns = {
+  withinDays: 7,
+  text: "Returns are accepted within 7 days of delivery, only if the bike is unopened and in its original sealed packaging. Shipping costs aren't refunded.",
+} as const;
+
+export const cancelling = {
+  text: "Orders can't be cancelled once we've sent your shipping notice.",
+} as const;
+
+export const deliveryBooking = {
+  text: 'The carrier will contact you by phone or email to book your delivery time, so please give us a correct phone number and email.',
+} as const;
+
+export const battery = {
+  text: 'Your battery arrives with a low charge for safe shipping. Charge it fully as soon as it arrives.',
+} as const;
+
+export const specsNotice = {
+  text: 'Specs and appearance may change without notice.',
+} as const;

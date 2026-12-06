@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
+import * as policies from '../src/data/policies.ts';
 import { about, damage, delivery, pricing, shipping } from '../src/data/policies.ts';
 import { brand, products } from '../src/data/products.ts';
 
@@ -165,6 +166,21 @@ describe('policies.ts', () => {
   test('never call Surron King a Surron dealer or authorized seller (owner, 2026-12-05)', () => {
     const texts = [about.owner, ...products.flatMap((p) => [p.name, p.summary, ...p.features, ...(p.inTheBox ?? [])])];
     for (const text of texts) assert.doesNotMatch(text, /\b(dealer|dealership|authori[sz]ed)\b/i, `"${text}"`);
+  });
+
+  test("the supplier's rules keep their numbers (owner, 2026-12-05)", () => {
+    const { warranty, defectiveParts, returns } = policies;
+    assert.match(warranty.text, new RegExp(`^${warranty.months}-month limited warranty`));
+    assert.match(defectiveParts.text, new RegExp(`within ${defectiveParts.withinDays} days of delivery`));
+    assert.match(returns.text, new RegExp(`within ${returns.withinDays} days of delivery`));
+  });
+
+  test('never say where bikes ship from, "in stock", or that there is no warranty', () => {
+    const texts: string[] = [];
+    const collect = (v: unknown) => { if (typeof v === 'string') texts.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(collect); };
+    collect(policies);
+    collect(products.map((p) => [p.name, p.summary, p.features, p.inTheBox]));
+    for (const text of texts) assert.doesNotMatch(text, /in stock|ships? from|shipped from|no (manufacturer )?warranty/i, `"${text}"`);
   });
 
   test('pricing flags are true/false values', () => {
