@@ -5,16 +5,28 @@
 // Colour picker: one radio button per colour. CSS shows the photo of the
 // checked colour, so it works without JavaScript. Browsers too old for the
 // CSS :has() selector simply keep showing the default colour's photo.
-import { products, type Product } from '../data/products.ts';
+import { brand, products, type Product } from '../data/products.ts';
 import {
   about, battery, cancelling, checkout, damage, defectiveParts, delivery, deliveryBooking, includedWithEveryBike, pricing,
   returns, shipping, specsNotice, warranty,
 } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import CopyBanner from '../components/CopyBanner.astro';
+import { loadConfig } from '../lib/config.ts';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 const deliveryText = `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`;
+// Title, description and share card, built from the data files. The share
+// image is the supplier's Ultra Bee photo (notes/2026-12-05-supplier-photos/make-share.mjs).
+const years = [...new Set(products.map((p) => p.modelYear))].join(' and ');
+const shortNames = products.map((p) => p.name.replace(`${p.modelYear} ${brand} `, ''));
+const listText = shortNames.length > 1 ? `${shortNames.slice(0, -1).join(', ')} and ${shortNames.at(-1)}` : shortNames.join('');
+const pageTitle = `${years} ${brand} Electric Bikes, Made to Order | Surron King`;
+const pageDescription = `Shop ${years} ${brand} electric bikes: ${listText}. ${deliveryText} Prices include ${included}.`;
+// Absolute address from SITE_URL, so previews work whatever host the request used.
+const shareImage = new URL('/share.jpg', loadConfig().siteUrl || Astro.url).href;
+const shareBike = products.find((p) => p.slug === 'ultra-bee-x-hp-2026');
+const shareAlt = shareBike ? `A ${shareBike.name} in ${shareBike.defaultColour}` : `${brand} electric bike`;
 const shippingText = [shipping.tracked && 'tracked', shipping.doorToDoor && 'door to door'].filter(Boolean).join(', ');
 const everyBikeText = includedWithEveryBike.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ');
 
@@ -54,7 +66,16 @@ const pickerCss = Array.from(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Surron King (new site, in progress)</title>
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={shareAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <style is:global>
       body { font-family: system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
       .bike { border-top: 1px solid #ccc; padding: 1rem 0; }
