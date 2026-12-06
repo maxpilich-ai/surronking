@@ -105,6 +105,7 @@ const pickerCss = Array.from(
     <h2>Delivery</h2>
     <ul>
       {shippingText && <li>Shipping is {shippingText}.</li>}
+      <li>{shipping.destination}</li>
       <li>{shipping.assembly}</li>
       <li>Every bike comes with {everyBikeText}.</li>
       <li>{deliveryBooking.text}</li>

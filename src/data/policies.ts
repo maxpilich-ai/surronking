@@ -29,6 +29,9 @@ export const shipping = {
   tracked: true,
   doorToDoor: true,
   insured: true,
+  /** Where we deliver: the United States only (owner, 2026-12-05). Never say where bikes ship from. */
+  countries: ['US'],
+  destination: 'We ship to addresses in the United States only.',
   /** How the bike arrives. Owner's wording, 2026-12-05. */
   assembly: 'Arrives almost fully assembled. You only install the front wheel.',
 } as const;

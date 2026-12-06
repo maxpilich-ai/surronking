@@ -175,12 +175,17 @@ describe('policies.ts', () => {
     assert.match(returns.text, new RegExp(`within ${returns.withinDays} days of delivery`));
   });
 
-  test('never say where bikes ship from, "in stock", or that there is no warranty', () => {
+  test('we ship to the United States only (owner, 2026-12-05)', () => {
+    assert.deepEqual(shipping.countries, ['US']);
+    assert.match(shipping.destination, /United States only/);
+  });
+
+  test('never say where bikes ship from, "in stock", worldwide shipping, or that there is no warranty', () => {
     const texts: string[] = [];
     const collect = (v: unknown) => { if (typeof v === 'string') texts.push(v); else if (v && typeof v === 'object') Object.values(v).forEach(collect); };
     collect(policies);
     collect(products.map((p) => [p.name, p.summary, p.features, p.inTheBox]));
-    for (const text of texts) assert.doesNotMatch(text, /\bin stock\b|ships? from|shipped from|no (manufacturer )?warranty/i, `"${text}"`);
+    for (const text of texts) assert.doesNotMatch(text, /\bin stock\b|ships? from|shipped from|no (manufacturer )?warranty|worldwide|international/i,`"${text}"`);
   });
 
   test('pricing flags are true/false values', () => {
