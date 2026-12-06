@@ -24,6 +24,17 @@ backup/
 backups/
 # Exception: src/data/ is code (products.ts, policies.ts), not stored data.
 !src/data/
+# Database and key files, wherever they end up (the real database lives in
+# DATA_DIR, outside this project; these lines catch a stray copy).
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Private handbook and business notes: stay on this PC only (GitHub repo is public)
 docs/
