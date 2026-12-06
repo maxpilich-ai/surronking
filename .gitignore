@@ -28,6 +28,10 @@ backups/
 # Private handbook and business notes: stay on this PC only (GitHub repo is public)
 docs/
 
+# Owner's drop folder for supplier photos and spec sheets: copy chosen files
+# into public/photos/ instead of committing the originals.
+photos-new/
+
 # Local development & verification artifacts (not part of the site)
 verify_*.py
 __pycache__/
