@@ -75,7 +75,7 @@ Statuses:
 | Problem | Status |
 | --- | --- |
 | Card photos 2.2 MB, largest 934 KB | Partly fixed: the first photo on each card now adds up to about 1.3 MB. The two Ultra Bee photos are still PNGs of about 0.9 MB each, and two Light Bee X colours about 0.3 MB each. Module 8 |
-| Videos of 41, 26 and 24 MB and a 3.3 MB music file | Planned, Module 8 |
+| Videos of 41, 26 and 24 MB and a 3.3 MB music file | Videos fixed: removed with their files (`legacy-live` aee8705), because their source is unknown. Music: Module 8 |
 | One 5,800-line file | Planned: the new Astro site replaces it (Modules 3 to 8) |
 
 ### Being found
@@ -146,7 +146,9 @@ Checked by reading the handbook modules and the files named.
 ## Changed in this step
 
 - `legacy-live` 4cfa1b5: the owner's list of unproven claims removed; "we ship to the United States only".
-- `legacy-live` a5fccc9: the eight unused Google photos deleted. The three videos stay: nothing from the supplier can replace them yet.
+- `legacy-live` a5fccc9: the eight unused Google photos deleted.
+- `legacy-live` 75e231e: "check-in emails", "Infinite range of possibilities" and the footer symbol removed.
+- `legacy-live` aee8705: the three videos (source unknown) removed from the page, the sitemap and the branch.
 - `main` 47ee8c6: US-only shipping in `policies.ts`, with tests.
 - `main` 74a10cb: the "in stock" test could never fail. Fixed.
 - `legacy-live` 2c95fb1: the entry gate fits and scrolls on a phone held sideways.
