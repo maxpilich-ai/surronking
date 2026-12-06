@@ -43,7 +43,8 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 ## Where the live site comes from
 
 - **surronking.com is still the OLD site**, served by GitHub Pages from the **`legacy-live`
-  branch**. Live-site changes go on that branch, pushed only when the owner says "publish".
+  branch**. Live-site changes go on that branch; pushing it publishes them.
+- **Never publish to either site until the owner says the whole project is finished.** (2026-12-05)
 - `main` holds the new app plus `legacy/`, a frozen copy of the old site as it was before the
   rebuild. `legacy-live` has moved on since (no 2025 bikes, no chatbot, no Compare section). Leave
   `legacy/` unchanged; read it for content and never copy its code. Pushing `main` doesn't change it.
