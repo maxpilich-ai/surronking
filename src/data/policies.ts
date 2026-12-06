@@ -30,19 +30,22 @@ export const shipping = {
   doorToDoor: true,
   insured: true,
   /**
-   * Where we deliver: the lower 48 US states only (supplier's rule, owner 2026-12-06).
-   * No Alaska, Hawaii, Puerto Rico or other US territories. Never say where bikes ship from.
+   * Where we deliver: the lower 48 US states and Washington DC only (supplier's rule,
+   * owner 2026-12-06). No Alaska, Hawaii, Puerto Rico or other US territories.
+   * Never say where bikes ship from.
    */
   countries: ['US'],
-  /** The lower 48 states as ISO 3166-2 codes without "US-" (for Google's shop data). */
+  /** The lower 48 states plus DC, as ISO 3166-2 codes without "US-" (for Google's shop data). */
   states: [
     'AL', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA',
     'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND',
     'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+    'DC',
   ],
   /** Short form, shown next to the price. */
-  areaShort: 'Lower 48 US states only',
-  destination: 'We ship to the lower 48 US states only. No Alaska, Hawaii, Puerto Rico or other US territories.',
+  areaShort: 'Lower 48 US states and Washington DC only',
+  /** First sentence is the owner's wording, word for word (2026-12-06). */
+  destination: 'We ship to the lower 48 US states and Washington DC only. No Alaska, Hawaii, Puerto Rico or other US territories.',
   /** Owner's wording, word for word (2026-12-06). */
   outsideArea: "If you order from outside these areas, we'll cancel and refund your order.",
   /** How the bike arrives. Owner's wording, 2026-12-05. */

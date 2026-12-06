@@ -175,15 +175,17 @@ describe('policies.ts', () => {
     assert.match(returns.text, new RegExp(`within ${returns.withinDays} days of delivery`));
   });
 
-  test('we ship to the lower 48 US states only (supplier, owner 2026-12-06)', () => {
+  test('we ship to the lower 48 US states and Washington DC only (supplier, owner 2026-12-06)', () => {
+    const states = shipping.states as readonly string[];
     assert.deepEqual(shipping.countries, ['US']);
-    assert.equal(shipping.states.length, 48);
-    assert.ok(unique([...shipping.states]), 'a state is listed twice');
-    for (const code of shipping.states) assert.match(code, /^[A-Z]{2}$/);
-    for (const outside of ['AK', 'HI', 'PR', 'GU', 'VI', 'AS', 'MP', 'DC']) assert.ok(!(shipping.states as readonly string[]).includes(outside), `${outside} must not be listed`);
-    assert.match(shipping.destination, /lower 48 US states only/);
+    assert.equal(states.length, 49, '48 states plus DC');
+    assert.ok(states.includes('DC'), 'DC must be listed');
+    assert.ok(unique([...states]), 'a state is listed twice');
+    for (const code of states) assert.match(code, /^[A-Z]{2}$/);
+    for (const outside of ['AK', 'HI', 'PR', 'GU', 'VI', 'AS', 'MP']) assert.ok(!states.includes(outside), `${outside} must not be listed`);
+    assert.match(shipping.destination, /^We ship to the lower 48 US states and Washington DC only\. /);
     for (const name of ['Alaska', 'Hawaii', 'Puerto Rico', 'territories']) assert.match(shipping.destination, new RegExp(name));
-    assert.match(shipping.areaShort, /^Lower 48 US states only$/);
+    assert.equal(shipping.areaShort, 'Lower 48 US states and Washington DC only');
     assert.equal(shipping.outsideArea, "If you order from outside these areas, we'll cancel and refund your order.");
   });
 
