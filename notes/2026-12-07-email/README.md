@@ -159,7 +159,39 @@ It never prints a key, our addresses or a message body. Checked 2026-12-07:
 - key missing: FAIL with how to fix it, test send skipped, exit code 1;
 - wrong key: FAIL "Maton refused the key (401)".
 
-### Still to check
+## Finished (2026-12-07)
 
-- Step 7: `scripts/mail-check.mjs`, then the module checklist.
-- The live copy runs `MAIL_MODE=log` until the owner says to switch it to `send`.
+After the owner's yes to both:
+
+1. `npm run mail-check -- --send`: everything ok. Test sent in 1.0 s on the first try; it arrived in
+   the inbox (not spam) 4.2 s after sending.
+2. The live copy was switched to `MAIL_MODE=send` (in `.env.live`, git-ignored) and restarted on the
+   current build. Its startup line reads "LIVE copy … mail: send". Stage and dev stay `log`.
+
+The owner then sent a message from their phone through `new.surronking.com/contact` (behind the
+Access login):
+
+- the thank-you page appeared;
+- the email arrived in the business inbox;
+- Reply went to the address typed in the form, and arrived.
+
+`npm run mail-check` afterwards: 2 sent, 0 failed in the live mail log.
+
+Handbook checklist:
+
+- [x] An email to `hello@surronking.com` from another account arrives in the business Gmail.
+- [x] The stage copy "sends" by printing; nothing reaches a real inbox.
+- [x] The live copy sends a real email. It arrives in seconds, not in spam, and a reply goes to the
+  right place. Contact mail replies go to the visitor; other mail's Reply-To is
+  `hello@surronking.com`, checked on the step 5 test.
+- [x] Personal email and phone number are gone from the page code: on the old site (`legacy-live`,
+  not published) and never present on the new one.
+
+## Later
+
+- Newsletter and reviews forms (owner: later).
+- The old site's FormSubmit forms need a one-time confirmation of hello@ after the old site is
+  published.
+- Accounts to move to the business Gmail: the owner's checklist (Stripe and Cloudflare login at
+  the end of this module).
+- The rate limit is in memory, so it resets when the server restarts.
