@@ -143,6 +143,22 @@ email sent from the business Gmail to hello@ would vanish the same way.
 - Two tests. Proven to fail if owner mail is routed through hello@ again.
 - Stage printed lines now read `MAIL to (business mailbox) | Contact form: …`.
 
+### Step 7: the mail check
+
+`npm run mail-check` (`scripts/mail-check.mjs`; loads `.env.live` for `DATA_DIR`):
+
+1. `SK_MATON_KEY` set (yes/no).
+2. Maton answers, with exactly one ACTIVE Gmail connection; Gmail answers through it.
+3. The live `mail_log`, read-only: sent, printed and failed in 7 days, plus the top errors.
+4. `-- --send` (only with the owner's yes): one test email to the business mailbox from a throwaway
+   data folder. It waits up to 60 seconds and reports inbox or spam, and the seconds taken.
+
+It never prints a key, our addresses or a message body. Checked 2026-12-07:
+
+- normal run: all ok; mail log "not created yet" (live not restarted since mail was added);
+- key missing: FAIL with how to fix it, test send skipped, exit code 1;
+- wrong key: FAIL "Maton refused the key (401)".
+
 ### Still to check
 
 - Step 7: `scripts/mail-check.mjs`, then the module checklist.
