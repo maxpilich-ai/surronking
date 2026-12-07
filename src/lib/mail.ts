@@ -20,7 +20,17 @@ export const KEY_VARIABLE = 'SK_MATON_KEY';
 export const TIMEOUT_MS = 30_000;
 export const RETRY_DELAY_MS = 3_000;
 
+/**
+ * Use as "to" for mail meant for the owner (contact form and the like). It means
+ * "the mailbox the gateway sends from", looked up from Gmail at send time, so
+ * the address is never written in the code. Mail to hello@ would come back to
+ * that same Gmail through forwarding, and Gmail hides mail returning to the
+ * account that sent it (owner's test, 2026-12-07).
+ */
+export const OWNER_MAILBOX = '(business mailbox)';
+
 export interface MailMessage {
+  /** One email address, or OWNER_MAILBOX. */
   to: string;
   subject: string;
   text: string;
@@ -107,7 +117,7 @@ export function buildMime(message: MailMessage & { from: string; replyTo: string
 
 /** Checks a message before anything is sent or logged. Throws MailError. */
 export function checkMessage(message: MailMessage): void {
-  if (!isValidAddress(message.to)) throw new MailError('"to" must be one valid email address.');
+  if (message.to !== OWNER_MAILBOX && !isValidAddress(message.to)) throw new MailError('"to" must be one valid email address.');
   if (message.replyTo !== undefined && !isValidAddress(message.replyTo)) throw new MailError('"replyTo" must be one valid email address.');
   if (typeof message.subject !== 'string' || !message.subject.trim()) throw new MailError('The subject is empty.');
   if (/[\r\n]/.test(message.subject)) throw new MailError('The subject must be one line.');
@@ -118,24 +128,25 @@ export function checkMessage(message: MailMessage): void {
 
 const retryable = (status: number) => status === 429 || status >= 500;
 
-// The From line: the business name and the mailbox Gmail says it is. Asked once
-// per run, so the business Gmail is never written in the code.
-let fromLine: string | undefined;
-async function getFromLine(doFetch: typeof fetch, key: string, timeoutMs: number): Promise<string> {
-  if (fromLine) return fromLine;
+// The mailbox Gmail says it sends from: used for From and for OWNER_MAILBOX.
+// Asked once per run, so the business Gmail is never written in the code.
+let mailbox: string | undefined;
+async function getMailbox(doFetch: typeof fetch, key: string, timeoutMs: number): Promise<string> {
+  if (mailbox) return mailbox;
   const response = await doFetch(PROFILE_URL, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) throw new MailError(`Could not read the sending mailbox (HTTP ${response.status}).`);
   const profile = (await response.json()) as { emailAddress?: unknown };
   if (!isValidAddress(profile.emailAddress)) throw new MailError('The gateway did not say which mailbox it sends from.');
-  fromLine = `"${contact.businessName}" <${profile.emailAddress}>`;
-  return fromLine;
+  mailbox = profile.emailAddress;
+  return mailbox;
 }
 
-/** For tests only: forget the cached From line. */
+/** For tests only: forget the cached mailbox. */
 export function resetMailCache(): void {
-  fromLine = undefined;
+  mailbox = undefined;
 }
 
+// mail_log keeps OWNER_MAILBOX as written, so the log never holds the business address.
 function record(db: DatabaseSync, message: MailMessage, result: MailResult): void {
   db.prepare(
     `INSERT INTO mail_log (to_address, subject, mode, ok, error, attempts, ms)
@@ -177,8 +188,10 @@ export async function sendMail(message: MailMessage, deps: MailDeps = defaultDep
     error = `${KEY_VARIABLE} is not set.`;
   } else {
     try {
-      const from = await getFromLine(doFetch, key, timeoutMs);
-      const raw = Buffer.from(buildMime({ ...message, from, replyTo }), 'utf8').toString('base64url');
+      const box = await getMailbox(doFetch, key, timeoutMs);
+      const from = `"${contact.businessName}" <${box}>`;
+      const to = message.to === OWNER_MAILBOX ? box : message.to;
+      const raw = Buffer.from(buildMime({ ...message, to, from, replyTo }), 'utf8').toString('base64url');
       for (attempts = 1; attempts <= 2; attempts++) {
         let again = false;
         try {

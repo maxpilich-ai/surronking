@@ -9,7 +9,7 @@ import { after, beforeEach, describe, test } from 'node:test';
 import { contact } from '../src/data/policies.ts';
 import { openDatabase } from '../src/lib/db.ts';
 import {
-  MailError, PROFILE_URL, RETRY_DELAY_MS, SEND_URL, buildMime, encodeHeader, isValidAddress, resetMailCache, sendMail,
+  MailError, OWNER_MAILBOX, PROFILE_URL, RETRY_DELAY_MS, SEND_URL, buildMime, encodeHeader, isValidAddress, resetMailCache, sendMail,
   type MailDeps,
 } from '../src/lib/mail.ts';
 
@@ -156,6 +156,27 @@ describe('send mode (live)', () => {
     const result = await sendMail(message, d);
     const everything = JSON.stringify([d.lines, result, db.prepare('SELECT * FROM mail_log').all()]);
     assert.ok(!everything.includes(KEY));
+  });
+});
+
+describe('OWNER_MAILBOX (mail for the owner, e.g. the contact form)', () => {
+  test('send mode: To is the mailbox Gmail reports, Reply-To the visitor; the log keeps the label, not the address', async () => {
+    const gateway = fakeGateway([200]);
+    const result = await sendMail({ to: OWNER_MAILBOX, subject: 'Contact form: Sam', text: 'Hello there', replyTo: 'sam@example.com' }, deps({ fetch: gateway.doFetch }));
+    assert.equal(result.ok, true);
+    const mime = decodeRaw(gateway.sends()[0]!);
+    assert.ok(mime.includes(`\r\nTo: ${MAILBOX}\r\n`), 'To is the mailbox');
+    assert.ok(mime.includes('\r\nReply-To: sam@example.com\r\n'), 'Reply-To is the visitor');
+    assert.ok(!mime.includes('\r\nTo: hello@'), 'not sent to hello@');
+    assert.deepEqual(logRows().map((r) => (r as { to_address: string }).to_address), [OWNER_MAILBOX]);
+  });
+
+  test('log mode prints it without asking the gateway', async () => {
+    const gateway = fakeGateway([]);
+    const d = deps({ mode: 'log', fetch: gateway.doFetch });
+    await sendMail({ to: OWNER_MAILBOX, subject: 'Contact form: Sam', text: 'Hello there' }, d);
+    assert.equal(gateway.calls.length, 0);
+    assert.match(d.lines[0] ?? '', /^MAIL to \(business mailbox\) \| Contact form: Sam \| Hello there$/);
   });
 });
 

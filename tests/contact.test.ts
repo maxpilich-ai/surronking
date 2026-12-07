@@ -2,9 +2,8 @@
 // send function records what would be emailed.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { contact } from '../src/data/policies.ts';
 import { LIMITS, TRAP_FIELD, contactEmail, createRateLimiter, handleContact, readContactForm } from '../src/lib/contact.ts';
-import type { MailMessage, MailResult } from '../src/lib/mail.ts';
+import { OWNER_MAILBOX, type MailMessage, type MailResult } from '../src/lib/mail.ts';
 
 const form = (fields: Record<string, string>) => {
   const f = new FormData();
@@ -56,10 +55,9 @@ describe('readContactForm', () => {
 });
 
 describe('contactEmail', () => {
-  test('goes to hello@surronking.com, Reply-To the visitor, one-line subject', () => {
+  test('goes straight to the business mailbox (not hello@, which Gmail would hide), Reply-To the visitor', () => {
     const m = contactEmail(good);
-    assert.equal(m.to, contact.email);
-    assert.equal(m.to, 'hello@surronking.com');
+    assert.equal(m.to, OWNER_MAILBOX);
     assert.equal(m.replyTo, 'sam@example.com');
     assert.equal(m.subject, 'Contact form: Sam Rider');
     assert.ok(m.text.includes(good.message));

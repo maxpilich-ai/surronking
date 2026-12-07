@@ -116,7 +116,8 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   From = the business name plus the mailbox Gmail reports (the business Gmail is never written in
   code); Reply-To defaults to `contact.email` (`policies.ts`). Each attempt goes in `mail_log`.
 - **Contact form** (`/contact`, `src/lib/contact.ts`): plain HTML form posting to itself, works
-  without JavaScript. Hidden trap field `website`; 5 accepted messages an hour per `locals.visitorIp`
+  without JavaScript. Emails go to `OWNER_MAILBOX` (the business Gmail, looked up at send time), not
+  hello@: Gmail hides mail forwarded back to the account that sent it. Hidden trap field `website`; 5 accepted messages an hour per `locals.visitorIp`
   (in memory). Astro's `checkOrigin` is **off** (it compares with `http://localhost:8080` behind the
   tunnel); `isCrossSiteSubmission` in the middleware refuses forged posts instead.
 - `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter

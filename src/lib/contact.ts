@@ -1,9 +1,8 @@
 // The contact form (handbook, Module 7): checks the fields on the server, stops
-// bots and floods, and emails the message to hello@surronking.com with Reply-To
-// set to the visitor. Kept free of Astro so it can be tested on its own;
+// bots and floods, and emails the message straight to the business mailbox
+// (OWNER_MAILBOX, not hello@: see mail.ts) with Reply-To set to the visitor. Kept free of Astro so it can be tested on its own;
 // src/pages/contact.astro shows the form and the result.
-import { contact } from '../data/policies.ts';
-import { isValidAddress, type MailMessage, type MailResult } from './mail.ts';
+import { OWNER_MAILBOX, isValidAddress, type MailMessage, type MailResult } from './mail.ts';
 
 export const LIMITS = {
   nameMax: 100,
@@ -88,10 +87,10 @@ export function createRateLimiter(perHour: number = LIMITS.perHour, now: () => n
 
 export type RateLimiter = ReturnType<typeof createRateLimiter>;
 
-/** The email the owner receives. */
+/** The email the owner receives, straight in the business mailbox. */
 export function contactEmail(values: ContactValues): MailMessage {
   return {
-    to: contact.email,
+    to: OWNER_MAILBOX,
     replyTo: values.email,
     subject: `Contact form: ${values.name}`,
     text: `From: ${values.name} <${values.email}>\nReply to this email to answer them.\n\n${values.message}\n`,

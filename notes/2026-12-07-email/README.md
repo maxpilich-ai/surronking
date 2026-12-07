@@ -95,7 +95,8 @@ the new site replaces it (Module 12).
   - the hidden trap field `website`: bots that fill it are dropped silently and see "sent";
   - 5 accepted messages per visitor per hour (`locals.visitorIp`, in memory, reset on restart);
     failed sends don't count;
-  - the email goes to `hello@surronking.com` with Reply-To set to the visitor;
+  - the email goes straight to the business mailbox (`OWNER_MAILBOX`, see below) with Reply-To set
+    to the visitor;
   - after sending, a redirect to `/contact?sent=1`, so reloading cannot send twice.
 - **Astro's checkOrigin turned off.**
   - Behind the tunnel it compares the browser's Origin (`https://new.surronking.com`) with
@@ -129,11 +130,20 @@ the new site replaces it (Module 12).
 
 Printed by stage: exactly the 5 accepted messages, all `MAIL to hello@surronking.com | Contact form: …`.
 
+### Fix: contact mail goes straight to the business mailbox (2026-12-07)
+
+The owner replied to the test email from the business Gmail and saw the reply go missing. Gmail
+hides mail that comes back, through hello@ forwarding, to the account that sent it. A contact-form
+email sent from the business Gmail to hello@ would vanish the same way.
+
+- `OWNER_MAILBOX` in `mail.ts` means "the mailbox the gateway sends from". In send mode it becomes
+  the address Gmail reports.
+- The contact form uses it; Reply-To stays the visitor.
+- The address is still never written in code. `mail_log` stores the label, not the address.
+- Two tests. Proven to fail if owner mail is routed through hello@ again.
+- Stage printed lines now read `MAIL to (business mailbox) | Contact form: …`.
+
 ### Still to check
 
-- **Gmail and forwarding back to itself.** The server sends from the business Gmail to hello@,
-  which Cloudflare forwards back to the same Gmail. Gmail sometimes files such a message only under
-  "Sent". Check with the first real contact-form send on the live copy. If needed, send contact
-  mail straight to the mailbox address the gateway reports.
 - Step 7: `scripts/mail-check.mjs`, then the module checklist.
 - The live copy runs `MAIL_MODE=log` until the owner says to switch it to `send`.
