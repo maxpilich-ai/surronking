@@ -1,0 +1,19 @@
+---
+// The site's few line icons (no emoji). Thin strokes, drawn for this site,
+// coloured by the text around them. Decorative: screen readers skip them,
+// so always put the meaning in words next to the icon.
+interface Props {
+  name: 'truck' | 'box' | 'mail' | 'check' | 'arrow';
+  size?: number;
+}
+const { name, size = 24 } = Astro.props;
+const paths: Record<Props['name'], string> = {
+  truck: 'M2 6h12v10H2z M14 10h4l3 3v3h-7 M8.5 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0 M19.5 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
+  box: 'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10',
+  mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
+  check: 'M4 12l5 5L20 6',
+  arrow: 'M4 12h16 M14 6l6 6-6 6',
+};
+---
+<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d={paths[name]} /></svg>

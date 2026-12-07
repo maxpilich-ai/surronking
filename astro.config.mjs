@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import node from '@astrojs/node';
 
 // No settings are written here. They come from the environment when the
@@ -12,6 +12,19 @@ export default defineConfig({
   // own forms in older browsers. src/middleware.ts does the check instead
   // (isCrossSiteSubmission in src/lib/request-guard.ts, tested).
   security: { checkOrigin: false },
+  // The one font (design plan, Module 8). Downloaded once at build time and
+  // served from this site, so visitors never contact a font service.
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: [400, 500, 600],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['system-ui', 'sans-serif'],
+    },
+  ],
   // Only used by `npm run dev`. The built server reads HOST and PORT itself.
   server: {
     host: process.env.HOST || undefined,

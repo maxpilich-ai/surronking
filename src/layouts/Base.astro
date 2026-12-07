@@ -1,0 +1,33 @@
+---
+// The frame every redesigned page uses: head, the Inter font (served from this
+// site), the design tokens and shared components, and the copy banner.
+import { Font } from 'astro:assets';
+import CopyBanner from '../components/CopyBanner.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Keep this page out of search engines (private pages). */
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <Font cssVariable="--font-inter" preload />
+    <slot name="head" />
+  </head>
+  <body>
+    <CopyBanner />
+    <slot />
+  </body>
+</html>

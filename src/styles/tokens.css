@@ -1,0 +1,73 @@
+/*
+ * Design tokens: every colour, size, gap, corner and timing the site may use
+ * (handbook, Module 8; plan approved by the owner 2026-12-07, notes/2026-12-07-design/).
+ * Pages and components use these variables only. Never type a colour or a
+ * pixel size into a page. To change the look, change it here.
+ */
+:root {
+  /* Colour. Light page, ONE accent (purple). Contrast against --color-page in brackets. */
+  --color-page: #ffffff;
+  --color-stage: #f6f5fa;        /* behind every bike photo, quiet panels */
+  --color-ink: #111114;          /* headings and body text (18.9:1) */
+  --color-ink-soft: #4b4b55;     /* secondary text (8.6:1) */
+  --color-muted: #6b6b75;        /* small labels, captions (5.3:1; 4.9:1 on stage) */
+  --color-line: #d9d9de;         /* thin borders only, never text */
+  --color-accent: #7a1fd6;       /* main button, links, focus ring, nothing else (7.0:1) */
+  --color-accent-hover: #6a0dad; /* (9.2:1) */
+  --color-on-accent: #ffffff;    /* text on the accent (7.0:1) */
+  --color-error: #b00020;        /* form errors only (7.0:1) */
+
+  /* Type. One family (Inter, self-hosted by Astro's Fonts API), three weights. */
+  --font-body: var(--font-inter), system-ui, sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Six sizes. Phone first; the larger ones grow on wide screens (below). */
+  --text-small: 0.875rem;  /* 14 */
+  --text-body: 1rem;       /* 16 */
+  --text-lead: 1.125rem;   /* 18 → 20 */
+  --text-section: 1.5rem;  /* 24 → 32 */
+  --text-page: 2rem;       /* 32 → 48 */
+  --text-hero: 2.25rem;    /* 36 → 56 */
+  --leading-body: 1.6;
+  --leading-tight: 1.15;
+
+  /* Space. Every gap, padding and margin comes from this scale. */
+  --space-1: 0.25rem; /* 4 */
+  --space-2: 0.5rem;  /* 8 */
+  --space-3: 1rem;    /* 16 */
+  --space-4: 1.5rem;  /* 24 */
+  --space-5: 2rem;    /* 32 */
+  --space-6: 3rem;    /* 48 */
+  --space-7: 4rem;    /* 64 */
+  --space-8: 6rem;    /* 96 */
+
+  /* Shape. */
+  --radius-card: 12px;   /* photo stages, cards */
+  --radius-control: 8px; /* buttons, fields */
+  --border: 1px solid var(--color-line);
+  --control-height: 48px; /* buttons and fields: an easy thumb target */
+
+  /* Layout. */
+  --width-content: 72rem; /* 1152: page content */
+  --width-text: 40rem;    /* 640: long text stays readable */
+
+  /* Movement: short, quiet fades only. Nothing moves on its own. */
+  --fade: 150ms ease-out;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --text-lead: 1.25rem;   /* 20 */
+    --text-section: 2rem;   /* 32 */
+    --text-page: 3rem;      /* 48 */
+    --text-hero: 3.5rem;    /* 56 */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade: 0s;
+  }
+}

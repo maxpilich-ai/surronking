@@ -122,6 +122,13 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   hello@: Gmail hides mail forwarded back to the account that sent it. Hidden trap field `website`; 5 accepted messages an hour per `locals.visitorIp`
   (in memory). Astro's `checkOrigin` is **off** (it compares with `http://localhost:8080` behind the
   tunnel); `isCrossSiteSubmission` in the middleware refuses forged posts instead.
+- **Design system** (Module 8, `notes/2026-12-07-design/`): light page, one accent (purple
+  `#7a1fd6`), Inter via Astro's `fonts` config (downloaded at build, served from the site). All
+  values live in `src/styles/tokens.css`; shared pieces in `base.css` (`.button-main` once per
+  screen, `.button-second`, `.field`, `.stage`, `.card`). Never type a colour or pixel size into a
+  page. New pages use `src/layouts/Base.astro`; `Icon.astro` for icons, never emoji. `/styleguide`
+  is stage/dev only (404 on live). Screenshots: `node notes/2026-12-07-design/shot.mjs <url> <dir>`.
+  No cart: Buy goes straight to Stripe Checkout for one bike and colour.
 - `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter
   properties in anything `src/start.ts` imports.
 - The adapter logs "Enabling sessions with filesystem storage". Sessions are unused; if ever used,
