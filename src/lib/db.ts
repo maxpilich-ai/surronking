@@ -21,6 +21,20 @@ const migrations: string[] = [
      value TEXT NOT NULL
    ) STRICT;
    INSERT INTO meta (key, value) VALUES ('created_at', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));`,
+  // Version 2: every email the site sends or (in log mode) prints. src/lib/mail.ts.
+  // ok = 1 sent (or printed), 0 failed; error says why. attempts = tries made.
+  `CREATE TABLE mail_log (
+     id         INTEGER PRIMARY KEY,
+     sent_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+     to_address TEXT NOT NULL,
+     subject    TEXT NOT NULL,
+     mode       TEXT NOT NULL CHECK (mode IN ('log', 'send')),
+     ok         INTEGER NOT NULL CHECK (ok IN (0, 1)),
+     error      TEXT,
+     attempts   INTEGER NOT NULL,
+     ms         INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX mail_log_sent_at ON mail_log (sent_at);`,
 ];
 
 /** The version this code expects the database to be at. */

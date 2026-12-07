@@ -111,6 +111,10 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   `X-Forwarded-Proto` only when `BEHIND_CLOUDFLARE=1` (live only) and the request came from this PC.
   Read the Host header, never `context.url.hostname` (Astro sets it to "localhost"). Use
   `locals.visitorIp` for anything counted per visitor. Static files in `dist/client` skip middleware.
+- **Mail** (Module 7): every email goes through `sendMail()` in `src/lib/mail.ts`. `MAIL_MODE=log`
+  prints and sends nothing; `send` posts to the Maton gateway (`api.maton.ai`, key `SK_MATON_KEY`).
+  From = the business name plus the mailbox Gmail reports (the business Gmail is never written in
+  code); Reply-To defaults to `contact.email` (`policies.ts`). Each attempt goes in `mail_log`.
 - `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter
   properties in anything `src/start.ts` imports.
 - The adapter logs "Enabling sessions with filesystem storage". Sessions are unused; if ever used,

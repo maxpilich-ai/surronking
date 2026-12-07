@@ -74,6 +74,16 @@ export const about = {
   independentSeller: true,
 } as const;
 
+/**
+ * How customers reach us. hello@surronking.com is forwarded by Cloudflare Email
+ * Routing to the business inbox (Module 7). The business Gmail itself is never
+ * written in the code: the mail sender asks Gmail for it.
+ */
+export const contact = {
+  businessName: 'Surron King',
+  email: 'hello@surronking.com',
+} as const;
+
 // ---- The supplier's rules (owner, 2026-12-05), word for word ---------------
 // Use these texts everywhere; never write a different version by hand. Never
 // say where the bikes ship from, "in stock" or "ships from the US".
