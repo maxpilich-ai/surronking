@@ -7,6 +7,11 @@ import node from '@astrojs/node';
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
+  // Astro's own forged-form check compares the browser's Origin with
+  // "http://localhost:8080" behind the Cloudflare Tunnel, so it would refuse our
+  // own forms in older browsers. src/middleware.ts does the check instead
+  // (isCrossSiteSubmission in src/lib/request-guard.ts, tested).
+  security: { checkOrigin: false },
   // Only used by `npm run dev`. The built server reads HOST and PORT itself.
   server: {
     host: process.env.HOST || undefined,

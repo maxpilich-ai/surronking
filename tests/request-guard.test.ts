@@ -1,7 +1,7 @@
 // The server's four rules behind the Cloudflare Tunnel (handbook, Module 5).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { guardRequest, hostnameFromHostHeader, type GuardSettings } from '../src/lib/request-guard.ts';
+import { guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, type GuardSettings } from '../src/lib/request-guard.ts';
 
 const live: GuardSettings = {
   allowedHosts: ['surronking.com', 'www.surronking.com', 'new.surronking.com', 'localhost', '127.0.0.1'],
@@ -59,5 +59,32 @@ describe('guardRequest', () => {
     assert.equal(guardRequest(req('new.surronking.com', '127.0.0.1'), live).secure, false);
     assert.equal(guardRequest(req('surronking.com', '198.51.100.9', fromTunnel), live).secure, false);
     assert.equal(guardRequest(req('localhost', '127.0.0.1', fromTunnel), stage).secure, false);
+  });
+});
+
+describe('isCrossSiteSubmission (replaces Astro checkOrigin)', () => {
+  const h = (headers: Record<string, string>) => new Headers(headers);
+  test('lets our own form posts through, also behind the tunnel', () => {
+    assert.equal(isCrossSiteSubmission('POST', h({ 'sec-fetch-site': 'same-origin' }), 'new.surronking.com'), false);
+    // Older browser, no Sec-Fetch-Site: the Origin names the host that was asked for.
+    assert.equal(isCrossSiteSubmission('POST', h({ origin: 'https://new.surronking.com' }), 'new.surronking.com'), false);
+    assert.equal(isCrossSiteSubmission('POST', h({ origin: 'http://localhost:8081' }), 'localhost'), false);
+    // Typed address or a tool like curl: no browser headers at all.
+    assert.equal(isCrossSiteSubmission('POST', h({}), 'localhost'), false);
+    assert.equal(isCrossSiteSubmission('POST', h({ 'sec-fetch-site': 'none' }), 'localhost'), false);
+  });
+  test('refuses posts from other websites', () => {
+    for (const site of ['cross-site', 'same-site']) {
+      assert.equal(isCrossSiteSubmission('POST', h({ 'sec-fetch-site': site }), 'surronking.com'), true, site);
+    }
+    for (const origin of ['https://evil.example', 'https://surronking.com.evil.example', 'null', 'not a url']) {
+      assert.equal(isCrossSiteSubmission('POST', h({ origin }), 'surronking.com'), true, origin);
+    }
+    assert.equal(isCrossSiteSubmission('PUT', h({ 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' }), 'surronking.com'), true);
+  });
+  test('never blocks reading a page', () => {
+    for (const method of ['GET', 'HEAD', 'OPTIONS']) {
+      assert.equal(isCrossSiteSubmission(method, h({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }), 'surronking.com'), false, method);
+    }
   });
 });

@@ -45,6 +45,30 @@ export function hostnameFromHostHeader(host: string | null | undefined): string 
   }
 }
 
+const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+/**
+ * True if this request is a form post from another website (a forged
+ * submission), which must be refused. Replaces Astro's checkOrigin, which
+ * compares against "http://localhost:8080" behind the tunnel and so refuses our
+ * own forms in browsers without Sec-Fetch-Site.
+ * - Sec-Fetch-Site (all current browsers): only "same-origin" and "none" pass.
+ * - Older browsers: the Origin header, if any, must name the host that was asked for.
+ * Applies to every unsafe method and content type, not only form types.
+ */
+export function isCrossSiteSubmission(method: string, headers: Headers, hostname: string): boolean {
+  if (SAFE_METHODS.includes(method.toUpperCase())) return false;
+  const site = headers.get('sec-fetch-site');
+  if (site) return site !== 'same-origin' && site !== 'none';
+  const origin = headers.get('origin');
+  if (!origin) return false;
+  try {
+    return new URL(origin).hostname.toLowerCase() !== hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return true;
+  }
+}
+
 export function guardRequest(input: GuardInput, settings: GuardSettings): GuardResult {
   const hostname = input.hostname.toLowerCase().replace(/\.$/, '');
   // Cloudflare's headers are trusted only when the setting is on AND the request

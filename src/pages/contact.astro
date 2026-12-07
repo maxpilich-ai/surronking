@@ -1,0 +1,103 @@
+---
+// The contact form. Works without JavaScript: the form posts back to this page,
+// which checks it on the server (src/lib/contact.ts), emails it through
+// sendMail, and shows the result. Plain on purpose: the design comes in Module 8.
+import CopyBanner from '../components/CopyBanner.astro';
+import { contact } from '../data/policies.ts';
+import { LIMITS, MESSAGES, TRAP_FIELD, handleContact, sharedLimiter, type ContactErrors, type ContactValues } from '../lib/contact.ts';
+import { sendMail } from '../lib/mail.ts';
+
+let values: ContactValues = { name: '', email: '', message: '' };
+let errors: ContactErrors = {};
+let notice: { kind: 'ok' | 'problem'; text: string } | undefined;
+
+if (Astro.url.searchParams.get('sent') === '1') notice = { kind: 'ok', text: MESSAGES.sent };
+
+if (Astro.request.method === 'POST') {
+  const type = Astro.request.headers.get('content-type') ?? '';
+  const length = Number(Astro.request.headers.get('content-length') ?? NaN);
+  if (!/^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type) || !(length <= LIMITS.bodyMax)) {
+    Astro.response.status = 413;
+    notice = { kind: 'problem', text: 'That message is too long to send. Please shorten it and try again.' };
+  } else {
+    const outcome = await handleContact(await Astro.request.formData(), Astro.locals.visitorIp, {
+      send: (message) => sendMail(message),
+      limiter: sharedLimiter,
+    });
+    values = outcome.values;
+    if (outcome.status === 'sent' || outcome.status === 'trapped') {
+      // Show the result on a fresh page, so reloading cannot send it twice.
+      return Astro.redirect('/contact?sent=1#result', 303);
+    }
+    if (outcome.status === 'invalid') {
+      errors = outcome.errors;
+      Astro.response.status = 400;
+      notice = { kind: 'problem', text: MESSAGES.invalid };
+    } else if (outcome.status === 'limited') {
+      Astro.response.status = 429;
+      notice = { kind: 'problem', text: MESSAGES.limited };
+    } else {
+      Astro.response.status = 503;
+      notice = { kind: 'problem', text: MESSAGES.failed };
+    }
+  }
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Contact | {contact.businessName}</title>
+    <meta name="description" content={`Write to ${contact.businessName}. We reply by email.`} />
+    <style is:global>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+      label { display: block; font-weight: 600; margin-top: 1rem; }
+      input, textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: 0.6rem; border: 1px solid #888; border-radius: 4px; }
+      textarea { min-height: 10rem; }
+      [aria-invalid="true"] { border-color: #b00020; }
+      .error { color: #b00020; margin: 0.25rem 0 0; }
+      .hint { color: #555; font-size: 0.9rem; margin: 0.25rem 0 0; }
+      button { margin-top: 1.25rem; font: inherit; padding: 0.7rem 1.5rem; min-height: 2.75rem; cursor: pointer; }
+      .notice { padding: 0.75rem 1rem; border-radius: 4px; border: 1px solid; }
+      .notice.ok { border-color: #1b5e20; background: #e8f5e9; }
+      .notice.problem { border-color: #b00020; background: #fdecea; }
+      .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <CopyBanner />
+    <p><a href="/">Back to the bikes</a></p>
+    <h1>Contact us</h1>
+    <p>Questions about a bike or an order? Write to us here, or email <a href={`mailto:${contact.email}`}>{contact.email}</a>. We reply by email.</p>
+
+    {notice && <p id="result" class:list={['notice', notice.kind]} role={notice.kind === 'ok' ? 'status' : 'alert'}>{notice.text}</p>}
+
+    <form method="post" action="/contact" novalidate>
+      <label for="name">Your name</label>
+      <input id="name" name="name" type="text" autocomplete="name" required maxlength={LIMITS.nameMax} value={values.name}
+        aria-invalid={errors.name ? 'true' : undefined} aria-describedby={errors.name ? 'name-error' : undefined} />
+      {errors.name && <p id="name-error" class="error">{errors.name}</p>}
+
+      <label for="email">Your email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value={values.email}
+        aria-invalid={errors.email ? 'true' : undefined} aria-describedby={errors.email ? 'email-error' : 'email-hint'} />
+      {errors.email ? <p id="email-error" class="error">{errors.email}</p> : <p id="email-hint" class="hint">We only use it to reply to you.</p>}
+
+      <label for="message">Your message</label>
+      <textarea id="message" name="message" required minlength={LIMITS.messageMin} maxlength={LIMITS.messageMax}
+        aria-invalid={errors.message ? 'true' : undefined} aria-describedby={errors.message ? 'message-error' : undefined}>{values.message}</textarea>
+      {errors.message && <p id="message-error" class="error">{errors.message}</p>}
+
+      <div class="trap" aria-hidden="true">
+        <label for={TRAP_FIELD}>Leave this empty</label>
+        <input id={TRAP_FIELD} name={TRAP_FIELD} type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <button type="submit">Send message</button>
+    </form>
+  </body>
+</html>

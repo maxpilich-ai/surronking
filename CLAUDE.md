@@ -115,6 +115,10 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   prints and sends nothing; `send` posts to the Maton gateway (`api.maton.ai`, key `SK_MATON_KEY`).
   From = the business name plus the mailbox Gmail reports (the business Gmail is never written in
   code); Reply-To defaults to `contact.email` (`policies.ts`). Each attempt goes in `mail_log`.
+- **Contact form** (`/contact`, `src/lib/contact.ts`): plain HTML form posting to itself, works
+  without JavaScript. Hidden trap field `website`; 5 accepted messages an hour per `locals.visitorIp`
+  (in memory). Astro's `checkOrigin` is **off** (it compares with `http://localhost:8080` behind the
+  tunnel); `isCrossSiteSubmission` in the middleware refuses forged posts instead.
 - `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter
   properties in anything `src/start.ts` imports.
 - The adapter logs "Enabling sessions with filesystem storage". Sessions are unused; if ever used,
