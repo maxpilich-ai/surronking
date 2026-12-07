@@ -1,0 +1,42 @@
+---
+// TEMPORARY (Module 8, step 3): where the Buy button goes until the real
+// Stripe Checkout is built in step 6. It takes no payment and saves nothing.
+// It only repeats the bike and colour that were picked, checked against
+// products.ts, so the Buy form can be tested end to end.
+import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { products } from '../data/products.ts';
+import { contact } from '../data/policies.ts';
+import { formatUsd } from '../lib/format.ts';
+
+let bikeName = '';
+let colourName = '';
+let price = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const bike = products.find((p) => p.slug === form.get('bike'));
+  const colour = bike?.colours.find((c) => c.name === form.get('colour'));
+  if (bike && colour) {
+    bikeName = bike.name;
+    colourName = colour.name;
+    price = formatUsd(bike.priceUsd);
+  }
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<Base title={`Checkout opens soon | ${contact.businessName}`} noindex>
+  <SiteHeader />
+  <main class="container section stack measure">
+    <h1>Checkout opens soon</h1>
+    {bikeName ? (
+      <p class="text-lead">You picked the {bikeName} in {colourName}, {price}.</p>
+    ) : (
+      <p class="text-lead">No bike was picked.</p>
+    )}
+    <p>Online payment isn't switched on yet. Nothing was charged and nothing was saved.</p>
+    <p>To order now, email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>
+    <p><a href="/#bikes">Back to the bikes</a></p>
+  </main>
+  <SiteFooter />
+</Base>

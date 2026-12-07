@@ -1,0 +1,17 @@
+---
+// The footer on every redesigned page. Links only to pages that exist; the
+// policy pages join in Module 8, step 4.
+import { about, contact, specsNotice } from '../data/policies.ts';
+---
+<footer class="site-footer">
+  <div class="container stack">
+    <p class="name">{contact.businessName}</p>
+    <p>Questions? Email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>
+    <p class="text-small text-muted">{about.independentText} {specsNotice.text}</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { border-top: var(--border); background: var(--color-stage); padding-block: var(--space-6); }
+  .name { font-weight: var(--weight-semibold); }
+</style>

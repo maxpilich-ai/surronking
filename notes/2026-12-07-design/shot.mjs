@@ -56,7 +56,12 @@ try {
       expression: `(async () => {
         for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); }
         scrollTo(0, 0);
-        await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+        // Wait for the photos a visitor can see (hidden ones, e.g. other colours, never load), at most 10 s.
+        const visible = [...document.images].filter(i => i.offsetParent !== null && !i.complete);
+        await Promise.race([
+          Promise.all(visible.map(i => new Promise(r => { i.onload = i.onerror = r; }))),
+          new Promise(r => setTimeout(r, 10000)),
+        ]);
       })()`,
       awaitPromise: true,
     });

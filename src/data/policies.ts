@@ -72,6 +72,8 @@ export const includedWithEveryBike = ['A small maintenance kit'] as const;
 export const about = {
   owner: "I'm Max. I run Surron King myself, and I ride a Surron Ultra Bee.",
   independentSeller: true,
+  /** Shown in every page footer. Follows from the owner's rule above. */
+  independentText: 'Surron King is an independent seller, not a Surron dealer.',
 } as const;
 
 /**

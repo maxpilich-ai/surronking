@@ -139,3 +139,61 @@ Seen, for later steps:
   - `/about`;
   - order confirmation;
   - private `/styleguide`.
+
+## Step 3: the home page and the bike pages (2026-12-07)
+
+**Built:**
+
+- `src/components/SiteHeader.astro`: the business name as plain text, never the Surron logo, plus
+  three links: Bikes, Help and Contact. Help points to the home page questions until `/help`
+  exists.
+- `src/components/SiteFooter.astro`: contact details and `about.independentText`, new in
+  `policies.ts`: "Surron King is an independent seller, not a Surron dealer." It follows from the
+  owner's rule of 2026-12-05.
+- `src/lib/specs.ts`: `keyNumbers` (top speed, range, weight) and `specRows`, moved out of the old
+  home page and shared. Tested in `tests/specs.test.ts`; every value comes from `products.ts`, and
+  "up to" and "peak" appear only when the supplier says so.
+- `/`, the home page in the approved order:
+  1. photo;
+  2. headline with "From $3,100, tax and shipping included";
+  3. one main button;
+  4. three facts;
+  5. the four bikes;
+  6. how ordering works;
+  7. questions as `<details>`, which work without JavaScript.
+- `/bikes/<slug>`, one template for all four bikes:
+  1. photo on the stage;
+  2. name and price;
+  3. colour picker (radio buttons; CSS swaps the photo, no JavaScript);
+  4. the three key numbers;
+  5. the honest part, using the policies' own words;
+  6. specs and "In the box";
+  7. questions;
+  8. a Buy bar fixed to the bottom of the screen.
+
+  The page is one form, so the chosen colour goes with Buy. An unknown slug gives 404.
+- `/checkout`: **temporary** until step 6. It takes no payment and saves nothing; it repeats the
+  bike and colour picked, checked against `products.ts`, and points to email and the contact
+  form. Tested: Carbon Black → "You picked the 2026 Surron Ultra Bee X HP in Carbon Black, $5,900";
+  a made-up colour → "No bike was picked".
+
+**Review loop.** Screenshots at 390 and 1440 with `shot.mjs`, which now waits only for visible
+photos, at most 10 s. Before that, the hidden colour photos never load, and the script waited
+forever.
+
+Fixed after the first round:
+
+- **The Ultra Bee photos carry their own tan gradient box,** which clashes with the stage. The top
+  photo is now the Light Bee X2 (a clean side-view cut-out). The Ultra Bee photos are for step 5:
+  cut out, or new files from the supplier.
+- **Icons were purple.** They are ink now: purple is only for the main button, links and focus.
+- **Doubled gaps between sections.** Fixed with `.section + .section`; the footer's extra margin is
+  removed.
+- **Awkward text.** "4 2026 models" became "4 bikes, all 2026 models"; "Range, up to 71 miles"
+  replaced a range number that wrapped.
+- **A small top photo on a computer.** The photo column is now 3/5 of the width.
+
+`picker-check.mjs`: clicking Carbon Black shows exactly that photo, and the form sends
+`colour=Carbon Black`.
+
+On a phone, the first screen shows: photo, name, price, the colour buttons and the Buy bar.

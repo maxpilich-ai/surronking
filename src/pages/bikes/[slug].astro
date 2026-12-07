@@ -1,0 +1,218 @@
+---
+// One page per bike, /bikes/<slug> (Module 8, design plan of 2026-12-07).
+// Phone first: photo, name and price, colour picker, three key numbers, the
+// honest part, full specs and what's in the box, questions, and a Buy bar
+// that stays at the bottom of the screen. Works without JavaScript: picking a
+// colour swaps the photo with CSS, and the colour goes with the Buy form.
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import Icon from '../../components/Icon.astro';
+import { products } from '../../data/products.ts';
+import {
+  battery, cancelling, contact, damage, defectiveParts, delivery, deliveryBooking, includedWithEveryBike, pricing,
+  registration, returns, shipping, specsNotice, warranty,
+} from '../../data/policies.ts';
+import { formatUsd } from '../../lib/format.ts';
+import { keyNumbers, specRows } from '../../lib/specs.ts';
+
+const bike = products.find((p) => p.slug === Astro.params.slug);
+if (!bike) return new Response('Not found', { status: 404 });
+
+const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
+const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
+const defaultIndex = Math.max(0, bike.colours.findIndex((c) => c.name === bike.defaultColour));
+const inTheBox = [...includedWithEveryBike, ...(bike.inTheBox ?? [])];
+
+const swatchStyle = (swatch: string[]) =>
+  `background: ${swatch.length > 1 ? `linear-gradient(90deg, ${swatch[0]} 50%, ${swatch[1]} 50%)` : swatch[0]}`;
+
+// "When colour i is checked, show photo i." One rule per colour.
+const pickerCss = bike.colours.map((_, i) => `.bike-page:has(#colour-${i}:checked) .shot[data-i="${i}"] { display: block; }`).join('\n');
+
+const honest = [
+  { icon: 'truck' as const, text: `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${weeks}${shipping.tracked ? ', tracked,' : ''} to your door.` },
+  { icon: 'check' as const, text: `${shipping.destination} ${shipping.outsideArea}` },
+  { icon: 'box' as const, text: returns.text },
+  { icon: 'check' as const, text: damage.text },
+];
+
+const questions = [
+  { q: 'Is there a warranty?', a: `${warranty.text} ${defectiveParts.text}` },
+  { q: 'How is delivery booked?', a: deliveryBooking.text },
+  { q: 'Can I cancel my order?', a: cancelling.text },
+  { q: 'What should I do when it arrives?', a: battery.text },
+  { q: 'Can I register my bike?', a: registration.text },
+];
+---
+<Base title={`${bike.name}: ${formatUsd(bike.priceUsd)}, ${included} included | ${contact.businessName}`} description={bike.summary}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex" />
+    <style is:inline set:html={pickerCss}></style>
+  </Fragment>
+
+  <SiteHeader />
+
+  <main>
+    <form class="bike-page" method="post" action="/checkout">
+      <input type="hidden" name="bike" value={bike.slug} />
+
+      <div class="container layout">
+        <div class="gallery">
+          {bike.colours.map((c, i) => (
+            <figure class:list={['shot', 'stage', { 'is-default': i === defaultIndex }]} data-i={i}>
+              {c.photo ? (
+                <img src={c.photo.src} width={c.photo.width} height={c.photo.height} alt={`${bike.name} in ${c.photo.shows}`}
+                  loading={i === defaultIndex ? 'eager' : 'lazy'} fetchpriority={i === defaultIndex ? 'high' : undefined} />
+              ) : (
+                <div class="no-photo" role="img" aria-label={`Photo of the ${bike.name} in ${c.name} coming soon`}>Photo coming soon</div>
+              )}
+              {c.photo && c.photo.shows !== c.name && <figcaption class="text-small text-muted">Photo shows {c.photo.shows}. {c.name} photo coming soon.</figcaption>}
+            </figure>
+          ))}
+        </div>
+
+        <div class="details">
+          <div class="title">
+            <h1>{bike.name}</h1>
+            <p class="price">{formatUsd(bike.priceUsd)}</p>
+            <p class="text-small text-muted">{included.charAt(0).toUpperCase() + included.slice(1)} included. {shipping.areaShort}.</p>
+          </div>
+
+          <fieldset class="colours">
+            <legend>Colour</legend>
+            <div class="colour-list">
+              {bike.colours.map((c, i) => (
+                <label class="colour" for={`colour-${i}`}>
+                  <input type="radio" id={`colour-${i}`} name="colour" value={c.name} checked={i === defaultIndex} required />
+                  <span class="dot" style={swatchStyle(c.swatch)} aria-hidden="true"></span>
+                  <span>{c.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <dl class="key-numbers">
+            {keyNumbers(bike).map((k) => (
+              <div>
+                <dt class="text-small text-muted">{k.label}</dt>
+                <dd><span class="key-value">{k.value}</span> {k.unit}{k.note && <span class="text-small text-muted"> {k.note}</span>}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <ul class="honest">
+            {honest.map((h) => (
+              <li><span class="honest-icon"><Icon name={h.icon} size={20} /></span><span>{h.text}</span></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <section class="container section" aria-labelledby="specs-title">
+        <h2 id="specs-title">Specs</h2>
+        <dl class="specs measure">
+          {specRows(bike).map(([label, value]) => (
+            <div class="spec-row"><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+        <h3 class="box-title">In the box</h3>
+        <ul class="box measure">
+          {inTheBox.map((item) => <li>{item}</li>)}
+        </ul>
+        <p class="text-small text-muted box-note">{shipping.assembly} {specsNotice.text}</p>
+      </section>
+
+      <section class="container section questions-section" aria-labelledby="questions-title">
+        <h2 id="questions-title">Questions</h2>
+        <div class="questions measure">
+          {questions.map((item) => (
+            <details>
+              <summary>{item.q}</summary>
+              <p class="text-muted">{item.a}</p>
+            </details>
+          ))}
+        </div>
+        <p class="more">Something else? <a href="/contact">Write to us</a>.</p>
+      </section>
+
+      <div class="buy-bar">
+        <div class="container buy-inner">
+          <div>
+            <p class="buy-name text-small">{bike.name}</p>
+            <p class="buy-price">{formatUsd(bike.priceUsd)}</p>
+          </div>
+          <button class="button-main" type="submit">Buy</button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <SiteFooter />
+</Base>
+
+<style>
+  .layout { display: grid; gap: var(--space-5); padding-top: var(--space-4); }
+  @media (min-width: 64rem) {
+    .layout { grid-template-columns: 3fr 2fr; gap: var(--space-6); padding-top: var(--space-6); align-items: start; }
+    .gallery { position: sticky; top: var(--space-4); }
+  }
+  .shot { display: none; margin: 0; }
+  .shot.is-default { display: block; }
+  .bike-page:has(.colours input:checked) .shot { display: none; }
+  .shot figcaption { margin-top: var(--space-2); }
+  .no-photo { aspect-ratio: 3 / 2; display: grid; place-items: center; color: var(--color-muted); }
+
+  .details { display: grid; gap: var(--space-5); align-content: start; }
+  .title { display: grid; gap: var(--space-1); }
+  .price { font-size: var(--text-section); font-weight: var(--weight-semibold); margin-top: var(--space-2); }
+
+  .colours { border: 0; margin: 0; padding: 0; }
+  .colours legend { padding: 0; margin-bottom: var(--space-2); font-weight: var(--weight-medium); }
+  .colour-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .colour {
+    position: relative; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height);
+    padding: 0 var(--space-3); border: var(--border); border-radius: var(--radius-control); cursor: pointer;
+    transition: border-color var(--fade);
+  }
+  .colour:hover { border-color: var(--color-muted); }
+  .colour:has(input:checked) { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .colour:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .colour input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .dot { width: var(--space-4); height: var(--space-4); border-radius: 50%; border: var(--border); flex: none; }
+
+  .key-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin: 0; padding-block: var(--space-4); border-block: var(--border); }
+  .key-numbers dd { margin: 0; }
+  .key-value { font-size: var(--text-section); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
+
+  .honest { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .honest li { display: flex; gap: var(--space-3); align-items: flex-start; color: var(--color-ink-soft); }
+  .honest-icon { color: var(--color-ink); flex: none; padding-top: var(--space-1); }
+
+  .specs { margin: var(--space-4) 0 0; border-top: var(--border); }
+  .spec-row { display: grid; grid-template-columns: 8rem 1fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: var(--border); }
+  .spec-row dt { color: var(--color-muted); }
+  .spec-row dd { margin: 0; }
+  .box-title { margin-top: var(--space-6); }
+  .box { margin: var(--space-3) 0 0; padding-left: var(--space-4); }
+  .box-note { margin-top: var(--space-3); }
+
+  .questions-section { padding-top: 0; }
+  .questions { margin-top: var(--space-4); border-top: var(--border); }
+  details { border-bottom: var(--border); }
+  summary {
+    cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+    min-height: var(--control-height); padding-block: var(--space-3); font-weight: var(--weight-medium);
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-size: var(--text-lead); color: var(--color-muted); }
+  details[open] summary::after { content: '−'; }
+  details p { padding-bottom: var(--space-4); }
+  .more { margin-top: var(--space-4); }
+
+  .buy-bar { position: sticky; bottom: 0; z-index: 1; background: var(--color-page); border-top: var(--border); padding-block: var(--space-3); }
+  .buy-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .buy-name { color: var(--color-muted); }
+  .buy-price { font-weight: var(--weight-semibold); font-size: var(--text-lead); }
+  .buy-bar .button-main { min-width: 8rem; }
+</style>

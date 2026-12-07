@@ -1,0 +1,27 @@
+---
+// The header on every redesigned page: the name, and three links. Nothing else.
+// The name is plain text: never the Surron logo.
+import { contact } from '../data/policies.ts';
+---
+<header class="site-header">
+  <div class="container bar">
+    <a class="wordmark" href="/">{contact.businessName}</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="/#bikes">Bikes</a></li>
+        <li><a href="/#questions">Help</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header { border-bottom: var(--border); background: var(--color-page); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--space-7); }
+  .wordmark { color: var(--color-ink); text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--text-lead); letter-spacing: -0.01em; }
+  .wordmark:hover { color: var(--color-ink); }
+  ul { display: flex; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  nav a { display: inline-flex; align-items: center; min-height: var(--control-height); padding-inline: var(--space-2); color: var(--color-ink); text-decoration: none; }
+  nav a:hover { color: var(--color-accent); }
+</style>

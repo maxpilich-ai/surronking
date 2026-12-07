@@ -37,6 +37,7 @@ a:hover { color: var(--color-accent-hover); }
 .container { width: 100%; max-width: var(--width-content); margin-inline: auto; padding-inline: var(--space-3); }
 @media (min-width: 48rem) { .container { padding-inline: var(--space-5); } }
 .section { padding-block: var(--space-7); }
+.section + .section { padding-top: 0; } /* one gap between sections, not two */
 @media (min-width: 48rem) { .section { padding-block: var(--space-8); } }
 .stack > * + * { margin-top: var(--space-3); }
 .measure { max-width: var(--width-text); }
