@@ -55,9 +55,9 @@ const profile = mkdtempSync(path.join(tmpdir(), 'edge-bugcheck-'));
 const edge = spawn(EDGE, ['--headless=new', '--remote-debugging-port=9222', `--user-data-dir=${profile}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Contact details must not end up in the committed report.
+// Contact details must not end up in the committed report. Only the public address hello@surronking.com is kept.
 const redact = (s) => String(s)
-  .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, (m) => (m === 'surronking@gmail.com' ? m : '[email]'))
+  .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, (m) => (m === 'hello@surronking.com' ? m : '[email]'))
   .replace(/(?<![\w-])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?![\w-])/g, '[phone]');
 
 const SAFE = `
