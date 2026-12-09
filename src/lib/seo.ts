@@ -170,8 +170,66 @@ export const jsonLdText = (data: unknown) => JSON.stringify(data).replace(/</g, 
 /** Addresses crawlers should stay out of: private, or not pages at all. */
 export const DISALLOWED = ['/api/', '/order/', '/checkout', '/styleguide'];
 
+/**
+ * Crawlers named in robots.txt and let in (Module 10; names from each company's docs,
+ * notes/2026-12-09-ai-search/). The owner allows search, fetch-for-a-person and training
+ * crawlers alike (2026-12-09). A crawler that finds its own name obeys only that group, so
+ * they all share one group with "*" and the same closed addresses.
+ */
+export const NAMED_CRAWLERS = {
+  search: ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'],
+  person: ['ChatGPT-User', 'Claude-User', 'Perplexity-User'],
+  training: ['GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot'],
+} as const;
+
 export function robotsTxt(): string {
-  return ['User-agent: *', ...DISALLOWED.map((p) => `Disallow: ${p}`), '', `Sitemap: ${PUBLIC_ORIGIN}/sitemap.xml`, ''].join('\n');
+  const agents = [...NAMED_CRAWLERS.search, ...NAMED_CRAWLERS.person, ...NAMED_CRAWLERS.training, '*'];
+  return [
+    `# ${store}: search engines and AI assistants are welcome. Private addresses stay closed to all.`,
+    ...agents.map((a) => `User-agent: ${a}`),
+    'Allow: /',
+    ...DISALLOWED.map((p) => `Disallow: ${p}`),
+    '',
+    `Sitemap: ${PUBLIC_ORIGIN}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * /llms.txt (llmstxt.org): the store in a few plain sentences, then each bike and each
+ * useful page with one true line, all from the data files.
+ */
+export function llmsTxt(): string {
+  const link = (path: string, name: string, line: string) => `- [${name}](${PUBLIC_ORIGIN}${path}): ${line}`;
+  const bikeLine = (p: Product) =>
+    `${formatUsd(p.priceUsd)}, ${included} included. Top speed ${p.topSpeedMph} mph, range ${p.rangeUpTo ? 'up to ' : ''}${p.rangeMiles} miles, ${p.weightLbs} lbs. Colours: ${p.colours.map((c) => c.name).join(', ')}.`;
+  const area = `${shipping.areaShort.charAt(0).toLowerCase()}${shipping.areaShort.slice(1)}`;
+  return [
+    `# ${store}`,
+    '',
+    `> ${store} sells ${years} ${brand} electric bikes online in the United States: ${list}. ${about.independentText}`,
+    '',
+    `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}Delivery takes ${weeks} from the order, to the ${area}. ${shipping.outsideArea} Prices include ${included}. Payment is by card on Stripe's checkout. Contact: ${contact.email}.`,
+    '',
+    '## Bikes',
+    '',
+    ...products.map((p) => link(`/bikes/${p.slug}`, p.name, bikeLine(p))),
+    '',
+    '## Buying',
+    '',
+    link('/compare', 'Compare the bikes', metaFor('/compare').description),
+    link('/shipping', 'Shipping and delivery', metaFor('/shipping').description),
+    link('/returns', 'Returns and warranty', metaFor('/returns').description),
+    link('/help', 'Help (questions and answers)', metaFor('/help').description),
+    '',
+    '## About',
+    '',
+    link('/about', 'About us', metaFor('/about').description),
+    link('/contact', 'Contact', metaFor('/contact').description),
+    link('/terms', 'Terms', metaFor('/terms').description),
+    link('/privacy', 'Privacy', metaFor('/privacy').description),
+    '',
+  ].join('\n');
 }
 
 /** lastmod: the page's true last-changed date (YYYY-MM-DD), or undefined if unknown. */

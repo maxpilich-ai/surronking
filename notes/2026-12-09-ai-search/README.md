@@ -26,3 +26,16 @@ user-triggered fetchers, Google-Extended); commoncrawl.org/ccbot.
 
 - surronking.com today points straight at GitHub Pages (grey cloud, DNS only): Cloudflare sees none
   of its traffic. Cloudflare's bot settings and crawler counts only matter after go-live.
+
+## Step 2: robots.txt and llms.txt (2026-12-09)
+
+- The owner allows the training crawlers too (GPTBot, ClaudeBot, Google-Extended, CCBot).
+- `/robots.txt` names every crawler in the table (plus Googlebot and Bingbot) in one group with
+  `*`: a crawler that finds its own name follows only that group, so all share the same closed
+  addresses (`/api/`, `/order/`, `/checkout`, `/styleguide`). Built by `robotsTxt()` in
+  `src/lib/seo.ts`, at build time.
+- `/llms.txt` (llmstxt.org): the store in a few sentences (made to order, 6 to 8 weeks, where we
+  deliver, prices include tax and shipping, independent seller), then each bike with price, top
+  speed, range, weight and colours, then the useful pages with their descriptions. All from the
+  data files (`llmsTxt()`), made at build time.
+- Checked through the dev server: all three files answer. Tests in `tests/seo.test.ts`.

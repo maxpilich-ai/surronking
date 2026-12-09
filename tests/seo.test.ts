@@ -4,11 +4,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { brand, products } from '../src/data/products.ts';
-import { contact, returns, shipping } from '../src/data/policies.ts';
+import { about, contact, returns, shipping } from '../src/data/policies.ts';
+import { formatUsd } from '../src/lib/format.ts';
 import { helpGroups } from '../src/lib/help.ts';
 import {
   DESCRIPTION_MAX, DESCRIPTION_MIN, PUBLIC_ORIGIN, TITLE_MAX, bikeMeta, breadcrumbData, faqData, metaFor,
-  organizationData, productData, publicPages, robotsTxt, sitemapXml,
+  organizationData, productData, publicPages, robotsTxt, sitemapXml, NAMED_CRAWLERS, llmsTxt,
 } from '../src/lib/seo.ts';
 
 const root = path.join(import.meta.dirname, '..');
@@ -110,5 +111,36 @@ describe('sitemap and robots.txt', () => {
     for (const p of publicPages) assert.ok(xml.includes(`<loc>https://surronking.com${p.path}</loc>`), p.path);
     assert.match(xml, /<loc>https:\/\/surronking\.com\/<\/loc><lastmod>2026-12-08<\/lastmod>/);
     assert.doesNotMatch(xml, /\/order\/|\/api\/|\/checkout|\/styleguide/);
+  });
+});
+
+describe('AI search (Module 10)', () => {
+  test('robots.txt names every search, fetch and training crawler in the one group that keeps private addresses closed', () => {
+    const txt = robotsTxt();
+    const groupStart = txt.indexOf('User-agent:');
+    const firstRule = txt.search(/^(Allow|Disallow):/m);
+    for (const name of [...NAMED_CRAWLERS.search, ...NAMED_CRAWLERS.person, ...NAMED_CRAWLERS.training, '*']) {
+      const at = txt.indexOf(`User-agent: ${name}\n`);
+      assert.ok(at >= groupStart && at < firstRule, `${name} is in the shared group`);
+    }
+    assert.equal(txt.match(/^User-agent:/gm)!.length, txt.slice(0, firstRule).match(/^User-agent:/gm)!.length, 'only one group');
+    for (const name of ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'ChatGPT-User', 'Claude-User', 'GPTBot', 'ClaudeBot', 'Google-Extended', 'CCBot']) {
+      assert.match(txt, new RegExp(`^User-agent: ${name}$`, 'm'));
+    }
+  });
+
+  test('llms.txt: the store, every bike with its price and link, the useful pages; nothing we may not say', () => {
+    const txt = llmsTxt();
+    assert.match(txt, /^# Surron King\n\n> /);
+    assert.ok(txt.includes(about.independentText));
+    for (const p of products) {
+      assert.ok(txt.includes(`- [${p.name}](https://surronking.com/bikes/${p.slug}): ${formatUsd(p.priceUsd)}, `), p.slug);
+      for (const c of p.colours) assert.ok(txt.includes(c.name), `${p.slug} ${c.name}`);
+    }
+    for (const path of ['/compare', '/shipping', '/returns', '/help', '/about', '/contact', '/terms', '/privacy']) {
+      assert.ok(txt.includes(`](https://surronking.com${path})`), path);
+    }
+    assert.ok(txt.includes(shipping.outsideArea));
+    assert.doesNotMatch(txt, /in stock|ships? from|authori[sz]ed|warehouse/i);
   });
 });
