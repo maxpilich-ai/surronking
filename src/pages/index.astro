@@ -53,8 +53,8 @@ const facts = [
 
 const steps = [
   { title: 'Choose your bike and colour', text: `Pay on Stripe's secure checkout. The price you see includes ${included}.` },
-  { title: delivery.madeToOrder ? 'We order it for you' : 'We prepare it', text: deliveryBooking.text },
-  { title: `Delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery ' : 'Delivery '}${shipping.doorToDoor ? 'to your door. ' : '. '}${shipping.assembly}` },
+  { title: delivery.madeToOrder ? 'We order it for you' : 'We prepare it', text: `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}You get an email with your order number.` },
+  { title: `Delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery ' : 'Delivery '}${shipping.doorToDoor ? 'to your door. ' : '. '}${deliveryBooking.text}` },
 ];
 
 const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warranty', 'register');
@@ -166,7 +166,7 @@ const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warra
   .hero-text { display: grid; gap: var(--space-4); justify-items: start; }
   .hero-label { font-size: var(--text-small); font-weight: 600; }
   @media (min-width: 64rem) {
-    .hero { grid-template-columns: 2fr 3fr; align-items: center; gap: var(--space-6); padding-top: var(--space-6); }
+    .hero { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-6); padding-top: var(--space-6); }
     .hero-photo { order: 2; }
   }
 

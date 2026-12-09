@@ -110,22 +110,23 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
               <li><span class="honest-icon"><Icon name={h.icon} size={20} /></span><span>{h.text}</span></li>
             ))}
           </ul>
+
+          <section class="specs-section" aria-labelledby="specs-title">
+            <h2 id="specs-title">Specs</h2>
+            <dl class="specs measure">
+              {specRows(bike).map(([label, value]) => (
+                <div class="spec-row"><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+            <h3 class="box-title">In the box</h3>
+            <ul class="box measure">
+              {inTheBox.map((item) => <li>{item}</li>)}
+            </ul>
+            <p class="text-small text-muted box-note">{shipping.assembly} {specsNotice.text}</p>
+          </section>
         </div>
       </div>
 
-      <section class="container section" aria-labelledby="specs-title">
-        <h2 id="specs-title">Specs</h2>
-        <dl class="specs measure">
-          {specRows(bike).map(([label, value]) => (
-            <div class="spec-row"><dt>{label}</dt><dd>{value}</dd></div>
-          ))}
-        </dl>
-        <h3 class="box-title">In the box</h3>
-        <ul class="box measure">
-          {inTheBox.map((item) => <li>{item}</li>)}
-        </ul>
-        <p class="text-small text-muted box-note">{shipping.assembly} {specsNotice.text}</p>
-      </section>
 
       <section class="container section questions-section" aria-labelledby="questions-title">
         <h2 id="questions-title">Questions</h2>
@@ -187,6 +188,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
   .honest li { display: flex; gap: var(--space-3); align-items: flex-start; color: var(--color-ink-soft); }
   .honest-icon { color: var(--color-ink); flex: none; padding-top: var(--space-1); }
 
+  .specs-section { padding-top: var(--space-5); }
   .specs { margin: var(--space-4) 0 0; border-top: var(--border); }
   .spec-row { display: grid; grid-template-columns: 8rem 1fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: var(--border); }
   .spec-row dt { color: var(--color-muted); }
@@ -200,7 +202,8 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
 
   .buy-bar { position: sticky; bottom: 0; z-index: 1; background: var(--color-page); border-top: var(--border); padding-block: var(--space-3); }
   .buy-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-  .buy-name { color: var(--color-muted); }
+  .buy-name { color: var(--color-muted); display: none; }
+  @media (min-width: 48rem) { .buy-name { display: block; } }
   .buy-bar .button-main { min-width: 8rem; }
   .buy-problem { color: var(--color-error); font-size: var(--text-small); padding-bottom: var(--space-2); }
 </style>

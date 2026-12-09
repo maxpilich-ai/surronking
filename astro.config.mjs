@@ -25,6 +25,8 @@ export default defineConfig({
       fallbacks: ['system-ui', 'sans-serif'],
     },
   ],
+  // The dev-only toolbar would cover the review screenshots (notes/2026-12-07-design/).
+  devToolbar: { enabled: false },
   // Only used by `npm run dev`. The built server reads HOST and PORT itself.
   server: {
     host: process.env.HOST || undefined,

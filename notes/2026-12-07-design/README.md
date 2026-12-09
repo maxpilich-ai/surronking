@@ -244,3 +244,43 @@ for the owner: `notes/2026-12-08-privacy-terms/DRAFT.md`.
 loads page files on first visit, and the build replaces them. On 2026-12-08 the live `/contact`
 answered 500 for this reason. Until the stage copy has its own build folder: don't run
 `npm run build` while the live copy runs, or restart live straight after (with the owner's yes).
+
+## Step 7: the review loop (2026-12-08)
+
+Screenshots of the home page and the Hyper Bee page at 390x844 and 1440x900, full page
+(`shot.mjs`, cut up with `slice.mjs`) and as a visitor sees them after scrolling
+(`scrollshots.mjs`, which shows the sticky Buy bar and photo where they really are).
+Before/after pictures: `compare.mjs`. Page weight on a phone: `weight.mjs`.
+
+What would make a careful buyer hesitate, worst first:
+
+1. **Bike page, computer:** the photo only stayed in view beside the short top part; further
+   down, Specs sat alone on the left with the right half empty. **Fixed:** Specs and "In the
+   box" moved into the right-hand column, so the photo stays beside them (phone order unchanged).
+2. **Hyper Bee photo** is angled and larger than the three side views (home grid and its page).
+   **Owner:** side-view photos to come in `photos-new/`.
+3. **Home, "How ordering works":** step 2 was titled "We order it for you" but talked about the
+   carrier. **Fixed:** step 2 = made to order + the order email; step 3 = tracked delivery + the
+   carrier booking (`policies.ts`).
+4. **Home headline, computer:** broke into four ragged lines ("bikes," alone). **Fixed:** text and
+   photo get equal width; headings wrap in balanced lines (`text-wrap: balance`, base.css).
+5. **Bike page, phone:** the Buy bar was three lines (12% of the screen), repeating the page
+   title. **Fixed:** the bike name shows in the bar only from 48rem up; speed, range and weight
+   now show above the bar on the first screen.
+6. **Stripe's payment page** uses Stripe's black and yellow, not our purple. **Owner:** Stripe
+   Dashboard, Branding.
+
+Checklist (handbook Module 8, "Check it worked"):
+
+- First phone screen: bike photo, what we sell, the price, one button; nothing pops up. Yes.
+- No music, moving background, emoji icons or anything floating over a button. Yes (the sticky
+  Buy bar sits at the bottom and covers no button).
+- Each bike has its own address and its photo changes with the colour. Yes.
+- Policy pages at /shipping, /returns, /privacy, /terms. Yes (200).
+- A test purchase on stage creates the right order and prints both emails. Yes
+  (`notes/2026-12-08-stripe-checkout/`).
+- Home page under 1 MB on a phone: **760 KB** at 3x after scrolling to the end (photos 661 KB,
+  font 72 KB, page 22 KB, CSS 5 KB). A bike page: 229 KB.
+- Five-second test with someone new: **the owner's to do.**
+
+The dev server's toolbar is switched off (`astro.config.mjs`) so it can't cover screenshots.
