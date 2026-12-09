@@ -10,7 +10,7 @@
 // Stripe itself is passed in (deps), so tests never call Stripe.
 import type { DatabaseSync } from 'node:sqlite';
 import type Stripe from 'stripe';
-import { contact, delivery, deliveryBooking, shipping, battery } from '../data/policies.ts';
+import { contact, delivery, deliveryBooking, deliveryTimeText, shipping, battery } from '../data/policies.ts';
 import { products, type Product } from '../data/products.ts';
 import { createRateLimiter, type RateLimiter } from './contact.ts';
 import { formatUsd } from './format.ts';
@@ -108,7 +108,7 @@ const address = (o: Order) =>
 export function nextSteps(o: Pick<Order, 'outside_area'>): string[] {
   return o.outside_area === 1
     ? [shipping.outsideAreaOrder]
-    : [`Delivery takes ${weeks}.`, deliveryBooking.text, shipping.noticeText];
+    : [deliveryTimeText, deliveryBooking.text, shipping.noticeText];
 }
 
 /** The customer's confirmation and the owner's notice for a paid order. */
@@ -145,7 +145,7 @@ export function orderEmails(o: Order, siteUrl: string): MailMessage[] {
     text: [
       ...(outside ? [
         `This address is outside the delivery area (${shipping.areaShort}).`,
-        "Contact the buyer about delivery. If it can't be delivered, refund in full in the Stripe Dashboard.",
+        'Cancel this order and refund it in full in the Stripe Dashboard.',
         '',
       ] : []),
       `Order: ${o.id}`,

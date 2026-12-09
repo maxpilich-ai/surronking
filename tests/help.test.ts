@@ -2,7 +2,7 @@
 // from the data files and stay true.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { about, cancelling, damage, defectiveParts, registration, returns, warranty } from '../src/data/policies.ts';
+import { about, cancelling, damage, registration, returns, warranty } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
 import { allQuestionIds, helpGroups, includedNote, questions } from '../src/lib/help.ts';
 import { compareLabels, compareRows, specRows } from '../src/lib/specs.ts';
@@ -19,7 +19,7 @@ describe('help answers', () => {
     assert.equal(dam!.a, damage.text);
     assert.equal(can!.a, cancelling.text);
     assert.equal(reg!.a, registration.text);
-    assert.equal(war!.a, `${warranty.text} ${defectiveParts.text}`);
+    assert.equal(war!.a, warranty.text);
   });
 
   test('no answer says "in stock", where bikes ship from, worldwide shipping, or that we are a dealer', () => {

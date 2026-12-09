@@ -41,7 +41,8 @@ node notes/2026-12-08-stripe-checkout/buy.mjs inspect <out-folder>
 | Limit | none | After 10 checkouts in an hour from one address, Buy returns to the bike page with "Too many checkouts were started from here in the last hour…". |
 
 Stripe's page showed "2026 Surron Hyper Bee, Green", $3,100.00 and our line "Tax and shipping included.
-Made to order, delivered in 4 to 8 weeks. Lower 48 US states and Washington DC only."
+Made to order, delivered in 4 to 8 weeks. Lower 48 US states and Washington DC only." (Since
+2026-12-08 the line says 6 to 8 weeks: it is built from `policies.ts`.)
 
 The other `started` rows on stage are the script's trial runs and the two declines; Stripe closes
 those checkouts after 24 hours (only seen if a forwarder is running then).

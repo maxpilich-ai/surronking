@@ -221,7 +221,7 @@ describe('the Stripe webhook', () => {
     const o = await startedOrder();
     const out = deliver('checkout.session.completed', paidSession(o.id));
     const customer = out.emails.find((e) => e.to !== OWNER_MAILBOX)!;
-    for (const part of ['Delivery takes 4 to 8 weeks.', shipping.noticeText]) assert.ok(customer.text.includes(part), part);
+    for (const part of ['Delivery takes 6 to 8 weeks from your order.', shipping.noticeText]) assert.ok(customer.text.includes(part), part);
     assert.ok(!customer.text.includes(shipping.outsideAreaOrder));
   });
 });

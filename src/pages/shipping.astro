@@ -1,7 +1,7 @@
 ---
 // Shipping and delivery. Every sentence comes from policies.ts.
 import Page from '../layouts/Page.astro';
-import { damage, delivery, deliveryBooking, battery, includedWithEveryBike, pricing, shipping } from '../data/policies.ts';
+import { damage, delivery, deliveryBooking, deliveryTimeText, battery, includedWithEveryBike, pricing, shipping } from '../data/policies.ts';
 import { included, weeks } from '../lib/help.ts';
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -13,7 +13,7 @@ const how = [shipping.tracked && 'tracked', shipping.insured && 'insured'].filte
   <div class="prose">
     <h2>Delivery time</h2>
     {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
-    <p>Delivery takes {weeks}.</p>
+    <p>{deliveryTimeText}</p>
     <p>{shipping.noticeText}</p>
 
     <h2>Where we deliver</h2>

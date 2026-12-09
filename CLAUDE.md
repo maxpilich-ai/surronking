@@ -12,12 +12,12 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   database reads, else 503. 4 Stage copy (`npm run stage`, port 8081, own data, `MAIL_MODE=log`, red
   banner on stage and dev). 5 `npm run check`. **Not yet:** its browser run, `npm run backup`: don't
   pretend they exist.
-- **Module 8 is NOT finished** (owner, 2026-12-08): it waits for the supplier's answers to four
-  questions: cancelling before shipping, when the 4 to 8 weeks start, how returns work, and the
-  30-day defective-parts rule versus the 12-month warranty. Don't guess or change those policies
-  until the owner gives her answers. Answered on 2026-12-08: outside-area orders, the shipping email
-  with tracking, reply time, "we" on the About page, torque in lb-ft
-  (`notes/2026-12-08-master-audit/README.md`).
+- **Module 8 is done** (owner, 2026-12-08), with the supplier's answers: 6 to 8 weeks from order to
+  delivery; outside the lower 48 and DC we cancel and refund in full; cancelling is free until the
+  bike leaves the supplier's warehouse, then a $300 fee; the buyer pays return shipping; main parts
+  12 months, wear parts 30 days; tracking by email when it ships
+  (`notes/2026-12-08-master-audit/README.md`). **Module 9** (Google) is paused at step 1 until the
+  owner says to go on (`notes/2026-12-08-seo/`).
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 
@@ -25,7 +25,8 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 
 - `products.ts` holds the bikes on sale: four 2026 models. The 2025 models were removed (the
   supplier doesn't sell them); never copy them back. `policies.ts` holds what applies to every order
-  (tax and shipping included, made to order, 4 to 8 weeks, lower 48 US states and DC only).
+  (tax and shipping included, made to order, 6 to 8 weeks from the order, lower 48 US states and DC
+  only).
 - Specs are the owner's official figures of 2026-12-05, checked against the supplier's spec sheets
   where they exist (`notes/2026-12-05-spec-sheets/`; the Ultra Bee and X2 have none yet). List
   only specs the owner has given. The buyer picks the colour on our bike page; it goes to Stripe with the order (step 6).

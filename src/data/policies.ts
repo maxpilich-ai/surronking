@@ -14,9 +14,13 @@ export const delivery = {
   madeToOrder: true,
   /** The owner's wording on the old site's shipping policy (legacy-live, 2026-12-05). */
   madeToOrderText: 'Every bike is made to order: we order it from our supplier after you buy.',
-  minWeeks: 4,
+  /** From the day of the order to delivery (supplier, via the owner 2026-12-08). */
+  minWeeks: 6,
   maxWeeks: 8,
 } as const;
+
+/** The delivery time in full, wherever it is stated as a sentence. */
+export const deliveryTimeText = `Delivery takes ${delivery.minWeeks} to ${delivery.maxWeeks} weeks from your order.`;
 
 export const checkout = {
   /**
@@ -51,14 +55,14 @@ export const shipping = {
   /** First sentence is the owner's wording, word for word (2026-12-06). */
   destination: 'We ship to the lower 48 US states and Washington DC only. No Alaska, Hawaii, Puerto Rico or other US territories.',
   /**
-   * Orders from outside these areas (owner, 2026-12-08: the whole site says the same thing).
-   * `outsideArea` is for the general pages; `outsideAreaOrder` is the owner's wording, word
-   * for word, for the buyer's email and confirmation page of such an order.
+   * Orders from outside these areas are cancelled and refunded in full (supplier, via the
+   * owner 2026-12-08). `outsideArea` is for the general pages; `outsideAreaOrder` for the
+   * buyer's email and confirmation page of such an order.
    */
-  outsideArea: "If your address is outside our usual delivery area, we'll contact you about delivery. If we can't deliver, we'll refund you in full.",
-  outsideAreaOrder: "Your address is outside our usual delivery area. We'll contact you about delivery. If we can't deliver, we'll refund you in full.",
-  /** What the buyer gets when the bike ships (owner, 2026-12-08; the email itself comes in Module 11). */
-  noticeText: "When your bike ships, we'll email you a shipping notice with the tracking number.",
+  outsideArea: "If you order from outside these areas, we'll cancel your order and refund you in full.",
+  outsideAreaOrder: "Your address is outside our delivery area. We only deliver to the lower 48 US states and Washington DC, so we'll cancel your order and refund you in full.",
+  /** Every order gets tracking by email when it ships (supplier, via the owner 2026-12-08; the email itself comes in Module 11). */
+  noticeText: "When your bike ships, we'll email you its tracking number and the tracking website.",
   /** How the bike arrives. Owner's wording, 2026-12-05. */
   assembly: 'Arrives almost fully assembled. You only install the front wheel.',
 } as const;
@@ -104,23 +108,27 @@ export const contact = {
 // Use these texts everywhere; never write a different version by hand. Never
 // say where the bikes ship from, "in stock" or "ships from the US".
 
-export const warranty = {
-  months: 12,
-  text: "12-month limited warranty on the motor, controller, display, battery, frame and swing arm. Not covered: normal wear parts (chain, brakes, bearings, seals, suspension), crashes, misuse, racing, modifications, non-genuine parts, and battery damage from improper charging or storage. To claim, contact us with proof of purchase, a description, and a clear video showing the problem and the VIN. Don't take the part apart yourself, or the warranty is void. You pay to send the faulty part back; we pay to ship the replacement. Warranty isn't transferable.",
+/** Wear parts: 30 days from delivery (supplier, via the owner 2026-12-08). */
+export const wearParts = {
+  withinDays: 30,
+  text: 'Wear parts (tyres, brake pads, chain, sprockets, bearings and seals) are covered for 30 days from delivery.',
 } as const;
 
-export const defectiveParts = {
-  withinDays: 30,
-  text: 'Parts that are defective from the factory are replaced within 30 days of delivery.',
+/** Main parts 12 months, wear parts 30 days (supplier, via the owner 2026-12-08). */
+export const warranty = {
+  months: 12,
+  text: `12-month limited warranty on the main parts: the motor, controller, display, battery, frame and swing arm. ${wearParts.text} Not covered: crashes, misuse, racing, modifications, non-genuine parts, and battery damage from improper charging or storage. To claim, contact us with proof of purchase, a description, and a clear video showing the problem and the VIN. Don't take the part apart yourself, or the warranty is void. You pay to send the faulty part back; we pay to ship the replacement. Warranty isn't transferable.`,
 } as const;
 
 export const returns = {
   withinDays: 7,
-  text: "Returns are accepted within 7 days of delivery, only if the bike is unopened and in its original sealed packaging. Shipping costs aren't refunded.",
+  text: "Returns are accepted within 7 days of delivery, only if the bike is unopened and in its original sealed packaging. You pay the return shipping.",
 } as const;
 
+/** Supplier's rule, via the owner 2026-12-08. */
 export const cancelling = {
-  text: "Orders can't be cancelled once we've sent your shipping notice.",
+  feeUsd: 300,
+  text: "You can cancel for a full refund until your bike leaves our supplier's warehouse. After that, cancelling costs a $300 fee, taken from your refund.",
 } as const;
 
 export const deliveryBooking = {
@@ -233,7 +241,7 @@ export const terms = {
     },
     {
       heading: 'Delivery',
-      paragraphs: [`Delivery takes ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`, shipping.destination, shipping.outsideArea],
+      paragraphs: [deliveryTimeText, shipping.destination, shipping.outsideArea],
       links: [{ href: '/shipping', text: 'Shipping and delivery' }],
     },
     {

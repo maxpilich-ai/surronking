@@ -1,8 +1,8 @@
 ---
-// Returns, damage, defective parts, the warranty and cancelling: the supplier's
+// Returns, damage, the warranty (with wear parts) and cancelling: the supplier's
 // rules, word for word from policies.ts.
 import Page from '../layouts/Page.astro';
-import { cancelling, damage, defectiveParts, returns, warranty } from '../data/policies.ts';
+import { cancelling, damage, returns, warranty } from '../data/policies.ts';
 ---
 <Page heading="Returns and warranty"
   description={`Returns within ${returns.withinDays} days of delivery, a ${warranty.months}-month limited warranty, and what happens if your bike arrives damaged.`}
@@ -13,9 +13,6 @@ import { cancelling, damage, defectiveParts, returns, warranty } from '../data/p
 
     <h2>Damaged in shipping</h2>
     <p>{damage.text}</p>
-
-    <h2>Defective parts</h2>
-    <p>{defectiveParts.text}</p>
 
     <h2>Warranty</h2>
     <p>{warranty.text}</p>

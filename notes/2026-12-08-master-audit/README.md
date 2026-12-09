@@ -117,3 +117,27 @@ shipping, when the 4 to 8 weeks start, how returns work (and what "shipping cost
 shipping is in the price), and the 30-day defective-parts rule versus the 12-month warranty. Until
 the owner passes on her answers, nobody guesses or changes those policies or texts in `policies.ts`,
 `help.ts`, the pages or the order emails.
+
+## Supplier's answers: Module 8 done (owner, 2026-12-08, later the same day)
+
+The four open questions are answered, and two earlier answers were changed. All in `policies.ts`;
+the older dated sections above record what the site said before.
+
+- **Delivery:** 6 to 8 weeks from order to delivery (was 4 to 8). "Delivery takes 6 to 8 weeks
+  from your order." (`deliveryTimeText`) wherever the time is stated in full; Stripe's line follows.
+  A test now fails if "4 to 8 weeks" appears in `src/` again.
+- **Outside the delivery area:** back to cancel and refund in full. General pages: "If you order
+  from outside these areas, we'll cancel your order and refund you in full." Buyer's email and
+  confirmation page: "Your address is outside our delivery area. We only deliver to the lower 48
+  US states and Washington DC, so we'll cancel your order and refund you in full." Owner's notice:
+  "Cancel this order and refund it in full in the Stripe Dashboard."
+- **Cancelling:** "You can cancel for a full refund until your bike leaves our supplier's
+  warehouse. After that, cancelling costs a $300 fee, taken from your refund." (`feeUsd: 300`)
+- **Returns:** "... You pay the return shipping." replaces "Shipping costs aren't refunded."
+- **Warranty:** 12 months on the main parts; "Wear parts (tyres, brake pads, chain, sprockets,
+  bearings and seals) are covered for 30 days from delivery." (`wearParts`, part of the warranty
+  text). The separate "defective parts within 30 days" rule is gone.
+- **Tracking:** "When your bike ships, we'll email you its tracking number and the tracking
+  website." (The email itself is built in Module 11.)
+
+With this, Module 8 is done. Module 9 is paused after its step 1.

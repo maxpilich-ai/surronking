@@ -181,9 +181,14 @@ describe('policies.ts', () => {
   });
 
   test("the supplier's rules keep their numbers (owner, 2026-12-05)", () => {
-    const { warranty, defectiveParts, returns } = policies;
-    assert.match(warranty.text, new RegExp(`^${warranty.months}-month limited warranty`));
-    assert.match(defectiveParts.text, new RegExp(`within ${defectiveParts.withinDays} days of delivery`));
+    const { warranty, wearParts, returns, cancelling, delivery } = policies;
+    assert.match(warranty.text, new RegExp(`^${warranty.months}-month limited warranty on the main parts`));
+    assert.match(wearParts.text, /^Wear parts \(tyres, brake pads, chain, sprockets, bearings and seals\)/);
+    assert.match(wearParts.text, new RegExp(`for ${wearParts.withinDays} days from delivery`));
+    assert.ok(warranty.text.includes(wearParts.text), 'the warranty states the wear-part rule');
+    assert.match(returns.text, /You pay the return shipping\.$/);
+    assert.ok(cancelling.text.includes(`$${cancelling.feeUsd} fee`), 'the fee in the text matches feeUsd');
+    assert.deepEqual([delivery.minWeeks, delivery.maxWeeks], [6, 8], 'supplier, via the owner 2026-12-08');
     assert.match(returns.text, new RegExp(`within ${returns.withinDays} days of delivery`));
   });
 
@@ -198,8 +203,8 @@ describe('policies.ts', () => {
     assert.match(shipping.destination, /^We ship to the lower 48 US states and Washington DC only\. /);
     for (const name of ['Alaska', 'Hawaii', 'Puerto Rico', 'territories']) assert.match(shipping.destination, new RegExp(name));
     assert.equal(shipping.areaShort, 'Lower 48 US states and Washington DC only');
-    assert.equal(shipping.outsideArea, "If your address is outside our usual delivery area, we'll contact you about delivery. If we can't deliver, we'll refund you in full.");
-    assert.equal(shipping.outsideAreaOrder, "Your address is outside our usual delivery area. We'll contact you about delivery. If we can't deliver, we'll refund you in full.");
+    assert.equal(shipping.outsideArea, "If you order from outside these areas, we'll cancel your order and refund you in full.");
+    assert.match(shipping.outsideAreaOrder, /cancel your order and refund you in full\.$/);
   });
 
   test("the registration letter is the owner's wording (2026-12-06)", () => {
@@ -217,5 +222,16 @@ describe('policies.ts', () => {
   test('pricing flags are true/false values', () => {
     assert.equal(typeof pricing.includesTax, 'boolean');
     assert.equal(typeof pricing.includesShipping, 'boolean');
+  });
+});
+
+describe('the old delivery time never comes back (supplier, via the owner 2026-12-08)', () => {
+  test('no "4 to 8 weeks" anywhere in src/', () => {
+    const root = path.join(import.meta.dirname, '..', 'src');
+    const files = readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile() && /\.(ts|astro|css|mjs)$/.test(d.name))
+      .map((d) => path.join(d.parentPath, d.name));
+    assert.ok(files.length > 10, 'src/ files found');
+    for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /\b4\s*(to|-|–)\s*8\s*weeks/i, file);
   });
 });
