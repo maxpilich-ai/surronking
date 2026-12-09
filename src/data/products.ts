@@ -122,8 +122,8 @@ export const products: Product[] = [
     colours: [
       { name: 'White', swatch: ['#eef1f4'], photo: photo('White', 'lbx-2026-white.webp', 847, 600) },
       { name: 'Black', swatch: ['#1a1a1a'], photo: photo('Black', 'lbx-2026-black.webp', 1200, 690) },
-      { name: 'Green', swatch: ['#8fa21e'], photo: photo('Green', 'lbx-2026-green.png', 720, 720) },
-      { name: 'Purple', swatch: ['#3b2f8f'], photo: photo('Purple', 'lbx-2026-purple.png', 720, 720) },
+      { name: 'Green', swatch: ['#8fa21e'], photo: photo('Green', 'lbx-2026-green-cutout.webp', 720, 720) },
+      { name: 'Purple', swatch: ['#3b2f8f'], photo: photo('Purple', 'lbx-2026-purple-cutout.webp', 720, 720) },
     ],
     defaultColour: 'White',
     summary: 'The 2026 Light Bee X. Light, quick and easy to handle, in White, Black, Green or Purple.',
@@ -150,8 +150,10 @@ export const products: Product[] = [
     features: ['Surron Wheelie Control (SWC)', 'App controlled'],
     // Desert Brown replaced Sandstorm Tan (owner, 2026-12-05).
     colours: [
-      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown.png', 1120, 640) },
-      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black.png', 1120, 640) },
+      // The supplier's photos with their built-in tan fade lifted off
+      // (notes/2026-12-07-photo-cutouts/cutout.mjs), so they match the others.
+      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown-cutout.webp', 1120, 640) },
+      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black-cutout.webp', 1120, 640) },
     ],
     defaultColour: 'Desert Brown',
     summary: 'The 2026 Ultra Bee X HP, the most powerful bike we sell, in Desert Brown or Carbon Black.',

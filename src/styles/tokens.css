@@ -17,6 +17,11 @@
   --color-on-accent: #ffffff;    /* text on the accent (7.0:1) */
   --color-error: #b00020;        /* form errors only (7.0:1) */
 
+  /* What every bike photo stands on: the Ultra Bee photo's own fade, measured
+     from the supplier's file (notes/2026-12-07-photo-cutouts/), tan at the top
+     to white at the bottom. Photo backdrop only: never text, buttons or panels. */
+  --stage-fill: linear-gradient(to bottom, #d4ac8c 0%, #d6b49b 10%, #dac2b1 25%, #e3d9d1 50%, #efeceb 75%, #ffffff 100%);
+
   /* Type. One family (Inter, self-hosted by Astro's Fonts API), three weights. */
   --font-body: var(--font-inter), system-ui, sans-serif;
   --weight-regular: 400;

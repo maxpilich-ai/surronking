@@ -127,7 +127,9 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   values live in `src/styles/tokens.css`; shared pieces in `base.css` (`.button-main` once per
   screen, `.button-second`, `.field`, `.stage`, `.card`). Never type a colour or pixel size into a
   page. New pages use `src/layouts/Base.astro`; `Icon.astro` for icons, never emoji. `/styleguide`
-  is stage/dev only (404 on live). Screenshots: `node notes/2026-12-07-design/shot.mjs <url> <dir>`.
+  is stage/dev only (404 on live). Every bike photo stands on `.stage`, whose `--stage-fill` is the
+  Ultra Bee's tan-to-white fade (owner's pick, 2026-12-08); photos must be cut out to sit on it
+  (`notes/2026-12-07-photo-cutouts/`). Screenshots: `node notes/2026-12-07-design/shot.mjs <url> <dir>`.
   No cart: Buy goes straight to Stripe Checkout for one bike and colour.
 - `tsconfig.json` sets `erasableSyntaxOnly`: no enums, namespaces or constructor parameter
   properties in anything `src/start.ts` imports.

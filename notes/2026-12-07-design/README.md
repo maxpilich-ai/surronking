@@ -197,3 +197,17 @@ Fixed after the first round:
 `colour=Carbon Black`.
 
 On a phone, the first screen shows: photo, name, price, the colour buttons and the Buy bar.
+
+## Step 3b: the photo backdrop (2026-12-08)
+
+The owner found the pages "a bit bland" and liked the Ultra Bee photo's brown-to-white fade. Two
+versions were built on stage and screenshotted: **A**, the same fade behind every bike, and **B**,
+plain for all. **The owner picked A.**
+
+- `--stage-fill` in `tokens.css` is the fade, measured from the supplier's Ultra Bee file
+  (`notes/2026-12-07-photo-cutouts/`). `.stage` uses it. It is a photo backdrop only, never behind
+  text, buttons or panels; purple stays the one accent.
+- The Ultra Bee photos had the fade baked in, and the Light Bee X green and purple a lavender
+  square. Both are cut out, so every bike stands on the same backdrop.
+- The bike card's hover no longer changes the stage colour (it would hide the fade).
+- Still for step 5: the Ultra Bee sits smaller in its frame; trim and frame every photo the same way.
