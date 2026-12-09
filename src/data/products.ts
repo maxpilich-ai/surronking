@@ -25,7 +25,7 @@
 export const brand = 'Surron';
 
 export interface Photo {
-  /** Address of a file in public/, e.g. "/photos/lbx-2026-green.png". */
+  /** Address of a file in public/, e.g. "/photos/lbx-2026-green-v2.webp". */
   src: string;
   width: number;
   height: number;
@@ -123,12 +123,13 @@ export const products: Product[] = [
     ],
     inTheBox: ['A dedicated toolkit'],
     colours: [
-      { name: 'White', swatch: ['#eef1f4'], photo: photo('White', 'lbx-2026-white.webp', 847, 600) },
-      // Black, Green and Purple: cut out of their lavender square
-      // (notes/2026-12-07-photo-cutouts/), so they sit on the same fade as the others.
-      { name: 'Black', swatch: ['#1a1a1a'], photo: photo('Black', 'lbx-2026-black-cutout.webp', 1200, 690) },
-      { name: 'Green', swatch: ['#8fa21e'], photo: photo('Green', 'lbx-2026-green-cutout.webp', 720, 720) },
-      { name: 'Purple', swatch: ['#3b2f8f'], photo: photo('Purple', 'lbx-2026-purple-cutout.webp', 720, 720) },
+      // The owner's new photos (2026-12-08), cut out and lined up so every colour
+      // shows the bike at the same size and spot, framed like the Light Bee X2
+      // (notes/2026-12-08-light-bee-x-photos/).
+      { name: 'White', swatch: ['#eef1f4'], photo: photo('White', 'lbx-2026-white-v2.webp', 1200, 800) },
+      { name: 'Black', swatch: ['#1a1a1a'], photo: photo('Black', 'lbx-2026-black-v2.webp', 1200, 800) },
+      { name: 'Green', swatch: ['#8fa21e'], photo: photo('Green', 'lbx-2026-green-v2.webp', 1200, 800) },
+      { name: 'Purple', swatch: ['#3b2f8f'], photo: photo('Purple', 'lbx-2026-purple-v2.webp', 1200, 800) },
     ],
     defaultColour: 'White',
     summary: 'The 2026 Light Bee X. Light, quick and easy to handle, in White, Black, Green or Purple.',

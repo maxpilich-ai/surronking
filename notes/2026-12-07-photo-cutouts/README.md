@@ -43,3 +43,10 @@ to be checked for the same problem.
   Black and Green were checked this way: no lavender left, including inside the wheels.
 - Not a test in `npm test`: the photo library (`sharp`) is not one of the project's own
   dependencies, only Astro's.
+
+## 2026-12-08: Light Bee X cut-outs replaced
+
+The owner supplied new Light Bee X photos (`notes/2026-12-08-light-bee-x-photos/`). With the
+owner's yes, the old Light Bee X files were deleted from `public/photos/`: `lbx-2026-white.webp`,
+`lbx-2026-black.webp`, `lbx-2026-green.png`, `lbx-2026-purple.png` and the three `-cutout.webp`
+files. `cutout.mjs` now only makes the Ultra Bee cut-outs; `unsquare()` stays for the record.

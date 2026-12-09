@@ -148,10 +148,9 @@ async function unsquare(src, out) {
 console.log('Ultra Bee: remove the fade');
 const layer = await unfade('ultra-bee-2026-desert-brown.png', 'ultra-bee-2026-desert-brown-cutout.webp');
 await unfade('ultra-bee-2026-carbon-black.png', 'ultra-bee-2026-carbon-black-cutout.webp');
-console.log('Light Bee X: remove the lavender square');
-await unsquare('lbx-2026-green.png', 'lbx-2026-green-cutout.webp');
-await unsquare('lbx-2026-purple.png', 'lbx-2026-purple-cutout.webp');
-await unsquare('lbx-2026-black.webp', 'lbx-2026-black-cutout.webp');
+// The Light Bee X cut-outs made by unsquare() were replaced on 2026-12-08 by
+// the owner's new photos (notes/2026-12-08-light-bee-x-photos/), and their
+// files deleted (owner's yes). unsquare() is kept for the record.
 
 // The fade as it looks over a white page, top to bottom, for the CSS backdrop.
 console.log('The fade over white (percent of picture height: colour):');
