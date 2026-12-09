@@ -190,10 +190,11 @@ export const products: Product[] = [
     battery: { kWh: 3.53 },
     features: ['SRTC traction control', 'Surron Wheelie Control (SWC)', 'Cruise control'],
     colours: [
-      { name: 'Glacier White', swatch: ['#e8ecef'], photo: photo('Glacier White', 'light-bee-x2-glacier-white.webp', 1200, 823) },
-      { name: 'Desert Brown', swatch: ['#7d7368'], photo: photo('Desert Brown', 'light-bee-x2-desert-brown.webp', 1200, 823) },
-      { name: 'Midnight Black', swatch: ['#1a1a1a'], photo: photo('Midnight Black', 'light-bee-x2-midnight-black.webp', 1200, 823) },
-      { name: 'Spruce Green', swatch: ['#6b7a3a'], photo: photo('Spruce Green', 'light-bee-x2-spruce-green.webp', 1200, 823) },
+      // Framed like every other bike: notes/2026-12-08-photo-framing/frame.mjs.
+      { name: 'Glacier White', swatch: ['#e8ecef'], photo: photo('Glacier White', 'light-bee-x2-glacier-white-v2.webp', 1200, 800) },
+      { name: 'Desert Brown', swatch: ['#7d7368'], photo: photo('Desert Brown', 'light-bee-x2-desert-brown-v2.webp', 1200, 800) },
+      { name: 'Midnight Black', swatch: ['#1a1a1a'], photo: photo('Midnight Black', 'light-bee-x2-midnight-black-v2.webp', 1200, 800) },
+      { name: 'Spruce Green', swatch: ['#6b7a3a'], photo: photo('Spruce Green', 'light-bee-x2-spruce-green-v2.webp', 1200, 800) },
     ],
     defaultColour: 'Glacier White',
     summary: 'The 2026 Light Bee X2, in Glacier White, Desert Brown, Midnight Black or Spruce Green.',
@@ -221,9 +222,10 @@ export const products: Product[] = [
     // Desert Brown replaced Sandstorm Tan (owner, 2026-12-05).
     colours: [
       // The supplier's photos with their built-in tan fade lifted off
-      // (notes/2026-12-07-photo-cutouts/cutout.mjs), so they match the others.
-      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown-cutout.webp', 1120, 640) },
-      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black-cutout.webp', 1120, 640) },
+      // (notes/2026-12-07-photo-cutouts/cutout.mjs), then framed like every
+      // other bike (notes/2026-12-08-photo-framing/frame.mjs).
+      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown-v2.webp', 1200, 800) },
+      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black-v2.webp', 1200, 800) },
     ],
     defaultColour: 'Desert Brown',
     summary: 'The 2026 Ultra Bee X HP, the most powerful bike we sell, in Desert Brown or Carbon Black.',
