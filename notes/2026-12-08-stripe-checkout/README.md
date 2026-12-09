@@ -53,3 +53,17 @@ those checkouts after 24 hours (only seen if a forwarder is running then).
   "delayed": the order is marked paid only when Stripe says the money arrived
   (`async_payment_succeeded`).
 - The page uses Stripe's default black and yellow, not our purple (Dashboard → Branding).
+
+## Before go-live (owner's decision, 2026-12-08)
+
+The live copy has **no Stripe keys yet**, on purpose: they are set right before go-live, not
+earlier. Until then Buy on the live copy falls back to the temporary `/checkout` page. At go-live:
+
+1. In the Stripe Dashboard (live mode, not the sandbox), create a restricted key with
+   Checkout Sessions: Write. The owner sets it as `SK_STRIPE_SECRET_KEY` (Windows, User).
+2. Add a webhook endpoint `https://surronking.com/api/stripe/webhook` for the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired`. The owner sets its
+   signing secret as `SK_STRIPE_WEBHOOK_SECRET`.
+3. Decide the ways to pay and the branding (above) in live mode too.
+4. Restart the live copy (owner's yes) and check its start line no longer says checkout is closed.
