@@ -9,7 +9,7 @@
 //    bottom. A bike pixel is solid. Each pixel is "un-blended": the layer's
 //    known colour and opacity for that row are taken out, leaving the bike and
 //    its soft edges and shadow, with the fade gone.
-// 2. Light Bee X Green and Purple: a flat pale lavender square with a white
+// 2. Light Bee X Green, Purple and Black (Black added 2026-12-08): a flat pale lavender square with a white
 //    floor shadow. Background = lavender, or near-white grey (the floor),
 //    either joined to the picture's edge or in a patch of at least 150 pixels
 //    (the lavender seen through the wheels). The pixels at the bike's edge get
@@ -120,7 +120,28 @@ async function unsquare(src, out) {
       data[i + 3] = clamp(a * 255);
     }
   }
-  console.log(`  background removed: rgb(${bg.join(', ')})`);
+  // Small solid specks touching the picture's edge are marks in the supplier's
+  // file (the Black has grey corner marks), not bike: clear them.
+  const solid = (p) => data[p * 4 + 3] > 10;
+  const done = new Uint8Array(W * H);
+  let specks = 0;
+  for (let p = 0; p < W * H; p++) {
+    const x0 = p % W, y0 = (p / W) | 0;
+    if (done[p] || !solid(p) || (x0 && y0 && x0 !== W - 1 && y0 !== H - 1)) continue;
+    const patch = [p];
+    done[p] = 1;
+    for (let k = 0; k < patch.length && patch.length < 100; k++) {
+      const x = patch[k] % W, y = (patch[k] / W) | 0;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        const q = ny * W + nx;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || done[q] || !solid(q)) continue;
+        done[q] = 1;
+        patch.push(q);
+      }
+    }
+    if (patch.length < 100) { for (const q of patch) data[q * 4 + 3] = 0; specks++; }
+  }
+  console.log(`  background removed: rgb(${bg.join(', ')})${specks ? `; ${specks} edge speck(s) cleared` : ''}`);
   await save(img, out);
 }
 
@@ -130,6 +151,7 @@ await unfade('ultra-bee-2026-carbon-black.png', 'ultra-bee-2026-carbon-black-cut
 console.log('Light Bee X: remove the lavender square');
 await unsquare('lbx-2026-green.png', 'lbx-2026-green-cutout.webp');
 await unsquare('lbx-2026-purple.png', 'lbx-2026-purple-cutout.webp');
+await unsquare('lbx-2026-black.webp', 'lbx-2026-black-cutout.webp');
 
 // The fade as it looks over a white page, top to bottom, for the CSS backdrop.
 console.log('The fade over white (percent of picture height: colour):');

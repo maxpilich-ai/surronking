@@ -23,3 +23,23 @@
 `lbx-2026-green-cutout.webp`, `lbx-2026-purple-cutout.webp` (720×720, about 48 KB). `products.ts`
 points to them; the originals stay. The owner may get proper cut-outs from the supplier (Shirley);
 if they arrive in `photos-new/`, they replace these in step 5.
+
+## 2026-12-08: Light Bee X Black, and every photo checked
+
+The owner asked for the Light Bee X Black to sit on the fade like the others, and for every photo
+to be checked for the same problem.
+
+- **`audit.mjs`** checks every photo `products.ts` uses: a photo that sits cleanly on the fade has
+  see-through edges. Before: only the **Light Bee X Black** failed (97% of its edge was solid
+  lavender). All the others passed: the Light Bee X White, Hyper Bee and Light Bee X2 photos were
+  already cut out by the supplier. The Green and Purple's few solid edge pixels are the tyre and
+  shadow touching the photo's edge. After: every photo passes.
+- **`cutout.mjs`** now also cuts out the Black (`lbx-2026-black-cutout.webp`, 1200×690), the same
+  way as the Green and Purple.
+- The Black's original has tiny grey marks in its four corners. `cutout.mjs` now clears small
+  solid specks (under 100 pixels) touching the picture's edge. On the Green and Purple this also
+  removed 2 and 4 leftover pale-grey background pixels on the left edge; nothing else changed.
+- **`preview.mjs`** puts cut-outs on the fade side by side, to look for leftover background. The
+  Black and Green were checked this way: no lavender left, including inside the wheels.
+- Not a test in `npm test`: the photo library (`sharp`) is not one of the project's own
+  dependencies, only Astro's.
