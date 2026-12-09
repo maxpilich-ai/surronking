@@ -1,6 +1,5 @@
 ---
-// The footer on every redesigned page. Links only to pages that exist
-// (/privacy and /terms join once the owner approves their wording).
+// The footer on every redesigned page. Links only to pages that exist.
 import { about, contact, specsNotice } from '../data/policies.ts';
 ---
 <footer class="site-footer">
@@ -13,6 +12,8 @@ import { about, contact, specsNotice } from '../data/policies.ts';
         <li><a href="/returns">Returns and warranty</a></li>
         <li><a href="/help">Help</a></li>
         <li><a href="/about">About us</a></li>
+        <li><a href="/privacy">Privacy</a></li>
+        <li><a href="/terms">Terms</a></li>
       </ul>
     </nav>
     <p>Questions? Email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>

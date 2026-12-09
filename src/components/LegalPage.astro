@@ -1,0 +1,22 @@
+---
+// The body of /privacy and /terms: sections from policies.ts, in order.
+import type { LegalSection } from '../data/policies.ts';
+
+interface Props { sections: readonly LegalSection[]; updated: string }
+const { sections, updated } = Astro.props;
+const updatedText = new Date(`${updated}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+<div class="prose">
+  {sections.map((s) => (
+    <>
+      <h2>{s.heading}</h2>
+      {s.paragraphs.map((p) => <p>{p}</p>)}
+      {s.links && <p>See {s.links.map((l, i) => <>{i > 0 && ', '}<a href={l.href}>{l.text}</a></>)}.</p>}
+    </>
+  ))}
+  <p class="text-small text-muted updated">Last updated {updatedText}.</p>
+</div>
+
+<style>
+  .updated { margin-top: var(--space-7); }
+</style>

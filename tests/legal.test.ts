@@ -1,0 +1,44 @@
+// /privacy and /terms say what the owner decided (2026-12-08) and agree with
+// the other policies.
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { about, business, contact, delivery, privacy, retention, shipping, terms } from '../src/data/policies.ts';
+
+const text = (doc: { sections: readonly { heading: string; paragraphs: readonly string[] }[] }) =>
+  doc.sections.flatMap((s) => [s.heading, ...s.paragraphs]).join('\n');
+
+describe('privacy', () => {
+  test("keeps order records 7 years and messages 2 years (owner's answer)", () => {
+    assert.equal(retention.orderYears, 7);
+    assert.equal(retention.messageYears, 2);
+    assert.match(text(privacy), /Order records: 7 years/);
+    assert.match(text(privacy), /Messages you send us: 2 years/);
+  });
+
+  test('says we never sell data and set no cookies', () => {
+    assert.match(text(privacy), /never sell/);
+    assert.match(text(privacy), /sets no cookies/);
+  });
+});
+
+describe('terms', () => {
+  test('names the business as the owner decided, under Minnesota law', () => {
+    assert.deepEqual([business.owner, business.form, business.state], ['Max Pilich', 'sole proprietor', 'Minnesota']);
+    assert.ok(text(terms).includes(`${contact.businessName} is the trading name of Max Pilich, a sole proprietor in Minnesota`));
+    assert.ok(text(terms).includes(about.independentText));
+    assert.match(text(terms), /governed by the laws of the State of Minnesota/);
+  });
+
+  test('quotes the delivery rules word for word', () => {
+    for (const rule of [shipping.destination, shipping.outsideArea, delivery.madeToOrderText]) assert.ok(text(terms).includes(rule), rule);
+  });
+
+  test("offers a different bike, then a full refund, when the supplier can't fill an order", () => {
+    assert.match(text(terms), /offer a different bike\. If you don't want one, we'll cancel your order and refund you in full\./);
+  });
+
+  test('has the riding section: off-road, local laws, protective gear, rider responsible', () => {
+    const riding = terms.sections.find((s) => s.heading === 'Riding safely')!.paragraphs.join(' ');
+    for (const part of [/off-road/, /follow the laws/, /protective gear/, /rider is responsible/]) assert.match(riding, part);
+  });
+});

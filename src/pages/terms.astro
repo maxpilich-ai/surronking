@@ -1,0 +1,10 @@
+---
+// Terms: the owner's approved wording, from policies.ts.
+import Page from '../layouts/Page.astro';
+import LegalPage from '../components/LegalPage.astro';
+import { contact, terms } from '../data/policies.ts';
+---
+<Page heading="Terms" description={`The terms for buying from ${contact.businessName}.`}
+  lead="The terms for buying a bike from us.">
+  <LegalPage sections={terms.sections} updated={terms.updated} />
+</Page>

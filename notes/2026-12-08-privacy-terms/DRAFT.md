@@ -69,3 +69,19 @@ Email hello@surronking.com to ask what we hold about you, or to have it correcte
    should the terms name?
 3. Any riding or rider-age wording you want in the terms?
 4. Is "we cancel and refund in full if we can't fulfil an order" right with your supplier?
+
+## Owner's answers and what was built (2026-12-08)
+
+a. Order records 7 years (taxes), customer messages 2 years. b. No LLC: Max Pilich, trading as
+Surron King, Minnesota; Minnesota law. c. A short riding section: off-road use, local laws,
+protective gear, the rider is responsible. d. If the supplier can't fill an order: contact the
+customer, offer a different bike, else cancel and refund in full.
+
+Built: the wording is in `policies.ts` (`business`, `retention`, `privacy`, `terms`);
+`/privacy` and `/terms` show it through `LegalPage.astro`; footer links added;
+`tests/legal.test.ts` locks the four answers. The owner approved the wording shown in the chat.
+Screenshots came from the dev server (`npm run dev`), not a build, because the live copy was
+running.
+
+To keep "messages: 2 years" true: Gmail messages are deleted by the owner; the site's own email
+log (`mail_log`, its subjects carry the sender's name) gets automatic 2-year removal (next commit).

@@ -127,3 +127,124 @@ export const battery = {
 export const specsNotice = {
   text: 'Specs and appearance may change without notice.',
 } as const;
+
+// ---- Privacy and terms (owner's answers of 2026-12-08) ----------------------
+// Drafts and the checks behind them: notes/2026-12-08-privacy-terms/.
+// Pages /privacy and /terms show these sections in order; never type legal
+// wording into a page.
+
+/** Who the business legally is (owner, 2026-12-08). */
+export const business = {
+  owner: 'Max Pilich',
+  form: 'sole proprietor',
+  state: 'Minnesota',
+  country: 'USA',
+} as const;
+
+/** How long records are kept (owner, 2026-12-08). */
+export const retention = {
+  orderYears: 7,
+  messageYears: 2,
+} as const;
+
+/** One section of a legal page: a heading, paragraphs, and optional links to our other pages. */
+export interface LegalSection {
+  heading: string;
+  paragraphs: string[];
+  links?: { href: string; text: string }[];
+}
+
+const includedText = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
+
+export const privacy = {
+  updated: '2026-12-08',
+  sections: [
+    {
+      heading: 'What we collect',
+      paragraphs: [
+        'If you write to us: your name, email address and message.',
+        "If you order: your name, email address, phone number and delivery address. You pay on Stripe's checkout page, and your card details go to Stripe, never to us.",
+      ],
+    },
+    {
+      heading: 'How we use it',
+      paragraphs: ['Only to answer you, and to process and deliver your order.'],
+    },
+    {
+      heading: 'Who sees it',
+      paragraphs: [
+        'Stripe, to take your payment.',
+        "Google (Gmail), where our email is kept, and Maton, which sends our website's email through Gmail.",
+        'Our supplier and the delivery carrier, to deliver your bike.',
+        "Cloudflare, which carries our website's traffic and keeps it secure.",
+        'We never sell or rent your information.',
+      ],
+    },
+    {
+      heading: 'Cookies',
+      paragraphs: ['Our website sets no cookies and uses no analytics or advertising trackers.'],
+    },
+    {
+      heading: 'How long we keep it',
+      paragraphs: [
+        `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years.`,
+      ],
+    },
+    {
+      heading: 'Your choices',
+      paragraphs: [`Email ${contact.email} to ask what we hold about you, or to have it corrected or deleted.`],
+    },
+  ] satisfies LegalSection[],
+} as const;
+
+export const terms = {
+  updated: '2026-12-08',
+  sections: [
+    {
+      heading: 'Who we are',
+      paragraphs: [
+        `${contact.businessName} is the trading name of ${business.owner}, a ${business.form} in ${business.state}, ${business.country}. ${about.independentText}`,
+        `You can reach us at ${contact.email}.`,
+      ],
+    },
+    {
+      heading: 'Prices',
+      paragraphs: [`Prices are in US dollars and include ${includedText}. You pay the price shown at checkout.`],
+    },
+    {
+      heading: 'Your order',
+      paragraphs: [
+        'Your order is confirmed once your payment goes through.',
+        delivery.madeToOrderText,
+        "If our supplier can't fill your order, we'll contact you and offer a different bike. If you don't want one, we'll cancel your order and refund you in full.",
+      ],
+    },
+    {
+      heading: 'Delivery',
+      paragraphs: [`Delivery takes ${delivery.minWeeks} to ${delivery.maxWeeks} weeks.`, shipping.destination, shipping.outsideArea],
+      links: [{ href: '/shipping', text: 'Shipping and delivery' }],
+    },
+    {
+      heading: 'Returns, damage, warranty and cancelling',
+      paragraphs: ['These are set out on our Returns and warranty page, which is part of these terms.'],
+      links: [{ href: '/returns', text: 'Returns and warranty' }],
+    },
+    {
+      heading: 'Riding safely',
+      paragraphs: [
+        'Our bikes are intended for off-road use.',
+        'Before you ride, check and follow the laws where you ride, including rules on where you may ride, rider age, registration and licensing.',
+        'Always wear protective gear: a certified helmet, eye protection, gloves, boots and protective clothing.',
+        'The rider is responsible for using the bike safely, within their ability, and for keeping it in good working order.',
+      ],
+    },
+    {
+      heading: 'Law',
+      paragraphs: [`These terms are governed by the laws of the State of ${business.state}.`],
+    },
+    {
+      heading: 'Changes',
+      paragraphs: ['We may update these terms. The version on this website when you place your order applies to that order.'],
+    },
+  ] satisfies LegalSection[],
+} as const;

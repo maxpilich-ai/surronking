@@ -1,0 +1,10 @@
+---
+// Privacy: the owner's approved wording, from policies.ts.
+import Page from '../layouts/Page.astro';
+import LegalPage from '../components/LegalPage.astro';
+import { contact, privacy } from '../data/policies.ts';
+---
+<Page heading="Privacy" description={`What ${contact.businessName} collects, why, who sees it and how long it is kept.`}
+  lead="What we collect, why, who sees it and how long we keep it.">
+  <LegalPage sections={privacy.sections} updated={privacy.updated} />
+</Page>
