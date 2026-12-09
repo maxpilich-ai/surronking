@@ -74,3 +74,12 @@ What was built (all in `src/lib/seo.ts`, from the data files; tests in `tests/se
 Checked on stage with `crawl.mjs`: 13 public pages, each with one h1, its own title and
 description, a canonical link, a share card and structured data; robots.txt and sitemap.xml
 answer; private pages carry noindex; a made-up address answers 404. Nothing published.
+
+## Step 6: Search Console and Bing (started 2026-12-09)
+
+- Search Console: Domain property `surronking.com`, created by the owner on the business Gmail.
+- 2026-12-09, with the owner's yes for this exact value: `add-txt.mjs` added one TXT record at the
+  root, `"google-site-verification=A9S9IPeupEGymjLS65cpjPVzxrCNDi7QUABKqEK-4Ns"` (TTL auto). The SPF
+  record and every other record were left alone. Google's and Cloudflare's public resolvers both
+  returned it right away. Keep this record: removing it un-verifies the domain.
+- The sitemap is submitted only at go-live (Module 12).
