@@ -22,6 +22,11 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   surronking.com on the business Gmail (DNS TXT record `google-site-verification=...` at the root:
   never delete it). **At go-live:** submit `https://surronking.com/sitemap.xml` in both and request
   indexing (`notes/2026-12-08-seo/README.md`).
+- **Module 10** (AI search) is done (2026-12-09): robots.txt names and allows the AI search,
+  fetch and training crawlers (owner allows all); `/llms.txt` is built from the data files
+  (`src/lib/seo.ts`). No Google Analytics (owner): visits are counted in Module 11. **At go-live:**
+  Cloudflare's AI crawler settings and Bot Fight Mode, then a read-only crawler check
+  (`notes/2026-12-09-ai-search/README.md`).
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 

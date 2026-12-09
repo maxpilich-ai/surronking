@@ -209,7 +209,7 @@ export function llmsTxt(): string {
     '',
     `> ${store} sells ${years} ${brand} electric bikes online in the United States: ${list}. ${about.independentText}`,
     '',
-    `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}Delivery takes ${weeks} from the order, to the ${area}. ${shipping.outsideArea} Prices include ${included}. Payment is by card on Stripe's checkout. Contact: ${contact.email}.`,
+    `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}Delivery takes ${weeks} from the order, to the ${area}. ${shipping.outsideArea} Prices include ${included}. You pay on Stripe's secure checkout. Contact: ${contact.email}.`,
     '',
     '## Bikes',
     '',

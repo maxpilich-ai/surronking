@@ -117,7 +117,7 @@ export const wearParts = {
 /** Main parts 12 months, wear parts 30 days (supplier, via the owner 2026-12-08). */
 export const warranty = {
   months: 12,
-  text: `12-month limited warranty on the main parts: the motor, controller, display, battery, frame and swing arm. ${wearParts.text} Not covered: crashes, misuse, racing, modifications, non-genuine parts, and battery damage from improper charging or storage. To claim, contact us with proof of purchase, a description, and a clear video showing the problem and the VIN. Don't take the part apart yourself, or the warranty is void. You pay to send the faulty part back; we pay to ship the replacement. Warranty isn't transferable.`,
+  text: `12-month limited warranty on the main parts, counted from delivery: the motor, controller, display, battery, frame and swing arm. ${wearParts.text} Not covered: crashes, misuse, racing, modifications, non-genuine parts, and battery damage from improper charging or storage. To claim, contact us with proof of purchase, a description, and a clear video showing the problem and the VIN. Don't take the part apart yourself, or the warranty is void. You pay to send the faulty part back; we pay to ship the replacement. Warranty isn't transferable.`,
 } as const;
 
 export const returns = {
@@ -153,6 +153,11 @@ export const registration = {
 
 export const battery = {
   text: 'Your battery arrives with a low charge for safe shipping. Charge it fully as soon as it arrives.',
+} as const;
+
+/** Owner, 2026-12-09: shown on every bike page; the Terms say the same. */
+export const offRoad = {
+  text: 'Intended for off-road use.',
 } as const;
 
 export const specsNotice = {

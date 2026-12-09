@@ -64,3 +64,20 @@ appears. Questions the text could not answer (to-do list for the owner):
 4. How fresh the prices are: no "prices checked on" date (handbook suggestion).
 5. `/llms.txt` says "Payment is by card", a claim no page makes (Stripe Checkout may also offer
    other ways to pay). Pages say only "Pay on Stripe's secure checkout."
+
+## Owner's answers to the to-do list (2026-12-09)
+
+1. Warranty: 12 months **from delivery**. `warranty.text` now says "12-month limited warranty on
+   the main parts, counted from delivery: ...".
+2. Every bike page says "Intended for off-road use." (`offRoad` in `policies.ts`, under the price).
+3. Charging time: left as "Not given".
+4. No "prices checked on" date.
+5. `/llms.txt` now says "You pay on Stripe's secure checkout."
+
+## Module 10 done (2026-12-09), except the go-live items
+
+**At go-live:** in Cloudflare (Security, Settings, "Bot traffic"), set the AI crawler and agent
+access policies for Search and Agents to Allow, and check Bot Fight Mode doesn't turn crawlers away;
+then write `scripts/crawler-check.mjs` (read-only, Cloudflare analytics by crawler name and answer
+code) and run it after a week. Counting visits that come from assistants belongs to Module 11. The
+"How did you hear about us?" question is skipped for now (owner).

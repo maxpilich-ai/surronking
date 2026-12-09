@@ -13,7 +13,7 @@ import Price from '../../components/Price.astro';
 import BikePhoto from '../../components/BikePhoto.astro';
 import { products } from '../../data/products.ts';
 import {
-  damage, delivery, includedWithEveryBike, returns, shipping, specsNotice,
+  damage, delivery, includedWithEveryBike, offRoad, returns, shipping, specsNotice,
 } from '../../data/policies.ts';
 import { keyNumbers, specRows } from '../../lib/specs.ts';
 import { questions } from '../../lib/help.ts';
@@ -84,7 +84,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
           <div class="title">
             <h1>{bike.name}</h1>
             <div class="price"><Price amount={bike.priceUsd} size="page" /></div>
-            <p class="text-small text-muted">{shipping.areaShort}.</p>
+            <p class="text-small text-muted">{shipping.areaShort}. {offRoad.text}</p>
           </div>
 
           <fieldset class="colours">

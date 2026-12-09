@@ -182,7 +182,7 @@ describe('policies.ts', () => {
 
   test("the supplier's rules keep their numbers (owner, 2026-12-05)", () => {
     const { warranty, wearParts, returns, cancelling, delivery } = policies;
-    assert.match(warranty.text, new RegExp(`^${warranty.months}-month limited warranty on the main parts`));
+    assert.match(warranty.text, new RegExp(`^${warranty.months}-month limited warranty on the main parts, counted from delivery`));
     assert.match(wearParts.text, /^Wear parts \(tyres, brake pads, chain, sprockets, bearings and seals\)/);
     assert.match(wearParts.text, new RegExp(`for ${wearParts.withinDays} days from delivery`));
     assert.ok(warranty.text.includes(wearParts.text), 'the warranty states the wear-part rule');
@@ -240,4 +240,11 @@ describe('the old delivery time never comes back (supplier, via the owner 2026-1
     assert.ok(files.length > 10, 'src/ files found');
     for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /\b4\s*(to|-|–)\s*8\s*weeks/i, file);
   });
+});
+
+test('every bike page says the bikes are for off-road use (owner, 2026-12-09)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { offRoad } = await import('../src/data/policies.ts');
+  assert.equal(offRoad.text, 'Intended for off-road use.');
+  assert.match(readFileSync(new URL('../src/pages/bikes/[slug].astro', import.meta.url), 'utf8'), /\{offRoad\.text\}/);
 });
