@@ -4,9 +4,15 @@ import { defineMiddleware } from 'astro:middleware';
 import { loadConfig } from './lib/config.ts';
 import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
 
-const config = loadConfig();
+// Read on the first request, not at import: Astro also loads this file at build
+// time to make the prerendered files (/sitemap.xml, /robots.txt), when no copy's
+// settings exist. src/start.ts has checked the settings before the server starts.
+let config: ReturnType<typeof loadConfig> | undefined;
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  // Files made at build time are static: served before the middleware at runtime.
+  if (context.isPrerendered) return next();
+  config ??= loadConfig();
   // Not context.url.hostname: Astro puts "localhost" there for any name
   // not in its security.allowedDomains, which would let every name through.
   const hostname = hostnameFromHostHeader(context.request.headers.get('host'));

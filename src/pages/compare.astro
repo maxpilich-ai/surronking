@@ -15,8 +15,7 @@ const rows = [
 ];
 const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name === p.defaultColour) ?? p.colours[0])?.photo;
 ---
-<Page heading="Compare the bikes" description={`The ${products.length} bikes side by side: price, top speed, range, weight, motor and battery.`}
->
+<Page heading="Compare the bikes">
   <p class="text-small text-muted swipe">Swipe the table sideways to see every bike.</p>
   <div class="table-wrap" role="region" aria-labelledby="compare-caption" tabindex="0">
     <table>

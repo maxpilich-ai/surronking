@@ -13,11 +13,12 @@ import Price from '../../components/Price.astro';
 import BikePhoto from '../../components/BikePhoto.astro';
 import { products } from '../../data/products.ts';
 import {
-  contact, damage, delivery, includedWithEveryBike, pricing, returns, shipping, specsNotice,
+  damage, delivery, includedWithEveryBike, returns, shipping, specsNotice,
 } from '../../data/policies.ts';
-import { formatUsd } from '../../lib/format.ts';
 import { keyNumbers, specRows } from '../../lib/specs.ts';
 import { questions } from '../../lib/help.ts';
+import { loadConfig } from '../../lib/config.ts';
+import { bikeMeta, breadcrumbData, productData } from '../../lib/seo.ts';
 
 const bike = products.find((p) => p.slug === Astro.params.slug);
 if (!bike) return new Response('Not found', { status: 404 });
@@ -29,7 +30,6 @@ const checkoutProblems: Record<string, string> = {
 };
 const checkoutProblem = checkoutProblems[Astro.url.searchParams.get('checkout') ?? ''];
 
-const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const defaultIndex = Math.max(0, bike.colours.findIndex((c) => c.name === bike.defaultColour));
 const inTheBox = [...includedWithEveryBike, ...(bike.inTheBox ?? [])];
@@ -47,11 +47,15 @@ const honest = [
   { icon: 'check' as const, text: damage.text },
 ];
 
+// Title, description, share card and structured data: src/lib/seo.ts.
+const meta = bikeMeta(bike);
+const origin = loadConfig().siteUrl || Astro.url.origin;
+
 const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 'register');
 ---
-<Base title={`${bike.name}: ${formatUsd(bike.priceUsd)}, ${included} included | ${contact.businessName}`} description={bike.summary}>
+<Base title={meta.title} description={meta.description} image={meta.image} ogType="product"
+  jsonLd={[productData(bike, origin), breadcrumbData(origin, bike.name)]}>
   <Fragment slot="head">
-    <meta name="robots" content="noindex" />
     <style is:inline set:html={pickerCss}></style>
   </Fragment>
 

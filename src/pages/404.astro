@@ -4,7 +4,7 @@ import Page from '../layouts/Page.astro';
 import { contact } from '../data/policies.ts';
 Astro.response.status = 404;
 ---
-<Page heading="Page not found" description={`This page isn't on ${contact.businessName}.`}
+<Page heading="Page not found" noindex description={`This page isn't on ${contact.businessName}.`}
   lead="This page doesn't exist, or it has moved.">
   <div class="prose">
     <p><a class="button-main" href="/">See the bikes</a></p>

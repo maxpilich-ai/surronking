@@ -1,0 +1,114 @@
+// Module 9: what search engines and link previews read (src/lib/seo.ts).
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, test } from 'node:test';
+import { brand, products } from '../src/data/products.ts';
+import { contact, returns, shipping } from '../src/data/policies.ts';
+import { helpGroups } from '../src/lib/help.ts';
+import {
+  DESCRIPTION_MAX, DESCRIPTION_MIN, PUBLIC_ORIGIN, TITLE_MAX, bikeMeta, breadcrumbData, faqData, metaFor,
+  organizationData, productData, publicPages, robotsTxt, sitemapXml,
+} from '../src/lib/seo.ts';
+
+const root = path.join(import.meta.dirname, '..');
+const unique = (list: string[]) => new Set(list).size === list.length;
+
+describe('titles and descriptions', () => {
+  test(`every title is ${TITLE_MAX} characters or fewer, ends with the store name, and is unique`, () => {
+    for (const p of publicPages) {
+      assert.ok(p.title.length <= TITLE_MAX, `${p.path}: "${p.title}" is ${p.title.length}`);
+      assert.ok(p.title.endsWith(` | ${contact.businessName}`), p.path);
+    }
+    assert.ok(unique(publicPages.map((p) => p.title)));
+  });
+
+  test(`every description is ${DESCRIPTION_MIN} to ${DESCRIPTION_MAX} characters and unique`, () => {
+    for (const p of publicPages) {
+      const n = p.description.length;
+      assert.ok(n >= DESCRIPTION_MIN && n <= DESCRIPTION_MAX, `${p.path}: ${n} characters`);
+    }
+    assert.ok(unique(publicPages.map((p) => p.description)));
+  });
+
+  test('every public page in src/pages has a title and description, and every bike its own page', () => {
+    const PRIVATE = new Set(['404', 'checkout', 'styleguide']);
+    const pages = readdirSync(path.join(root, 'src/pages')).filter((f) => f.endsWith('.astro')).map((f) => f.replace('.astro', ''))
+      .filter((n) => !PRIVATE.has(n)).map((n) => (n === 'index' ? '/' : `/${n}`));
+    for (const p of pages) assert.doesNotThrow(() => metaFor(p), p);
+    for (const b of products) assert.equal(metaFor(`/bikes/${b.slug}`).title, bikeMeta(b).title);
+    assert.equal(publicPages.length, pages.length + products.length);
+  });
+
+  test('every page has a 1200x630 share card; each bike its own', () => {
+    for (const p of publicPages) assert.deepEqual([p.image.width, p.image.height], [1200, 630], p.path);
+    for (const b of products) {
+      assert.equal(bikeMeta(b).image.src, `/share/${b.slug}.jpg`);
+      assert.ok(readFileSync(path.join(root, 'public', bikeMeta(b).image.src)).length > 10_000, b.slug);
+    }
+  });
+
+  test('no page template types a robots tag: only Base.astro, for private pages', () => {
+    const files = readdirSync(path.join(root, 'src'), { recursive: true, withFileTypes: true })
+      .filter((d) => d.isFile() && d.name.endsWith('.astro')).map((d) => path.join(d.parentPath, d.name));
+    for (const f of files) if (path.basename(f) !== 'Base.astro') assert.doesNotMatch(readFileSync(f, 'utf8'), /name="robots"/, f);
+  });
+});
+
+describe('structured data', () => {
+  const origin = 'https://example.test';
+
+  test('each bike: name, price and currency from products.ts, made to order (never in stock), free shipping to our states only', () => {
+    for (const b of products) {
+      const d = productData(b, origin);
+      assert.equal(d.name, b.name);
+      assert.equal(d.brand.name, brand);
+      assert.equal(Number(d.offers.price), b.priceUsd);
+      assert.equal(d.offers.priceCurrency, 'USD');
+      assert.equal(d.offers.availability, 'https://schema.org/MadeToOrder');
+      assert.doesNotMatch(JSON.stringify(d), /InStock/);
+      assert.equal(d.offers.shippingDetails.shippingRate.value, 0);
+      assert.deepEqual(d.offers.shippingDetails.shippingDestination.map((r) => r.addressRegion), [...shipping.states]);
+      assert.equal(d.offers.hasMerchantReturnPolicy.merchantReturnDays, returns.withinDays);
+      assert.ok(d.image.length >= 1 && d.image.every((src) => src.startsWith(`${origin}/photos/`)));
+    }
+  });
+
+  test('the shop: an online store with our email and return policy, the buyer paying return shipping', () => {
+    const [store] = organizationData(origin);
+    assert.equal(store!['@type'], 'OnlineStore');
+    assert.equal(store!.email, contact.email);
+    assert.equal(store!.hasMerchantReturnPolicy.returnFees, 'https://schema.org/ReturnFeesCustomerResponsibility');
+  });
+
+  test('FAQ data holds exactly the questions shown on /help', () => {
+    const items = helpGroups.flatMap((g) => g.items);
+    const d = faqData(items);
+    assert.deepEqual(d.mainEntity.map((q) => q.name), items.map((q) => q.q));
+    assert.deepEqual(d.mainEntity.map((q) => q.acceptedAnswer.text), items.map((q) => q.a));
+  });
+
+  test('breadcrumbs: Home, then the page (no link on the last item)', () => {
+    const d = breadcrumbData(origin, 'Help');
+    assert.deepEqual(d.itemListElement.map((i) => i.name), ['Home', 'Help']);
+    assert.equal(d.itemListElement[0]!.item, `${origin}/`);
+    assert.ok(!('item' in d.itemListElement[1]!));
+  });
+});
+
+describe('sitemap and robots.txt', () => {
+  test('robots.txt points to the sitemap on surronking.com and keeps crawlers out of private addresses', () => {
+    const txt = robotsTxt();
+    assert.equal(PUBLIC_ORIGIN, 'https://surronking.com');
+    assert.match(txt, /^Sitemap: https:\/\/surronking\.com\/sitemap\.xml$/m);
+    for (const p of ['/api/', '/order/', '/checkout', '/styleguide']) assert.match(txt, new RegExp(`^Disallow: ${p}$`, 'm'));
+    assert.doesNotMatch(txt, /^Disallow: \/$/m, 'the whole site must not be blocked');
+  });
+
+  test('the sitemap lists every public page on surronking.com, with its date when known', () => {
+    const xml = sitemapXml(publicPages.map((p, i) => ({ path: p.path, lastmod: i === 0 ? '2026-12-08' : undefined })));
+    for (const p of publicPages) assert.ok(xml.includes(`<loc>https://surronking.com${p.path}</loc>`), p.path);
+    assert.match(xml, /<loc>https:\/\/surronking\.com\/<\/loc><lastmod>2026-12-08<\/lastmod>/);
+    assert.doesNotMatch(xml, /\/order\/|\/api\/|\/checkout|\/styleguide/);
+  });
+});

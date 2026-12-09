@@ -8,7 +8,6 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const how = [shipping.tracked && 'tracked', shipping.insured && 'insured'].filter(Boolean).join(' and ');
 ---
 <Page heading="Shipping and delivery"
-  description={`Delivered in ${weeks}${how ? `, ${how}` : ''}. ${shipping.areaShort}. Prices include ${included}.`}
   lead={`Delivered in ${weeks}${how ? `, ${how},` : ''}${shipping.doorToDoor ? ' to your door' : ''}. Prices include ${included}.`}>
   <div class="prose">
     <h2>Delivery time</h2>

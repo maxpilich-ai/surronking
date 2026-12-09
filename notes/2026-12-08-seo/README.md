@@ -34,3 +34,43 @@ Google would read on each page. Run on stage (commit e2e6e92): 13 pages found.
 5. Share cards for each bike.
 6. Accounts: Search Console and Bing on the business Gmail, verified by a DNS TXT record (owner's yes
    before any Cloudflare change). Sitemap submission and indexing requests wait for go-live.
+
+## Steps 2 to 5 (owner's OK, 2026-12-08)
+
+Google's current docs, read the same day (merchant listing, product snippet, shipping and return
+policy, organization, FAQ, breadcrumb):
+
+- Availability: `MadeToOrder` is the honest value (we never say in stock). The page read as a
+  summary didn't list it among Google's accepted values: check in the Rich Results Test, and if
+  Google rejects it, ask the owner before using another value.
+- Delivery time: Google only takes "handling" plus "transit" days; we only know the total (6 to 8
+  weeks from the order), so it is left out rather than split by guesswork.
+- Return policy: on the shop (`OnlineStore`) and on each offer; 7 days, by mail, the buyer pays
+  return shipping (`ReturnFeesCustomerResponsibility`, no amount needed).
+- FAQ rich results: Google stopped showing them (May 2026). The owner asked for the markup; it is
+  harmless and other engines and AI search can still read it.
+- Breadcrumbs: Home, then the page; the last item without a link is allowed.
+
+What was built (all in `src/lib/seo.ts`, from the data files; tests in `tests/seo.test.ts`):
+
+- **Titles and descriptions** for every public page in one list (`publicPages`): titles 60
+  characters or fewer, descriptions 70 to 160, all different. Bikes: "2026 Surron Hyper Bee: Price and
+  Specs | Surron King".
+- **No typed noindex tag.** Stage and new.surronking.com stay hidden by the `X-Robots-Tag` header.
+  Private pages (order, 404, temporary checkout, style guide) keep `noindex, nofollow` and get no
+  canonical link or share card.
+- **Canonical link** on every public page, from `SITE_URL` and without the query.
+- **Share cards** on every public page: each bike its own 1200x630 card (`share-cards.mjs` writes
+  `public/share/<slug>.jpg`), other pages the Ultra Bee's. The old `public/share.jpg` is no longer
+  used (left in place).
+- **Structured data:** `OnlineStore` and `WebSite` on the home page, `Product` (price, made to
+  order, free shipping to the 48 states and DC, return policy) and breadcrumbs on each bike page,
+  `FAQPage` on Help, breadcrumbs on the text pages.
+- **`/robots.txt` and `/sitemap.xml`**, made at build time and always naming
+  https://surronking.com. Each sitemap date is the newest commit touching the page or the data it
+  shows. To make them at build time, the middleware now skips prerendered files and reads its
+  settings on the first request.
+
+Checked on stage with `crawl.mjs`: 13 public pages, each with one h1, its own title and
+description, a canonical link, a share card and structured data; robots.txt and sitemap.xml
+answer; private pages carry noindex; a made-up address answers 404. Nothing published.

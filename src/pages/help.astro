@@ -4,8 +4,9 @@ import Page from '../layouts/Page.astro';
 import Questions from '../components/Questions.astro';
 import { contact } from '../data/policies.ts';
 import { helpGroups } from '../lib/help.ts';
+import { faqData } from '../lib/seo.ts';
 ---
-<Page heading="Help" description={`Answers about ordering, delivery, returns and the warranty at ${contact.businessName}.`}
+<Page heading="Help" jsonLd={[faqData(helpGroups.flatMap((g) => g.items))]}
   lead="Answers about ordering, delivery, returns and the warranty.">
   {helpGroups.map((g, i) => (
     <section class="group" aria-labelledby={`group-${i}`}>

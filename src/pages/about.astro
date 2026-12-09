@@ -3,7 +3,7 @@
 import Page from '../layouts/Page.astro';
 import { about, contact, delivery, deliveryTimeText } from '../data/policies.ts';
 ---
-<Page heading={`About ${contact.businessName}`} description={`${about.independentText} ${about.owner}`}>
+<Page heading={`About ${contact.businessName}`}>
   <div class="prose">
     <p class="text-lead">{about.owner}</p>
     <p>{about.independentText}</p>

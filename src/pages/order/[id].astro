@@ -22,7 +22,7 @@ const price = formatUsd(order.amount_cents / 100);
 const place = [order.ship_city, order.ship_state].filter(Boolean).join(', ');
 const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
 ---
-<Page heading={order.status === 'paid' ? 'Thank you for your order' : 'Your order'}
+<Page noindex heading={order.status === 'paid' ? 'Thank you for your order' : 'Your order'}
   description={`Order ${order.id} at ${contact.businessName}.`}>
   <div class="prose">
     {order.status === 'paid' && (

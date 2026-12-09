@@ -5,18 +5,27 @@ import Base from './Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { contact } from '../data/policies.ts';
+import { loadConfig } from '../lib/config.ts';
+import { breadcrumbData, metaFor } from '../lib/seo.ts';
 
 interface Props {
-  /** The page's heading, also used in the browser tab. */
+  /** The page's heading (its h1). */
   heading: string;
-  description: string;
+  /** Only for private pages: public pages take title and description from src/lib/seo.ts. */
+  description?: string;
   lead?: string;
+  /** Private pages (an order, the 404 page): no search engines, no canonical, no share card. */
+  noindex?: boolean;
+  /** Extra structured data, e.g. the Help page's questions. */
+  jsonLd?: unknown[];
 }
-const { heading, description, lead } = Astro.props;
+const { heading, description, lead, noindex = false, jsonLd = [] } = Astro.props;
+const meta = noindex ? undefined : metaFor(Astro.url.pathname);
+const origin = loadConfig().siteUrl || Astro.url.origin;
 ---
-<Base title={`${heading} | ${contact.businessName}`} description={description}>
+<Base title={meta?.title ?? `${heading} | ${contact.businessName}`} description={meta?.description ?? description}
+  noindex={noindex} image={meta?.image} jsonLd={[breadcrumbData(origin, heading), ...jsonLd]}>
   <Fragment slot="head">
-    <meta name="robots" content="noindex" />
     <slot name="head" />
   </Fragment>
   <SiteHeader />

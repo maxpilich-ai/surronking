@@ -45,7 +45,7 @@ if (Astro.request.method === 'POST') {
 }
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
-<Page heading="Contact us" description={`Write to ${contact.businessName}. ${contact.replyText}`}
+<Page heading="Contact us"
   lead={`Questions about a bike or an order? Write to us here. ${contact.replyText}`}>
   <div class="measure">
     {notice && (

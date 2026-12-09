@@ -3,16 +3,30 @@
 // site), the design tokens and shared components, and the copy banner.
 import { Font } from 'astro:assets';
 import CopyBanner from '../components/CopyBanner.astro';
+import { contact } from '../data/policies.ts';
+import { loadConfig } from '../lib/config.ts';
+import { jsonLdText, type ShareImage } from '../lib/seo.ts';
 import '../styles/tokens.css';
 import '../styles/base.css';
 
 interface Props {
   title: string;
   description?: string;
-  /** Keep this page out of search engines (private pages). */
+  /** Keep this page out of search engines (private pages). No canonical link or share card then. */
   noindex?: boolean;
+  /** The share card (src/lib/seo.ts). */
+  image?: ShareImage;
+  /** Structured data for this page (src/lib/seo.ts). */
+  jsonLd?: unknown[];
+  ogType?: 'website' | 'product';
 }
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, image, jsonLd = [], ogType = 'website' } = Astro.props;
+// Search engines are kept off stage and new.surronking.com by the X-Robots-Tag
+// header (src/lib/request-guard.ts), not by a tag here, so the same pages can
+// go live unchanged. The canonical address is built from SITE_URL, without
+// the query (e.g. ?checkout=busy).
+const origin = loadConfig().siteUrl || Astro.url.origin;
+const canonical = `${origin}${Astro.url.pathname}`;
 ---
 <!doctype html>
 <html lang="en">
@@ -23,6 +37,22 @@ const { title, description, noindex = false } = Astro.props;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {!noindex && (
+      <>
+        <meta property="og:site_name" content={contact.businessName} />
+        <meta property="og:type" content={ogType} />
+        <meta property="og:title" content={title} />
+        {description && <meta property="og:description" content={description} />}
+        <meta property="og:url" content={canonical} />
+        {image && <meta property="og:image" content={`${origin}${image.src}`} />}
+        {image && <meta property="og:image:width" content={String(image.width)} />}
+        {image && <meta property="og:image:height" content={String(image.height)} />}
+        {image && <meta property="og:image:alt" content={image.alt} />}
+        <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+      </>
+    )}
+    {!noindex && jsonLd.map((d) => <script type="application/ld+json" set:html={jsonLdText(d)} />)}
     <Font cssVariable="--font-inter" preload />
     <slot name="head" />
   </head>
