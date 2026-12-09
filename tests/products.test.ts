@@ -29,6 +29,14 @@ function imageSize(b: Buffer): { width: number; height: number } | null {
 }
 
 describe('products.ts', () => {
+  test('every 1200-wide photo has its 800-wide phone copy in public/photos', () => {
+    for (const p of products) for (const c of p.colours) {
+      if (!c.photo) continue;
+      if (c.photo.width === 1200) assert.ok(c.photo.small, `${p.slug} ${c.name}: no small copy listed`);
+      if (c.photo.small) assert.ok(existsSync(path.join(import.meta.dirname, '..', 'public', c.photo.small)), `${c.photo.small} is missing`);
+    }
+  });
+
   test("lists the bikes in the owner's order: Hyper Bee, Light Bee X, Light Bee X2, Ultra Bee X HP (2026-12-08)", () => {
     assert.deepEqual(products.map((p) => p.slug), ['hyper-bee-2026', 'light-bee-x-2026', 'light-bee-x2-2026', 'ultra-bee-x-hp-2026']);
   });

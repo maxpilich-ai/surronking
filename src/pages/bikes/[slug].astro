@@ -10,6 +10,7 @@ import SiteFooter from '../../components/SiteFooter.astro';
 import Icon from '../../components/Icon.astro';
 import Questions from '../../components/Questions.astro';
 import Price from '../../components/Price.astro';
+import BikePhoto from '../../components/BikePhoto.astro';
 import { products } from '../../data/products.ts';
 import {
   contact, damage, delivery, includedWithEveryBike, pricing, returns, shipping, specsNotice,
@@ -58,7 +59,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
           {bike.colours.map((c, i) => (
             <figure class:list={['shot', 'stage', { 'is-default': i === defaultIndex }]} data-i={i}>
               {c.photo ? (
-                <img src={c.photo.src} width={c.photo.width} height={c.photo.height} alt={`${bike.name} in ${c.photo.shows}`}
+                <BikePhoto photo={c.photo} alt={`${bike.name} in ${c.photo.shows}`} sizes="(min-width: 64rem) 44rem, 100vw"
                   loading={i === defaultIndex ? 'eager' : 'lazy'} fetchpriority={i === defaultIndex ? 'high' : undefined} />
               ) : (
                 <div class="no-photo" role="img" aria-label={`Photo of the ${bike.name} in ${c.name} coming soon`}>Photo coming soon</div>

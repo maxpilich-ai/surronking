@@ -9,6 +9,7 @@ import SiteFooter from '../components/SiteFooter.astro';
 import Icon from '../components/Icon.astro';
 import Questions from '../components/Questions.astro';
 import Price from '../components/Price.astro';
+import BikePhoto from '../components/BikePhoto.astro';
 import { brand, products } from '../data/products.ts';
 import {
   contact, delivery, deliveryBooking, includedWithEveryBike, pricing, shipping,
@@ -77,8 +78,8 @@ const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warra
     <section class="container hero">
       {heroColour.photo && (
         <div class="stage hero-photo">
-          <img src={heroColour.photo.src} width={heroColour.photo.width} height={heroColour.photo.height}
-            alt={`${hero.name} in ${heroColour.photo.shows}`} fetchpriority="high" />
+          <BikePhoto photo={heroColour.photo} alt={`${hero.name} in ${heroColour.photo.shows}`}
+            sizes="(min-width: 64rem) 44rem, 100vw" loading="eager" fetchpriority="high" />
         </div>
       )}
       <div class="hero-text">
@@ -117,7 +118,7 @@ const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warra
               <a class="bike-card" href={`/bikes/${p.slug}`}>
                 <div class="stage">
                   {photo ? (
-                    <img src={photo.src} width={photo.width} height={photo.height} alt={`${p.name} in ${photo.shows}`} loading="lazy" />
+                    <BikePhoto photo={photo} alt={`${p.name} in ${photo.shows}`} sizes="(min-width: 48rem) 36rem, 100vw" />
                   ) : (
                     <div class="no-photo">Photo coming soon</div>
                   )}

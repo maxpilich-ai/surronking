@@ -23,3 +23,21 @@ ground line. Every photo still has see-through edges (`audit.mjs`).
 
 **Hyper Bee:** when the owner's side views arrive in `photos-new/`, cut them out if needed and add
 them to `frame.mjs`.
+
+## Phone sizes
+
+A 390-wide phone screen at 2x needs about 800 pixels, but every photo was 1200 wide.
+
+- `sizes.mjs` makes an 800-wide copy, `<name>-800.webp`, of every 1200-wide photo listed in
+  `products.ts` (10 files). In total they are 823 KB against 1,635 KB for the full-size files:
+  about half.
+- `photo()` in `products.ts` adds `small` for every 1200-wide photo;
+  `tests/products.test.ts` checks each copy exists.
+- `src/components/BikePhoto.astro` gives the browser both files (`srcset`) and how wide the photo
+  is shown (`sizes`). The home page, bike pages and `/compare` all use it. The browser picks 800 on
+  phones and 1200 on large screens.
+- Checked on the dev server: the home page's top photo and three cards offer both files. The Hyper
+  Bee, still 1126 wide, has one until its new photos arrive.
+
+**When the Hyper Bee side views arrive:** cut out if needed, add to `frame.mjs`, point
+`products.ts` at the `-v2` files, run `sizes.mjs`.

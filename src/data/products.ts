@@ -35,6 +35,8 @@ export interface Photo {
    * the page says so next to the photo.
    */
   shows: string;
+  /** An 800-wide copy for phones (notes/2026-12-08-photo-framing/sizes.mjs), when the photo is 1200 wide. */
+  small?: string;
 }
 
 export interface Colour {
@@ -97,7 +99,12 @@ export interface Product {
 // no photo shows a grey placeholder.
 // Full-size originals are in the owner's photos-new/ folder; the large ones
 // were made smaller with notes/2026-12-05-supplier-photos/resize.mjs.
-const photo = (colour: string, file: string, width: number, height: number): Photo => ({ src: `/photos/${file}`, width, height, shows: colour });
+// Every 1200-wide photo also has an 800-wide copy, "<name>-800.webp", for phones
+// (tests/products.test.ts checks the file exists).
+const photo = (colour: string, file: string, width: number, height: number): Photo => ({
+  src: `/photos/${file}`, width, height, shows: colour,
+  ...(width === 1200 ? { small: `/photos/${file.replace(/\.webp$/, '-800.webp')}` } : {}),
+});
 
 // Listed in this order everywhere (owner, 2026-12-08): Hyper Bee, Light Bee X,
 // Light Bee X2, Ultra Bee X HP, lowest price first.
