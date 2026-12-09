@@ -84,3 +84,11 @@ Need the owner (facts or decisions):
     "About us"/"About Surron King" and "Contact"/"Contact us" names; "Not given" in Compare;
     "Washington DC" vs "Washington, DC"; the Light Bee X and Ultra Bee app wording.
 12. Already known: Hyper Bee side-view photos; Stripe page branding (Dashboard).
+
+## Module 8 is not finished (owner, 2026-12-08)
+
+Module 8 stays open until the owner's **supplier answers findings 7, 8, 9 and 11** above
+(outside-area orders, the shipping notice and tracking, torque units, and the buyer questions in 11).
+Until the owner passes on her answers, nobody guesses or changes those policies, texts or figures in
+`policies.ts`, `products.ts`, `help.ts`, the pages or the order emails. Findings 1 to 6 (code only)
+and 10 and 12 (owner's own settings) are separate.
