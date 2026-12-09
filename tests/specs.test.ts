@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { brand, products } from '../src/data/products.ts';
-import { keyNumbers, shortName, specRows } from '../src/lib/specs.ts';
+import { keyNumbers, newLabel, shortName, specRows } from '../src/lib/specs.ts';
 
 describe('keyNumbers', () => {
   test('top speed, range and weight come straight from products.ts', () => {
@@ -37,4 +37,16 @@ test('shortName drops the year and brand', () => {
     const short = shortName(p, brand);
     assert.ok(!short.includes(String(p.modelYear)) && !short.startsWith(brand), short);
   }
+});
+
+describe('the "New" label (owner, 2026-12-08)', () => {
+  test('at most one bike is marked new, and it is the 2026 Light Bee X2', () => {
+    const marked = products.filter((p) => p.isNew);
+    assert.ok(marked.length <= 1, `${marked.length} bikes marked new`);
+    if (marked[0]) assert.equal(newLabel(marked[0], brand), 'New: 2026 Light Bee X2');
+  });
+
+  test('never says "in stock"', () => {
+    for (const p of products) assert.doesNotMatch(newLabel(p, brand), /in stock/i);
+  });
 });

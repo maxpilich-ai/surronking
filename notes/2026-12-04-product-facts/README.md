@@ -93,3 +93,8 @@ arrives. `extract.ts` knows these three colours are not on the old page.
 - Proof that one change flows everywhere: the 2025 Light Bee X price was
   changed to 4350 temporarily. The page showed $4,350 and "saves $1,549", and
   `extract.ts` reported the difference. Then the price was restored.
+
+## 2026-12-08: Hyper Bee default colour
+
+The owner made Blue the Hyper Bee's default colour instead of Yellow, until straight side-view
+photos arrive. `extract.ts` no longer flags it (`ownerDefaultColour`).

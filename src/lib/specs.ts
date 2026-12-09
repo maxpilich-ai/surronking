@@ -35,3 +35,6 @@ export function specRows(p: Product): [string, string][] {
 
 /** The bike's name without the year and brand, e.g. "Ultra Bee X HP". */
 export const shortName = (p: Product, brand: string) => p.name.replace(`${p.modelYear} ${brand} `, '');
+
+/** The home page label for the bike marked isNew, e.g. "New: 2026 Light Bee X2". */
+export const newLabel = (p: Product, brand: string) => `New: ${p.modelYear} ${shortName(p, brand)}`;

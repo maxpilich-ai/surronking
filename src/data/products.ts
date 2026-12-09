@@ -82,6 +82,9 @@ export interface Product {
   colours: Colour[];
   /** The colour selected when the page opens. */
   defaultColour: string;
+  /** Shown as "New: <year> <model>" above the home page headline, linking to its page.
+   *  At most one bike. Never "in stock" (content rules). */
+  isNew?: boolean;
   /** One or two plain sentences. No claims that cannot be proven. */
   summary: string;
   /** The old fixed Stripe payment link. Replaced by a real checkout in Module 8. */
@@ -184,7 +187,9 @@ export const products: Product[] = [
       { name: 'Blue', swatch: ['#1a1a1a', '#74d1d1'], photo: photo('Blue', 'hyper-bee-2026-black-blue.webp', 1126, 756) },
       { name: 'Green', swatch: ['#1a1a1a', '#b5e64a'], photo: photo('Green', 'hyper-bee-2026-black-green.webp', 1126, 756) },
     ],
-    defaultColour: 'Yellow',
+    // Blue, not Yellow, for now (owner, 2026-12-08), until straight side-view
+    // photos arrive in photos-new/.
+    defaultColour: 'Blue',
     summary: 'The 2026 Hyper Bee, the lightest bike we sell, in Yellow, Blue or Green.',
     legacyPaymentLink: 'https://buy.stripe.com/3cI3cu1O3akX9xPgSs5gc07',
   },
@@ -195,6 +200,8 @@ export const products: Product[] = [
     slug: 'light-bee-x2-2026',
     name: `2026 ${brand} Light Bee X2`,
     modelYear: 2026,
+    // The home page's "New" label (owner, 2026-12-08).
+    isNew: true,
     priceUsd: 5100,
     motorKw: 24,
     motorKwIsPeak: true,

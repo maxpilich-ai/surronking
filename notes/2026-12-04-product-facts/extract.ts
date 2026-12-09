@@ -170,7 +170,11 @@ for (const c of cardFacts) {
   );
   check(added.every((name) => p.colours.some((x) => x.name === name)), `products.ts ${p.slug}: missing a colour the owner added (${added.join(', ')}).`);
   const activeColour = c.colours.find((x) => x.active)?.name;
-  check(p.defaultColour === asNow(activeColour ?? ''), `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
+  // Default colours the owner changed on purpose, so not compared.
+  const ownerDefaultColour: Record<string, string> = {
+    'hyper-bee-2026': 'Blue', // owner, 2026-12-08: Blue until straight side-view photos arrive
+  };
+  check(p.defaultColour === (ownerDefaultColour[p.slug] ?? asNow(activeColour ?? '')), `products.ts ${p.slug}: default colour "${p.defaultColour}", old page "${activeColour}".`);
   for (const colour of compared.filter((x) => !Object.values(replaced).includes(x.name))) {
     const oldStyle = c.colours.find((x) => x.name === colour.name)?.style.toLowerCase() ?? '';
     for (const hex of colour.swatch) check(oldStyle.includes(hex.toLowerCase()), `products.ts ${p.slug} ${colour.name}: swatch ${hex} not in old "${oldStyle}".`);

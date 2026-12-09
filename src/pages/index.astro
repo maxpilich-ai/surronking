@@ -12,7 +12,7 @@ import {
   contact, damage, delivery, deliveryBooking, includedWithEveryBike, pricing, registration, returns, shipping, warranty,
 } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
-import { keyNumbers, shortName } from '../lib/specs.ts';
+import { keyNumbers, newLabel, shortName } from '../lib/specs.ts';
 import { loadConfig } from '../lib/config.ts';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
@@ -34,6 +34,7 @@ const shareAlt = shareBike ? `A ${shareBike.name} in ${shareBike.defaultColour}`
 // The large photo at the top. The Light Bee X2: a clean cut-out in side view.
 // (The Ultra Bee photos carry their own tan background box: fixed in step 5.)
 const hero = products.find((p) => p.slug === 'light-bee-x2-2026') ?? products[0]!;
+const newBike = products.find((p) => p.isNew);
 const heroColour = hero.colours.find((c) => c.name === hero.defaultColour) ?? hero.colours[0]!;
 
 const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name === p.defaultColour) ?? p.colours[0])?.photo;
@@ -85,6 +86,7 @@ const questions = [
         </div>
       )}
       <div class="hero-text">
+        {newBike && <a class="hero-label" href={`/bikes/${newBike.slug}`}>{newLabel(newBike, brand)}</a>}
         <h1 class="text-hero">{brand} electric bikes, delivered to your door</h1>
         <p class="text-lead">From {formatUsd(from)}, {included} included.</p>
         <a class="button-main" href="#bikes">Shop the bikes</a>
@@ -172,6 +174,7 @@ const questions = [
   .hero-photo { padding: var(--space-3); }
   .hero-photo img { aspect-ratio: 16 / 10; }
   .hero-text { display: grid; gap: var(--space-4); justify-items: start; }
+  .hero-label { font-size: var(--text-small); font-weight: 600; }
   @media (min-width: 64rem) {
     .hero { grid-template-columns: 2fr 3fr; align-items: center; gap: var(--space-6); padding-top: var(--space-6); }
     .hero-photo { order: 2; }
