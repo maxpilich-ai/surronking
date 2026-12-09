@@ -1,0 +1,235 @@
+// The checkout (Module 8, step 6) without calling Stripe: a stand-in creates
+// sessions, and webhook events are signed with Stripe's own test helper, so
+// the real signature check runs.
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, beforeEach, describe, test } from 'node:test';
+import Stripe from 'stripe';
+import { products } from '../src/data/products.ts';
+import { handleStripeEvent, orderEmails, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
+import { createRateLimiter } from '../src/lib/contact.ts';
+import { openDatabase } from '../src/lib/db.ts';
+import { OWNER_MAILBOX } from '../src/lib/mail.ts';
+import { getOrder, getOrderWithKey, inDeliveryArea, startOrder } from '../src/lib/orders.ts';
+import { KEY_NAMES, stripeKeys } from '../src/lib/stripe-keys.ts';
+
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-checkout-test-'));
+const db = openDatabase(scratch);
+// Close before deleting: Windows won't delete an open database file.
+after(() => { db.close(); rmSync(scratch, { recursive: true, force: true }); });
+beforeEach(() => db.exec('DELETE FROM orders'));
+
+// Fake values glued at runtime, so the secret scan never sees a key-shaped string.
+const fakeKey = ['sk', 'test', 'not-a-real-key'].join('_');
+const fakeWebhookSecret = ['whsec', 'not-a-real-secret'].join('_');
+const stripe = new Stripe(fakeKey);
+const verify = (raw: string, sig: string) => stripe.webhooks.constructEvent(raw, sig, fakeWebhookSecret);
+const SITE = 'http://localhost:8081';
+
+const bike = products.find((p) => p.slug === 'hyper-bee-2026')!;
+const form = (fields: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return f; };
+const count = () => (db.prepare('SELECT COUNT(*) AS n FROM orders').get() as { n: number }).n;
+
+/** An order sent to Stripe, as /api/checkout leaves it. */
+async function startedOrder(sessionId = 'cs_test_1') {
+  const out = await startCheckout(form({ bike: bike.slug, colour: 'Blue' }), 'visitor', {
+    db, siteUrl: SITE, limiter: createRateLimiter(100), createSession: async () => ({ id: sessionId, url: 'https://checkout.stripe.com/c/pay/x' }),
+  });
+  assert.equal(out.kind, 'redirect');
+  return getOrder(db, (out as { orderId: string }).orderId)!;
+}
+
+function signed(type: string, session: Record<string, unknown>) {
+  const payload = JSON.stringify({ id: `evt_${Math.random()}`, object: 'event', type, data: { object: { object: 'checkout.session', ...session } } });
+  return { payload, header: stripe.webhooks.generateTestHeaderString({ payload, secret: fakeWebhookSecret }) };
+}
+
+const paidSession = (orderId: string, sessionId = 'cs_test_1', state = 'MN', extra: Record<string, unknown> = {}) => ({
+  id: sessionId, client_reference_id: orderId, payment_status: 'paid', amount_total: bike.priceUsd * 100, currency: 'usd',
+  customer_details: { name: 'Test Buyer', email: 'buyer@example.com', phone: '+16125550100' },
+  collected_information: { shipping_details: { name: 'Test Buyer', address: { line1: '1 Test St', line2: null, city: 'Minneapolis', state, postal_code: '55401', country: 'US' } } },
+  ...extra,
+});
+
+const deliver = (type: string, session: Record<string, unknown>, header?: string) => {
+  const s = signed(type, session);
+  return handleStripeEvent(s.payload, header ?? s.header, { db, verify, siteUrl: SITE });
+};
+
+describe('Stripe keys per copy', () => {
+  const liveKey = ['rk', 'live', 'x'].join('_');
+  const testKey = ['rk', 'test', 'x'].join('_');
+  test('live reads the live names and takes only live keys', () => {
+    const ok = stripeKeys('live', { [KEY_NAMES.live.keyVar]: liveKey, [KEY_NAMES.live.webhookVar]: fakeWebhookSecret });
+    assert.equal(ok.ok, true);
+    const wrong = stripeKeys('live', { [KEY_NAMES.live.keyVar]: testKey, [KEY_NAMES.live.webhookVar]: fakeWebhookSecret });
+    assert.equal(wrong.ok, false);
+  });
+  test('stage ignores the live names and refuses a live key', () => {
+    const onlyLive = stripeKeys('stage', { [KEY_NAMES.live.keyVar]: liveKey, [KEY_NAMES.live.webhookVar]: fakeWebhookSecret });
+    assert.equal(onlyLive.ok, false);
+    const liveInTest = stripeKeys('stage', { [KEY_NAMES.test.keyVar]: liveKey, [KEY_NAMES.test.webhookVar]: fakeWebhookSecret });
+    assert.equal(liveInTest.ok, false);
+    assert.equal(stripeKeys('stage', { [KEY_NAMES.test.keyVar]: testKey, [KEY_NAMES.test.webhookVar]: fakeWebhookSecret }).ok, true);
+  });
+  test('problems name the variable, never the value', () => {
+    const r = stripeKeys('stage', { [KEY_NAMES.test.keyVar]: liveKey, [KEY_NAMES.test.webhookVar]: 'nope' });
+    assert.ok(!r.ok && r.problems.join(' ').includes(KEY_NAMES.test.keyVar));
+    assert.ok(!r.ok && !r.problems.join(' ').includes(liveKey));
+  });
+});
+
+describe('starting a checkout', () => {
+  test('only a bike and colour from products.ts are accepted', () => {
+    assert.ok(readBuyForm(form({ bike: bike.slug, colour: 'Green' })));
+    assert.equal(readBuyForm(form({ bike: bike.slug, colour: 'Pink' })), undefined);
+    assert.equal(readBuyForm(form({ bike: 'made-up', colour: 'Blue' })), undefined);
+  });
+
+  test("Stripe gets the price from products.ts, the bike, colour, order number and the way back", () => {
+    const { order, key } = startOrder(db, bike, 'Blue', { id: 'SK-TEST', key: 'k1' });
+    const p = sessionParams(order, key, bike, SITE);
+    const item = p.line_items![0]!.price_data!;
+    assert.equal(item.unit_amount, bike.priceUsd * 100);
+    assert.equal(item.currency, 'usd');
+    assert.equal(item.product_data!.name, `${bike.name}, Blue`);
+    assert.equal(p.mode, 'payment');
+    assert.equal(p.client_reference_id, 'SK-TEST');
+    assert.deepEqual(p.metadata, { order_id: 'SK-TEST', bike: bike.slug, colour: 'Blue' });
+    assert.equal(p.success_url, `${SITE}/order/SK-TEST?key=k1`);
+    assert.equal(p.cancel_url, `${SITE}/bikes/${bike.slug}`);
+    assert.deepEqual(p.shipping_address_collection, { allowed_countries: ['US'] });
+    assert.deepEqual(p.phone_number_collection, { enabled: true });
+  });
+
+  test('a price sent by the browser is ignored', async () => {
+    let asked: Stripe.Checkout.SessionCreateParams | undefined;
+    await startCheckout(form({ bike: bike.slug, colour: 'Blue', price: '1', amount: '1' }), 'v', {
+      db, siteUrl: SITE, limiter: createRateLimiter(10), createSession: async (p) => { asked = p; return { id: 'cs_x', url: 'https://x' }; },
+    });
+    assert.equal(asked!.line_items![0]!.price_data!.unit_amount, bike.priceUsd * 100);
+  });
+
+  test('saves a "started" order linked to the Stripe session', async () => {
+    const o = await startedOrder('cs_test_9');
+    assert.equal(o.status, 'started');
+    assert.equal(o.stripe_session_id, 'cs_test_9');
+    assert.equal(o.amount_cents, bike.priceUsd * 100);
+    assert.equal(o.colour, 'Blue');
+  });
+
+  test('without Stripe keys, or with a made-up bike, no order is saved', async () => {
+    const deps = { db, siteUrl: SITE, limiter: createRateLimiter(10) };
+    assert.equal((await startCheckout(form({ bike: bike.slug, colour: 'Blue' }), 'v', deps)).kind, 'not-open');
+    assert.equal((await startCheckout(form({ bike: 'x', colour: 'Blue' }), 'v', { ...deps, createSession: async () => ({ id: 'c', url: 'u' }) })).kind, 'invalid');
+    assert.equal(count(), 0);
+  });
+
+  test('a visitor can start 10 checkouts an hour', async () => {
+    const deps = { db, siteUrl: SITE, limiter: createRateLimiter(10), createSession: async () => ({ id: `cs_${Math.random()}`, url: 'https://x' }) };
+    for (let i = 0; i < 10; i++) assert.equal((await startCheckout(form({ bike: bike.slug, colour: 'Blue' }), 'v', deps)).kind, 'redirect');
+    assert.equal((await startCheckout(form({ bike: bike.slug, colour: 'Blue' }), 'v', deps)).kind, 'limited');
+    assert.equal((await startCheckout(form({ bike: bike.slug, colour: 'Blue' }), 'other', deps)).kind, 'redirect');
+  });
+});
+
+describe('the confirmation link', () => {
+  test('opens the order only with its own key', () => {
+    const a = startOrder(db, bike, 'Blue');
+    const b = startOrder(db, bike, 'Green');
+    assert.equal(getOrderWithKey(db, a.order.id, a.key)?.id, a.order.id);
+    assert.equal(getOrderWithKey(db, a.order.id, b.key), undefined);
+    assert.equal(getOrderWithKey(db, a.order.id, ''), undefined);
+    assert.equal(getOrderWithKey(db, 'SK-NOPE', a.key), undefined);
+  });
+});
+
+describe('the Stripe webhook', () => {
+  test('refuses an event without a valid signature, and changes nothing', async () => {
+    const o = await startedOrder();
+    const out = deliver('checkout.session.completed', paidSession(o.id), 't=1,v1=forged');
+    assert.equal(out.status, 400);
+    assert.equal(getOrder(db, o.id)!.status, 'started');
+  });
+
+  test('a paid checkout marks the order paid with the delivery details, and sends two emails', async () => {
+    const o = await startedOrder();
+    const out = deliver('checkout.session.completed', paidSession(o.id));
+    assert.equal(out.status, 200);
+    const paid = getOrder(db, o.id)!;
+    assert.equal(paid.status, 'paid');
+    assert.equal(paid.customer_email, 'buyer@example.com');
+    assert.equal(paid.ship_state, 'MN');
+    assert.equal(paid.outside_area, 0);
+    assert.deepEqual(out.emails.map((e) => e.to), ['buyer@example.com', OWNER_MAILBOX]);
+  });
+
+  test('the same event twice: one order paid, one set of emails', async () => {
+    const o = await startedOrder();
+    const s = signed('checkout.session.completed', paidSession(o.id));
+    const first = handleStripeEvent(s.payload, s.header, { db, verify, siteUrl: SITE });
+    const second = handleStripeEvent(s.payload, s.header, { db, verify, siteUrl: SITE });
+    assert.equal(first.emails.length, 2);
+    assert.equal(second.status, 200);
+    assert.equal(second.emails.length, 0);
+    assert.equal(count(), 1);
+  });
+
+  test('a delayed payment: paid only when Stripe says it succeeded', async () => {
+    const o = await startedOrder();
+    deliver('checkout.session.completed', paidSession(o.id, 'cs_test_1', 'MN', { payment_status: 'unpaid' }));
+    assert.equal(getOrder(db, o.id)!.status, 'started');
+    deliver('checkout.session.async_payment_succeeded', paidSession(o.id));
+    assert.equal(getOrder(db, o.id)!.status, 'paid');
+  });
+
+  test('a failed delayed payment and an expired checkout close the order', async () => {
+    const a = await startedOrder('cs_a');
+    deliver('checkout.session.async_payment_failed', { id: 'cs_a', client_reference_id: a.id });
+    assert.equal(getOrder(db, a.id)!.status, 'failed');
+    const b = await startedOrder('cs_b');
+    deliver('checkout.session.expired', { id: 'cs_b', client_reference_id: b.id });
+    assert.equal(getOrder(db, b.id)!.status, 'expired');
+    // A late "paid" for an expired checkout does not reopen it.
+    deliver('checkout.session.completed', paidSession(b.id, 'cs_b'));
+    assert.equal(getOrder(db, b.id)!.status, 'expired');
+  });
+
+  test('a wrong amount or another session is not marked paid', async () => {
+    const o = await startedOrder();
+    deliver('checkout.session.completed', paidSession(o.id, 'cs_test_1', 'MN', { amount_total: 100 }));
+    assert.equal(getOrder(db, o.id)!.status, 'started');
+    deliver('checkout.session.completed', paidSession(o.id, 'cs_other'));
+    assert.equal(getOrder(db, o.id)!.status, 'started');
+  });
+
+  test('an address outside the delivery area is flagged for the owner', async () => {
+    const o = await startedOrder();
+    const out = deliver('checkout.session.completed', paidSession(o.id, 'cs_test_1', 'AK'));
+    assert.equal(getOrder(db, o.id)!.outside_area, 1);
+    const owner = out.emails.find((e) => e.to === OWNER_MAILBOX)!;
+    assert.match(owner.subject, /^CHECK: outside delivery area/);
+  });
+});
+
+describe('order emails', () => {
+  test("say the order number, bike, colour and price; the owner's has the delivery details", async () => {
+    const o = await startedOrder();
+    deliver('checkout.session.completed', paidSession(o.id));
+    const [customer, owner] = orderEmails(getOrder(db, o.id)!, SITE);
+    for (const part of [o.id, `${bike.name}, Blue`, '$3,100', 'tax and shipping included']) assert.ok(customer!.text.includes(part), part);
+    for (const part of [o.id, '+16125550100', '1 Test St', 'Minneapolis MN 55401']) assert.ok(owner!.text.includes(part), part);
+    assert.equal(owner!.replyTo, 'buyer@example.com');
+  });
+});
+
+describe('delivery area', () => {
+  test('lower 48 and DC only', () => {
+    assert.ok(inDeliveryArea('US', 'MN'));
+    assert.ok(inDeliveryArea('US', 'DC'));
+    for (const state of ['AK', 'HI', 'PR', 'GU', '']) assert.ok(!inDeliveryArea('US', state), state);
+    assert.ok(!inDeliveryArea('CA', 'ON'));
+  });
+});

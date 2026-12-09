@@ -1,0 +1,67 @@
+---
+// The order confirmation page: /order/<id>?key=<key>, the link Stripe sends the
+// buyer back to. Shown only when the key matches (src/lib/orders.ts); anything
+// else is "not found", so order numbers can't be guessed into.
+import Page from '../../layouts/Page.astro';
+import Icon from '../../components/Icon.astro';
+import { battery, contact, delivery, deliveryBooking } from '../../data/policies.ts';
+import { getDatabase } from '../../lib/db.ts';
+import { formatUsd } from '../../lib/format.ts';
+import { includedNote, weeks } from '../../lib/help.ts';
+import { getOrderWithKey } from '../../lib/orders.ts';
+
+const key = Astro.url.searchParams.get('key') ?? '';
+const order = getOrderWithKey(getDatabase(), Astro.params.id ?? '', key);
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+if (!order) return new Response('Not found', { status: 404 });
+
+const what = `${order.bike_name}, ${order.colour}`;
+const price = formatUsd(order.amount_cents / 100);
+const place = [order.ship_city, order.ship_state].filter(Boolean).join(', ');
+const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
+---
+<Page heading={order.status === 'paid' ? 'Thank you for your order' : 'Your order'}
+  description={`Order ${order.id} at ${contact.businessName}.`}>
+  <div class="prose">
+    {order.status === 'paid' && (
+      <p class="notice"><Icon name="check" /><span>We have your order and your payment. A confirmation is on its way to {order.customer_email ?? 'your email'}.</span></p>
+    )}
+    {order.status === 'started' && (
+      <p class="notice"><span>We're waiting for Stripe to confirm your payment. This usually takes a few seconds. <a href={self}>Check again</a>.</span></p>
+    )}
+    {order.status === 'failed' && (
+      <p class="notice problem"><span>Your payment didn't go through, so this order is closed. Nothing was charged for it. You can <a href={`/bikes/${order.bike_slug}`}>start again</a> or <a href="/contact">write to us</a>.</span></p>
+    )}
+    {order.status === 'expired' && (
+      <p class="notice"><span>This checkout was closed before payment, so nothing was charged. You can <a href={`/bikes/${order.bike_slug}`}>start again</a>.</span></p>
+    )}
+
+    <dl class="summary">
+      <div><dt>Order</dt><dd>{order.id}</dd></div>
+      <div><dt>Bike</dt><dd>{what}</dd></div>
+      <div><dt>{order.status === 'paid' ? 'Paid' : 'Price'}</dt><dd>{price} <span class="text-small text-muted">{includedNote}</span></dd></div>
+      {order.status === 'paid' && place && <div><dt>Delivery to</dt><dd>{order.ship_name ? `${order.ship_name}, ` : ''}{place}</dd></div>}
+    </dl>
+
+    {order.status === 'paid' && (
+      <>
+        <h2>What happens next</h2>
+        {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
+        <p>Delivery takes {weeks}. {deliveryBooking.text}</p>
+        <p>{battery.text}</p>
+      </>
+    )}
+    <p>Questions about your order? Email <a href={`mailto:${contact.email}`}>{contact.email}</a> with your order number.</p>
+  </div>
+</Page>
+
+<style>
+  .notice { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); border: var(--border); border-radius: var(--radius-card); background: var(--color-stage); }
+  .notice.problem { border-color: var(--color-error); background: var(--color-page); }
+  .notice :global(svg) { flex: none; }
+  .summary { margin: var(--space-5) 0 0; border-top: var(--border); }
+  .summary div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: var(--border); }
+  .summary dt { color: var(--color-muted); }
+  .summary dd { margin: 0; }
+</style>

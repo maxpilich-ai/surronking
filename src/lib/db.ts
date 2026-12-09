@@ -35,6 +35,38 @@ const migrations: string[] = [
      ms         INTEGER NOT NULL
    ) STRICT;
    CREATE INDEX mail_log_sent_at ON mail_log (sent_at);`,
+  // Version 3: orders (Module 8, step 6; src/lib/orders.ts). One row per Buy
+  // press. status: started (sent to Stripe), paid, failed (a delayed payment
+  // failed), expired (Stripe closed the unpaid checkout). The price, bike and
+  // colour are copied from products.ts when the order starts. access_hash is
+  // the SHA-256 of the key in the confirmation link; the key itself is never
+  // stored. Customer and delivery details arrive from Stripe once paid.
+  `CREATE TABLE orders (
+     id                TEXT PRIMARY KEY,
+     created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+     status            TEXT NOT NULL CHECK (status IN ('started', 'paid', 'failed', 'expired')),
+     bike_slug         TEXT NOT NULL,
+     bike_name         TEXT NOT NULL,
+     colour            TEXT NOT NULL,
+     amount_cents      INTEGER NOT NULL CHECK (amount_cents > 0),
+     currency          TEXT NOT NULL,
+     access_hash       TEXT NOT NULL,
+     stripe_session_id TEXT UNIQUE,
+     paid_at           TEXT,
+     customer_name     TEXT,
+     customer_email    TEXT,
+     customer_phone    TEXT,
+     ship_name         TEXT,
+     ship_line1        TEXT,
+     ship_line2        TEXT,
+     ship_city         TEXT,
+     ship_state        TEXT,
+     ship_postal_code  TEXT,
+     ship_country      TEXT,
+     outside_area      INTEGER CHECK (outside_area IN (0, 1)),
+     updated_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+   ) STRICT;
+   CREATE INDEX orders_created_at ON orders (created_at);`,
 ];
 
 /** The version this code expects the database to be at. */

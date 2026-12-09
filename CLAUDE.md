@@ -20,7 +20,7 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   (tax and shipping included, made to order, 4 to 8 weeks, lower 48 US states and DC only).
 - Specs are the owner's official figures of 2026-12-05, checked against the supplier's spec sheets
   where they exist (`notes/2026-12-05-spec-sheets/`; the Ultra Bee and X2 have none yet). List
-  only specs the owner has given. The buyer picks the colour at Stripe checkout (`policies.ts`).
+  only specs the owner has given. The buyer picks the colour on our bike page; it goes to Stripe with the order (step 6).
 - After changing `products.ts`, run `node notes/2026-12-04-product-facts/extract.ts`. It reports
   differences from the old home page. A difference the owner chose is fine: record it there and say
   so in the commit. Earlier decisions: `notes/2026-12-04-product-facts/README.md`.
@@ -115,6 +115,12 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   `X-Forwarded-Proto` only when `BEHIND_CLOUDFLARE=1` (live only) and the request came from this PC.
   Read the Host header, never `context.url.hostname` (Astro sets it to "localhost"). Use
   `locals.visitorIp` for anything counted per visitor. Static files in `dist/client` skip middleware.
+- **Checkout** (Module 8 step 6): Buy posts to `/api/checkout` (`src/lib/checkout.ts`), which saves an
+  order (`orders` table, `src/lib/orders.ts`) with the price from `products.ts` and redirects to Stripe.
+  `/api/stripe/webhook` checks the signature, marks it paid once, emails buyer and owner. `/order/<id>?key=`
+  is the confirmation. Only `src/lib/stripe.ts` talks to Stripe. Live reads `SK_STRIPE_SECRET_KEY`/
+  `SK_STRIPE_WEBHOOK_SECRET`; stage and dev read `SK_STRIPE_TEST_SECRET_KEY`/`SK_STRIPE_TEST_WEBHOOK_SECRET`
+  and refuse live keys (`src/lib/stripe-keys.ts`). Without keys, Buy falls back to the temporary `/checkout`.
 - **Mail** (Module 7): every email goes through `sendMail()` in `src/lib/mail.ts`. `MAIL_MODE=log`
   prints and sends nothing; `send` posts to the Maton gateway (`api.maton.ai`, key `SK_MATON_KEY`).
   From = the business name plus the mailbox Gmail reports (the business Gmail is never written in

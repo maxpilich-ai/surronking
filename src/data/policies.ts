@@ -20,10 +20,12 @@ export const delivery = {
 
 export const checkout = {
   /**
-   * The buyer picks the bike's colour on the Stripe checkout page, so a
-   * colour chosen on our page is not passed on. (Owner, 2026-12-05.)
+   * Was true with the old fixed payment links (owner, 2026-12-05): the buyer
+   * picked the colour on Stripe's page. Since Module 8 step 6 the colour is
+   * chosen on our bike page and goes to Stripe with the order
+   * (src/lib/checkout.ts), so this is false.
    */
-  colourChosenAtCheckout: true,
+  colourChosenAtCheckout: false,
 } as const;
 
 export const shipping = {
