@@ -1,0 +1,71 @@
+---
+// All bikes side by side. Every value is the bike page's own text (specRows in
+// src/lib/specs.ts), so the two can never disagree. Numbers only: no "best"
+// or "fastest" labels.
+import Page from '../layouts/Page.astro';
+import { brand, products } from '../data/products.ts';
+import { specsNotice } from '../data/policies.ts';
+import { formatUsd } from '../lib/format.ts';
+import { compareRows, shortName } from '../lib/specs.ts';
+import { included } from '../lib/help.ts';
+
+const rows = [
+  { label: 'Price', values: products.map((p) => formatUsd(p.priceUsd)) },
+  ...compareRows(products),
+  { label: 'Colours', values: products.map((p) => p.colours.map((c) => c.name).join(', ')) },
+];
+const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name === p.defaultColour) ?? p.colours[0])?.photo;
+---
+<Page heading="Compare the bikes" description={`The ${products.length} bikes side by side: price, top speed, range, weight, motor and battery.`}
+  lead={`Prices include ${included}.`}>
+  <div class="table-wrap" role="region" aria-labelledby="compare-caption" tabindex="0">
+    <table>
+      <caption id="compare-caption" class="sr-only">The bikes side by side</caption>
+      <colgroup><col class="label-col" />{products.map(() => <col />)}</colgroup>
+      <thead>
+        <tr>
+          <td></td>
+          {products.map((p) => {
+            const photo = photoOf(p);
+            return (
+              <th scope="col">
+                <a href={`/bikes/${p.slug}`}>
+                  {photo && <span class="stage thumb"><img src={photo.src} width={photo.width} height={photo.height} alt="" loading="lazy" /></span>}
+                  <span class="bike">{p.modelYear} {shortName(p, brand)}</span>
+                </a>
+              </th>
+            );
+          })}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row">{r.label}</th>
+            {r.values.map((v) => <td class:list={{ missing: v === 'Not given' }}>{v}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="text-small text-muted note"><span class="swipe">Swipe the table sideways to see every bike. </span>{specsNotice.text}</p>
+</Page>
+
+<style>
+  .table-wrap { overflow-x: auto; border-top: var(--border); }
+  .table-wrap:focus-visible { outline-offset: 4px; }
+  /* Equal bike columns: a fixed layout, the spec names one column, each bike one more. */
+  table { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: calc(var(--space-8) * 7); font-size: var(--text-small); }
+  .label-col { width: calc(var(--space-8) * 1.25); }
+  th, td { text-align: left; vertical-align: top; padding: var(--space-3); border-bottom: var(--border); }
+  thead th { vertical-align: bottom; }
+  thead a { display: grid; gap: var(--space-2); color: var(--color-ink); text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--text-body); }
+  thead a:hover .bike { color: var(--color-accent); }
+  .thumb { padding: var(--space-2); }
+  tbody th { font-weight: var(--weight-medium); color: var(--color-ink-soft); }
+  /* The spec names stay visible while the bikes scroll sideways. */
+  tbody th, thead td { position: sticky; left: 0; background: var(--color-page); }
+  .missing { color: var(--color-muted); }
+  .note { margin-top: var(--space-4); }
+  @media (min-width: 64rem) { .swipe { display: none; } }
+</style>

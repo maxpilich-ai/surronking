@@ -1,0 +1,40 @@
+---
+// Shipping and delivery. Every sentence comes from policies.ts.
+import Page from '../layouts/Page.astro';
+import { damage, delivery, deliveryBooking, battery, includedWithEveryBike, pricing, shipping } from '../data/policies.ts';
+import { included, weeks } from '../lib/help.ts';
+
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const how = [shipping.tracked && 'tracked', shipping.insured && 'insured'].filter(Boolean).join(' and ');
+---
+<Page heading="Shipping and delivery"
+  description={`Delivered in ${weeks}${how ? `, ${how}` : ''}. ${shipping.areaShort}. Prices include ${included}.`}
+  lead={`Delivered in ${weeks}${how ? `, ${how},` : ''}${shipping.doorToDoor ? ' to your door' : ''}. Prices include ${included}.`}>
+  <div class="prose">
+    <h2>Delivery time</h2>
+    {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
+    <p>Delivery takes {weeks}.</p>
+
+    <h2>Where we deliver</h2>
+    <p>{shipping.destination}</p>
+    <p>{shipping.outsideArea}</p>
+
+    {pricing.includesShipping && (
+      <>
+        <h2>Shipping cost</h2>
+        <p>Every price on this site includes {included}.</p>
+      </>
+    )}
+
+    <h2>Booking your delivery</h2>
+    <p>{deliveryBooking.text}</p>
+
+    <h2>When your bike arrives</h2>
+    <p>{shipping.assembly} Every bike comes with {includedWithEveryBike.map(lower).join(' and ')}.</p>
+    <p>{battery.text}</p>
+
+    <h2>Damaged in shipping</h2>
+    <p>{damage.text}</p>
+    <p>Returns and the warranty: see <a href="/returns">Returns and warranty</a>.</p>
+  </div>
+</Page>

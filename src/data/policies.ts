@@ -12,6 +12,8 @@ export const pricing = {
 export const delivery = {
   /** Bikes are ordered from the supplier after the customer buys. (Owner, C2.) */
   madeToOrder: true,
+  /** The owner's wording on the old site's shipping policy (legacy-live, 2026-12-05). */
+  madeToOrderText: 'Every bike is made to order: we order it from our supplier after you buy.',
   minWeeks: 4,
   maxWeeks: 8,
 } as const;

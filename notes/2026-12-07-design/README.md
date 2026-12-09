@@ -211,3 +211,36 @@ plain for all. **The owner picked A.**
   square. Both are cut out, so every bike stands on the same backdrop.
 - The bike card's hover no longer changes the stage colour (it would hide the fade).
 - Still for step 5: the Ultra Bee sits smaller in its frame; trim and frame every photo the same way.
+
+## Step 4: the other pages (2026-12-08)
+
+**Built** (stage, screenshots at 390 and 1440 with `shot.mjs`):
+
+- `src/layouts/Page.astro`: header, page title with an optional lead line, content, footer.
+- `src/lib/help.ts`: every customer question and answer, built from `policies.ts`. The home page,
+  the bike pages and `/help` pick from it, so an answer reads the same everywhere. One change on
+  the home page: "Is there a warranty?" now also gives the defective-parts rule, as the bike pages
+  already did.
+- `src/components/Questions.astro`: the open/close question list (was copied in two pages).
+- `.prose` in `base.css`: headed sections of running text.
+- `/shipping` and `/returns`: the supplier's rules, word for word from `policies.ts`. New there:
+  `delivery.madeToOrderText`, the owner's own sentence from the old site's shipping policy.
+- `/help`: every question, grouped (tested: each exactly once).
+- `/about`: the owner's words and `about.independentText`.
+- `/compare`: one row per spec, one column per bike. Each value is the bike page's own text
+  (`compareRows` uses `specRows`; tested). Numbers only, no "best" labels. "Not given" where the
+  owner has given no figure. On a phone the table scrolls sideways with the spec names fixed.
+  Equal columns, so every photo box is the same size.
+- `/contact`: same form and server logic, now on the design system (`.field`, `.button-main`).
+  Tested on stage: a bad entry gives 400 and the three field messages; a good one gives 303 and
+  the thank-you text; the stage copy printed the email, sent nothing.
+- Header: Help goes to `/help`. Footer: links to Compare, Shipping, Returns, Help, About.
+
+**Not built yet:** `/privacy` and `/terms`. The old site's texts don't fit the new site (they
+mention a newsletter, cart cookies, and "orders outside the United States, contact us"). Drafts
+for the owner: `notes/2026-12-08-privacy-terms/DRAFT.md`.
+
+**Found:** rebuilding while the live copy runs breaks pages it hasn't loaded yet: the server
+loads page files on first visit, and the build replaces them. On 2026-12-08 the live `/contact`
+answered 500 for this reason. Until the stage copy has its own build folder: don't run
+`npm run build` while the live copy runs, or restart live straight after (with the owner's yes).

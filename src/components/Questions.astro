@@ -1,0 +1,29 @@
+---
+// A list of questions that open and close (<details>): works without JavaScript.
+// The words come from src/lib/help.ts.
+import type { Question } from '../lib/help.ts';
+
+interface Props { items: Question[] }
+const { items } = Astro.props;
+---
+<div class="questions measure">
+  {items.map((item) => (
+    <details id={item.id}>
+      <summary>{item.q}</summary>
+      <p class="text-muted">{item.a}</p>
+    </details>
+  ))}
+</div>
+
+<style>
+  .questions { margin-top: var(--space-4); border-top: var(--border); }
+  details { border-bottom: var(--border); }
+  summary {
+    cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+    min-height: var(--control-height); padding-block: var(--space-3); font-weight: var(--weight-medium);
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-size: var(--text-lead); color: var(--color-muted); }
+  details[open] summary::after { content: '−'; }
+  details p { padding-bottom: var(--space-4); }
+</style>

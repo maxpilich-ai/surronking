@@ -67,7 +67,9 @@ npm run mail-check   Maton key, gateway, live mail_log (read-only); add -- --sen
                      test email (ask the owner first)
 ```
 
-`start` and `stage` run the last build, so run `npm run build` first. One test file: `node --test
+`start` and `stage` run the last build, so run `npm run build` first. **Never build while the live
+copy runs** (or restart it straight after, with the owner's yes): the server loads page files on
+first visit, and a new build replaces them, so unvisited pages answer 500. One test file: `node --test
 tests/products.test.ts`; by name: `node --test --test-name-pattern="default colour"
 "tests/**/*.test.ts"`.
 
@@ -126,7 +128,8 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   `#7a1fd6`), Inter via Astro's `fonts` config (downloaded at build, served from the site). All
   values live in `src/styles/tokens.css`; shared pieces in `base.css` (`.button-main` once per
   screen, `.button-second`, `.field`, `.stage`, `.card`). Never type a colour or pixel size into a
-  page. New pages use `src/layouts/Base.astro`; `Icon.astro` for icons, never emoji. `/styleguide`
+  page. New pages use `src/layouts/Base.astro` (`Page.astro` for text pages); questions and answers
+  come from `src/lib/help.ts`, compare values from `compareRows` in `src/lib/specs.ts`; `Icon.astro` for icons, never emoji. `/styleguide`
   is stage/dev only (404 on live). Every bike photo stands on `.stage`, whose `--stage-fill` is the
   Ultra Bee's tan-to-white fade (owner's pick, 2026-12-08); photos must be cut out to sit on it
   (`notes/2026-12-07-photo-cutouts/`). Screenshots: `node notes/2026-12-07-design/shot.mjs <url> <dir>`.

@@ -8,13 +8,14 @@ import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import Icon from '../../components/Icon.astro';
+import Questions from '../../components/Questions.astro';
 import { products } from '../../data/products.ts';
 import {
-  battery, cancelling, contact, damage, defectiveParts, delivery, deliveryBooking, includedWithEveryBike, pricing,
-  registration, returns, shipping, specsNotice, warranty,
+  contact, damage, delivery, includedWithEveryBike, pricing, returns, shipping, specsNotice,
 } from '../../data/policies.ts';
 import { formatUsd } from '../../lib/format.ts';
 import { keyNumbers, specRows } from '../../lib/specs.ts';
+import { questions } from '../../lib/help.ts';
 
 const bike = products.find((p) => p.slug === Astro.params.slug);
 if (!bike) return new Response('Not found', { status: 404 });
@@ -37,13 +38,7 @@ const honest = [
   { icon: 'check' as const, text: damage.text },
 ];
 
-const questions = [
-  { q: 'Is there a warranty?', a: `${warranty.text} ${defectiveParts.text}` },
-  { q: 'How is delivery booked?', a: deliveryBooking.text },
-  { q: 'Can I cancel my order?', a: cancelling.text },
-  { q: 'What should I do when it arrives?', a: battery.text },
-  { q: 'Can I register my bike?', a: registration.text },
-];
+const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 'register');
 ---
 <Base title={`${bike.name}: ${formatUsd(bike.priceUsd)}, ${included} included | ${contact.businessName}`} description={bike.summary}>
   <Fragment slot="head">
@@ -125,15 +120,8 @@ const questions = [
 
       <section class="container section questions-section" aria-labelledby="questions-title">
         <h2 id="questions-title">Questions</h2>
-        <div class="questions measure">
-          {questions.map((item) => (
-            <details>
-              <summary>{item.q}</summary>
-              <p class="text-muted">{item.a}</p>
-            </details>
-          ))}
-        </div>
-        <p class="more">Something else? <a href="/contact">Write to us</a>.</p>
+        <Questions items={bikeQuestions} />
+        <p class="more"><a href="/compare">Compare the bikes</a> · Something else? <a href="/contact">Write to us</a>.</p>
       </section>
 
       <div class="buy-bar">
@@ -198,16 +186,6 @@ const questions = [
   .box-note { margin-top: var(--space-3); }
 
   .questions-section { padding-top: 0; }
-  .questions { margin-top: var(--space-4); border-top: var(--border); }
-  details { border-bottom: var(--border); }
-  summary {
-    cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
-    min-height: var(--control-height); padding-block: var(--space-3); font-weight: var(--weight-medium);
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; font-size: var(--text-lead); color: var(--color-muted); }
-  details[open] summary::after { content: '−'; }
-  details p { padding-bottom: var(--space-4); }
   .more { margin-top: var(--space-4); }
 
   .buy-bar { position: sticky; bottom: 0; z-index: 1; background: var(--color-page); border-top: var(--border); padding-block: var(--space-3); }

@@ -38,3 +38,14 @@ export const shortName = (p: Product, brand: string) => p.name.replace(`${p.mode
 
 /** The home page label for the bike marked isNew, e.g. "New: 2026 Light Bee X2". */
 export const newLabel = (p: Product, brand: string) => `New: ${p.modelYear} ${shortName(p, brand)}`;
+
+/** The specs /compare shows, in this order. Each value is the bike page's own text (specRows). */
+export const compareLabels = ['Top speed', 'Range', 'Weight', 'Motor', 'Battery', 'Charging'] as const;
+
+/** One row per spec, one value per bike; a spec the supplier hasn't given is "Not given". */
+export function compareRows(list: Product[]): { label: string; values: string[] }[] {
+  return compareLabels.map((label) => ({
+    label,
+    values: list.map((p) => specRows(p).find(([l]) => l === label)?.[1] ?? 'Not given'),
+  }));
+}

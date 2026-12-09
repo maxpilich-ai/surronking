@@ -7,12 +7,14 @@ import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import Icon from '../components/Icon.astro';
+import Questions from '../components/Questions.astro';
 import { brand, products } from '../data/products.ts';
 import {
-  contact, damage, delivery, deliveryBooking, includedWithEveryBike, pricing, registration, returns, shipping, warranty,
+  contact, delivery, deliveryBooking, includedWithEveryBike, pricing, shipping,
 } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import { keyNumbers, newLabel, shortName } from '../lib/specs.ts';
+import { questions } from '../lib/help.ts';
 import { loadConfig } from '../lib/config.ts';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
@@ -53,14 +55,7 @@ const steps = [
   { title: `Delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery ' : 'Delivery '}${shipping.doorToDoor ? 'to your door. ' : '. '}${shipping.assembly}` },
 ];
 
-const questions = [
-  { q: 'Where do you deliver?', a: `${shipping.destination} ${shipping.outsideArea}` },
-  { q: 'How long does delivery take?', a: `${delivery.madeToOrder ? 'Every bike is made to order. ' : ''}Delivery takes ${weeks}. ${deliveryBooking.text}` },
-  { q: 'What if my bike arrives damaged?', a: damage.text },
-  { q: 'Can I return my bike?', a: returns.text },
-  { q: 'Is there a warranty?', a: warranty.text },
-  { q: 'Can I register my bike?', a: registration.text },
-];
+const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warranty', 'register');
 ---
 <Base title={pageTitle} description={pageDescription}>
   <Fragment slot="head">
@@ -154,15 +149,8 @@ const questions = [
 
     <section id="questions" class="container section" aria-labelledby="questions-title">
       <h2 id="questions-title">Questions</h2>
-      <div class="questions measure">
-        {questions.map((item) => (
-          <details>
-            <summary>{item.q}</summary>
-            <p class="text-muted">{item.a}</p>
-          </details>
-        ))}
-      </div>
-      <p class="more">Something else? <a href="/contact">Write to us</a>.</p>
+      <Questions items={homeQuestions} />
+      <p class="more"><a href="/help">All questions</a> · Something else? <a href="/contact">Write to us</a>.</p>
     </section>
   </main>
 
@@ -205,15 +193,5 @@ const questions = [
     border: var(--border); border-radius: 50%; font-weight: var(--weight-semibold); font-size: var(--text-small);
   }
 
-  .questions { margin-top: var(--space-4); border-top: var(--border); }
-  details { border-bottom: var(--border); }
-  summary {
-    cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
-    min-height: var(--control-height); padding-block: var(--space-3); font-weight: var(--weight-medium);
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: '+'; font-size: var(--text-lead); color: var(--color-muted); }
-  details[open] summary::after { content: '−'; }
-  details p { padding-bottom: var(--space-4); }
   .more { margin-top: var(--space-4); }
 </style>

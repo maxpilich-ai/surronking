@@ -72,6 +72,14 @@ a:hover { color: var(--color-accent-hover); }
 .field-hint { margin-top: var(--space-2); font-size: var(--text-small); color: var(--color-muted); }
 .field-error { margin-top: var(--space-2); font-size: var(--text-small); color: var(--color-error); }
 
+/* Running text on policy and help pages: headed sections with even gaps. */
+.prose { max-width: var(--width-text); }
+.prose > * + * { margin-top: var(--space-3); }
+.prose > h2 { margin-top: var(--space-7); font-size: var(--text-section); }
+.prose > h2:first-child { margin-top: 0; }
+.prose ul { margin-block: 0; padding-left: var(--space-4); }
+.prose li + li { margin-top: var(--space-2); }
+
 /* The photo stage: every bike stands on the same pale background. */
 .stage { background: var(--stage-fill); border-radius: var(--radius-card); padding: var(--space-4); }
 .stage img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }

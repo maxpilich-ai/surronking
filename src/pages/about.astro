@@ -1,0 +1,19 @@
+---
+// Who runs the shop. Words from policies.ts (the owner's), never typed here.
+import Page from '../layouts/Page.astro';
+import { about, contact, delivery } from '../data/policies.ts';
+import { weeks } from '../lib/help.ts';
+---
+<Page heading={`About ${contact.businessName}`} description={`${about.independentText} ${about.owner}`}>
+  <div class="prose">
+    <p class="text-lead">{about.owner}</p>
+    <p>{about.independentText}</p>
+
+    <h2>How it works</h2>
+    {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
+    <p>Delivery takes {weeks}. See <a href="/shipping">Shipping and delivery</a> and <a href="/returns">Returns and warranty</a>.</p>
+
+    <h2>Get in touch</h2>
+    <p>Email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>
+  </div>
+</Page>

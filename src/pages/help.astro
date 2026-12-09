@@ -1,0 +1,25 @@
+---
+// Every customer question in one place, grouped. Answers come from src/lib/help.ts.
+import Page from '../layouts/Page.astro';
+import Questions from '../components/Questions.astro';
+import { contact } from '../data/policies.ts';
+import { helpGroups } from '../lib/help.ts';
+---
+<Page heading="Help" description={`Answers about ordering, delivery, returns and the warranty at ${contact.businessName}.`}
+  lead="Answers about ordering, delivery, returns and the warranty.">
+  {helpGroups.map((g, i) => (
+    <section class="group" aria-labelledby={`group-${i}`}>
+      <h2 id={`group-${i}`}>{g.title}</h2>
+      <Questions items={g.items} />
+    </section>
+  ))}
+  <section class="group measure stack" aria-labelledby="more">
+    <h2 id="more">More</h2>
+    <p>The full rules: <a href="/shipping">Shipping and delivery</a>, <a href="/returns">Returns and warranty</a>.</p>
+    <p>Something else? Email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>
+  </section>
+</Page>
+
+<style>
+  .group + .group { margin-top: var(--space-7); }
+</style>

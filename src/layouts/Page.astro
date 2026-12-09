@@ -1,0 +1,38 @@
+---
+// A plain content page: header, the page title (and an optional lead line),
+// the content, footer. For /shipping, /returns, /help, /about, /compare, /contact.
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { contact } from '../data/policies.ts';
+
+interface Props {
+  /** The page's heading, also used in the browser tab. */
+  heading: string;
+  description: string;
+  lead?: string;
+}
+const { heading, description, lead } = Astro.props;
+---
+<Base title={`${heading} | ${contact.businessName}`} description={description}>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex" />
+    <slot name="head" />
+  </Fragment>
+  <SiteHeader />
+  <main>
+    <div class="container section">
+      <header class="page-head measure">
+        <h1>{heading}</h1>
+        {lead && <p class="text-lead">{lead}</p>}
+      </header>
+      <slot />
+    </div>
+  </main>
+  <SiteFooter />
+</Base>
+
+<style>
+  .page-head > * + * { margin-top: var(--space-3); }
+  .page-head { margin-bottom: var(--space-6); }
+</style>
