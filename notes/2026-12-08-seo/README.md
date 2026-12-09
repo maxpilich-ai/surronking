@@ -95,3 +95,8 @@ answer; private pages carry noindex; a made-up address answers 404. Nothing publ
 - **Weekly look** (handbook prompt) once Search Console has data.
 - **Guides** (handbook "Content that earns visits"): only with facts from sources read and the
   owner's say.
+- 2026-12-09: **No Google Analytics** (owner): visits are counted by the site itself in Module 11,
+  so the Privacy page's "no analytics or trackers" stays true.
+- 2026-12-09: the Rich Results Test now asks for a signed-in Google account before testing pasted
+  code ("Something went wrong. Log in and try again" in a headless browser), so the owner runs it
+  herself on the Hyper Bee page's structured data.
