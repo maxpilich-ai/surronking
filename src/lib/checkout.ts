@@ -102,13 +102,16 @@ const address = (o: Order) =>
     .filter(Boolean).join('\n');
 
 /**
- * Delivery lines of "What happens next", for the buyer's email and the confirmation page.
- * An address outside the delivery area gets the owner's wording instead of the delivery time.
+ * The lines of "What happens next", for the buyer's email and the confirmation page.
+ * An address outside the delivery area gets only the cancel-and-refund line: no made-to-order
+ * or battery lines for a bike that won't come (owner, 2026-12-08).
  */
 export function nextSteps(o: Pick<Order, 'outside_area'>): string[] {
-  return o.outside_area === 1
-    ? [shipping.outsideAreaOrder]
-    : [deliveryTimeText, deliveryBooking.text, shipping.noticeText];
+  if (o.outside_area === 1) return [shipping.outsideAreaOrder];
+  return [
+    ...(delivery.madeToOrder ? [delivery.madeToOrderText] : []),
+    deliveryTimeText, deliveryBooking.text, shipping.noticeText, battery.text,
+  ];
 }
 
 /** The customer's confirmation and the owner's notice for a paid order. */
@@ -129,9 +132,7 @@ export function orderEmails(o: Order, siteUrl: string): MailMessage[] {
       address(o),
       '',
       'What happens next',
-      ...(delivery.madeToOrder ? [delivery.madeToOrderText] : []),
       ...nextSteps(o),
-      battery.text,
       '',
       `Questions? Reply to this email or write to ${contact.email}.`,
       `${contact.businessName}, ${siteUrl.replace(/\/$/, '')}`,

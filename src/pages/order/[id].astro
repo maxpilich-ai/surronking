@@ -4,7 +4,7 @@
 // else is "not found", so order numbers can't be guessed into.
 import Page from '../../layouts/Page.astro';
 import Icon from '../../components/Icon.astro';
-import { battery, contact, delivery } from '../../data/policies.ts';
+import { contact } from '../../data/policies.ts';
 import { nextSteps } from '../../lib/checkout.ts';
 import { getDatabase } from '../../lib/db.ts';
 import { formatUsd } from '../../lib/format.ts';
@@ -48,9 +48,7 @@ const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
     {order.status === 'paid' && (
       <>
         <h2>What happens next</h2>
-        {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
         {nextSteps(order).map((line) => <p>{line}</p>)}
-        <p>{battery.text}</p>
       </>
     )}
     <p>Questions about your order? Email <a href={`mailto:${contact.email}`}>{contact.email}</a> with your order number.</p>
