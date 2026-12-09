@@ -41,3 +41,6 @@ A 390-wide phone screen at 2x needs about 800 pixels, but every photo was 1200 w
 
 **When the Hyper Bee side views arrive:** cut out if needed, add to `frame.mjs`, point
 `products.ts` at the `-v2` files, run `sizes.mjs`.
+
+The four old Light Bee X2 files (`light-bee-x2-<colour>.webp`, 1200×823) were deleted with the
+owner's yes (2026-12-08); `frame.mjs` makes the `-v2` files from the originals in `photos-new/`.
