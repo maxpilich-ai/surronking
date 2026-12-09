@@ -13,11 +13,13 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   banner on stage and dev). 5 `npm run check`. **Not yet:** its browser run, `npm run backup`: don't
   pretend they exist.
 - **Module 8 is done** (owner, 2026-12-08), with the supplier's answers: 6 to 8 weeks from order to
-  delivery; outside the lower 48 and DC we cancel and refund in full; cancelling is free until the
-  bike leaves the supplier's warehouse, then a $300 fee; the buyer pays return shipping; main parts
-  12 months, wear parts 30 days; tracking by email when it ships
-  (`notes/2026-12-08-master-audit/README.md`). **Module 9** (Google) is paused at step 1 until the
-  owner says to go on (`notes/2026-12-08-seo/`).
+  delivery; outside the lower 48 and DC we cancel and refund in full; cancel within 24 hours for the
+  price minus $50, then until the shipping notice minus $300, after it no cancelling (numbers in
+  `cancelling`); the buyer pays return shipping; main parts 12 months, wear parts 30 days; tracking
+  by email when it ships (`notes/2026-12-08-master-audit/README.md`).
+- **Module 9** (Google): steps 1 to 5 done (titles, canonical, sitemap, robots.txt, structured data,
+  share cards: `src/lib/seo.ts`). **Step 6 (Search Console, Bing) waits until the owner says go**
+  (`notes/2026-12-08-seo/`).
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 

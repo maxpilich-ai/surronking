@@ -10,7 +10,7 @@
 // Stripe itself is passed in (deps), so tests never call Stripe.
 import type { DatabaseSync } from 'node:sqlite';
 import type Stripe from 'stripe';
-import { contact, delivery, deliveryBooking, deliveryTimeText, shipping, battery } from '../data/policies.ts';
+import { cancelling, contact, delivery, deliveryBooking, deliveryTimeText, shipping, battery } from '../data/policies.ts';
 import { products, type Product } from '../data/products.ts';
 import { createRateLimiter, type RateLimiter } from './contact.ts';
 import { formatUsd } from './format.ts';
@@ -110,7 +110,7 @@ export function nextSteps(o: Pick<Order, 'outside_area'>): string[] {
   if (o.outside_area === 1) return [shipping.outsideAreaOrder];
   return [
     ...(delivery.madeToOrder ? [delivery.madeToOrderText] : []),
-    deliveryTimeText, deliveryBooking.text, shipping.noticeText, battery.text,
+    deliveryTimeText, deliveryBooking.text, shipping.noticeText, cancelling.shortText, battery.text,
   ];
 }
 

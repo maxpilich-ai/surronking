@@ -62,7 +62,7 @@ export const shipping = {
   outsideArea: "If you order from outside these areas, we'll cancel your order and refund you in full.",
   outsideAreaOrder: "Your address is outside our delivery area. We only deliver to the lower 48 US states and Washington DC, so we'll cancel your order and refund you in full.",
   /** Every order gets tracking by email when it ships (supplier, via the owner 2026-12-08; the email itself comes in Module 11). */
-  noticeText: "When your bike ships, we'll email you its tracking number and the tracking website.",
+  noticeText: "When your bike ships, we'll email you a shipping notice with its tracking number and the tracking website.",
   /** How the bike arrives. Owner's wording, 2026-12-05. */
   assembly: 'Arrives almost fully assembled. You only install the front wheel.',
 } as const;
@@ -125,10 +125,21 @@ export const returns = {
   text: "Returns are accepted within 7 days of delivery, only if the bike is unopened and in its original sealed packaging. You pay the return shipping.",
 } as const;
 
-/** Supplier's rule, via the owner 2026-12-08. */
+/**
+ * Cancelling (owner, 2026-12-08): within 24 hours of ordering, the price back minus $50
+ * (payment processing fees and costs); after that, until the shipping notice is sent, minus
+ * $300; after the shipping notice, no cancelling. The texts are built from these numbers.
+ */
+const CANCEL_WINDOW_HOURS = 24;
+const CANCEL_EARLY_FEE_USD = 50;
+const CANCEL_LATE_FEE_USD = 300;
 export const cancelling = {
-  feeUsd: 300,
-  text: "You can cancel for a full refund until your bike leaves our supplier's warehouse. After that, cancelling costs a $300 fee, taken from your refund.",
+  windowHours: CANCEL_WINDOW_HOURS,
+  earlyFeeUsd: CANCEL_EARLY_FEE_USD,
+  lateFeeUsd: CANCEL_LATE_FEE_USD,
+  text: `You can cancel within ${CANCEL_WINDOW_HOURS} hours of ordering. We refund the full price minus a $${CANCEL_EARLY_FEE_USD} fee, which covers payment processing fees and costs. After ${CANCEL_WINDOW_HOURS} hours, until we send your shipping notice, you can still cancel, and we refund the price minus a $${CANCEL_LATE_FEE_USD} fee. Once we've sent your shipping notice, orders can't be cancelled.`,
+  /** For the buyer's email and confirmation page (orders inside the delivery area). */
+  shortText: `Changed your mind? You can cancel within ${CANCEL_WINDOW_HOURS} hours of ordering for a refund of the price minus a $${CANCEL_EARLY_FEE_USD} fee. See Returns and warranty for the full rule.`,
 } as const;
 
 export const deliveryBooking = {

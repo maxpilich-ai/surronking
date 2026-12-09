@@ -141,3 +141,19 @@ the older dated sections above record what the site said before.
   website." (The email itself is built in Module 11.)
 
 With this, Module 8 is done. Module 9 is paused after its step 1.
+
+## Cancelling changed (owner, 2026-12-08, evening)
+
+Replaces the cancelling rule above. Built in `policies.ts` from three numbers (`windowHours: 24`,
+`earlyFeeUsd: 50`, `lateFeeUsd: 300`):
+
+"You can cancel within 24 hours of ordering. We refund the full price minus a $50 fee, which covers
+payment processing fees and costs. After 24 hours, until we send your shipping notice, you can still
+cancel, and we refund the price minus a $300 fee. Once we've sent your shipping notice, orders can't
+be cancelled."
+
+Shown on Returns and warranty (part of the Terms), Help and the bike pages. The tracking line now
+names the shipping notice ("When your bike ships, we'll email you a shipping notice with its
+tracking number and the tracking website."), and the buyer's email and confirmation page of an order
+inside the delivery area add: "Changed your mind? You can cancel within 24 hours of ordering for a
+refund of the price minus a $50 fee. See Returns and warranty for the full rule."

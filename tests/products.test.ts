@@ -187,7 +187,13 @@ describe('policies.ts', () => {
     assert.match(wearParts.text, new RegExp(`for ${wearParts.withinDays} days from delivery`));
     assert.ok(warranty.text.includes(wearParts.text), 'the warranty states the wear-part rule');
     assert.match(returns.text, /You pay the return shipping\.$/);
-    assert.ok(cancelling.text.includes(`$${cancelling.feeUsd} fee`), 'the fee in the text matches feeUsd');
+    assert.deepEqual([cancelling.windowHours, cancelling.earlyFeeUsd, cancelling.lateFeeUsd], [24, 50, 300], 'owner, 2026-12-08');
+    for (const part of [`within ${cancelling.windowHours} hours of ordering`, `minus a $${cancelling.earlyFeeUsd} fee`, `After ${cancelling.windowHours} hours, until we send your shipping notice`, `minus a $${cancelling.lateFeeUsd} fee`, "Once we've sent your shipping notice, orders can't be cancelled."]) {
+      assert.ok(cancelling.text.includes(part), part);
+    }
+    assert.ok(cancelling.shortText.includes(`within ${cancelling.windowHours} hours`) && cancelling.shortText.includes(`$${cancelling.earlyFeeUsd} fee`));
+    assert.doesNotMatch(`${cancelling.text} ${cancelling.shortText}`, /warehouse/, 'the old rule is gone');
+    assert.match(policies.shipping.noticeText, /shipping notice/, 'the cancel rule names the email the buyer gets');
     assert.deepEqual([delivery.minWeeks, delivery.maxWeeks], [6, 8], 'supplier, via the owner 2026-12-08');
     assert.match(returns.text, new RegExp(`within ${returns.withinDays} days of delivery`));
   });

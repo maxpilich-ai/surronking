@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, describe, test } from 'node:test';
 import Stripe from 'stripe';
-import { battery, delivery, shipping } from '../src/data/policies.ts';
+import { battery, cancelling, delivery, shipping } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
 import { handleStripeEvent, orderEmails, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
 import { createRateLimiter } from '../src/lib/contact.ts';
@@ -215,14 +215,14 @@ describe('the Stripe webhook', () => {
     const customer = out.emails.find((e) => e.to !== OWNER_MAILBOX)!;
     assert.ok(customer.text.includes(shipping.outsideAreaOrder), 'buyer is told about the delivery area');
     assert.doesNotMatch(customer.text, /Delivery takes/, 'no delivery time promised outside the area');
-    for (const line of [delivery.madeToOrderText, battery.text]) assert.ok(!customer.text.includes(line), `no "${line}" for a bike that won't come`);
+    for (const line of [delivery.madeToOrderText, battery.text, cancelling.shortText]) assert.ok(!customer.text.includes(line), `no "${line}" for a bike that won't come`);
   });
 
   test('a buyer inside the area is promised the delivery time and the shipping notice', async () => {
     const o = await startedOrder();
     const out = deliver('checkout.session.completed', paidSession(o.id));
     const customer = out.emails.find((e) => e.to !== OWNER_MAILBOX)!;
-    for (const part of [delivery.madeToOrderText, 'Delivery takes 6 to 8 weeks from your order.', shipping.noticeText, battery.text]) assert.ok(customer.text.includes(part), part);
+    for (const part of [delivery.madeToOrderText, 'Delivery takes 6 to 8 weeks from your order.', shipping.noticeText, cancelling.shortText, battery.text]) assert.ok(customer.text.includes(part), part);
     assert.ok(!customer.text.includes(shipping.outsideAreaOrder));
   });
 });
