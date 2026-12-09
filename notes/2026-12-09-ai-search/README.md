@@ -39,3 +39,28 @@ user-triggered fetchers, Google-Extended); commoncrawl.org/ccbot.
   speed, range, weight and colours, then the useful pages with their descriptions. All from the
   data files (`llmsTxt()`), made at build time.
 - Checked through the dev server: all three files answer. Tests in `tests/seo.test.ts`.
+
+## Step 3: the site read as plain text (2026-12-09)
+
+`as-text.mjs` fetched every sitemap page of the stage copy plus `/llms.txt` as plain text (no
+scripts, no images). Answering as a shopping assistant from that text only:
+
+| Question | Answer, with the sentence used |
+| --- | --- |
+| What does it sell, where? | "Surron King sells 2026 Surron electric bikes online in the United States: Hyper Bee, Light Bee X, Light Bee X2 and Ultra Bee X HP." / "We ship to the lower 48 US states and Washington DC only." |
+| Light Bee X: price, colours, delivery? | "$4,500 Tax and shipping included" / "Colour White Black Green Purple" / "Delivery takes 6 to 8 weeks from your order." |
+| Arrives damaged? | "If your bike arrives damaged in shipping, send us photos or a video within 7 days of delivery and we'll send the matching replacement parts free of charge." |
+| Warranty? | "12-month limited warranty on the main parts: the motor, controller, display, battery, frame and swing arm." |
+| Authorized dealer? | "Surron King is an independent seller, not a Surron dealer." |
+
+No two pages disagreed: every price, spec, colour, delivery time and policy is the same wherever it
+appears. Questions the text could not answer (to-do list for the owner):
+
+1. When the 12 months of warranty start (delivery or order). Wear parts say "from delivery"; main
+   parts don't.
+2. Whether the bikes are street legal. Only the Terms say "Our bikes are intended for off-road
+   use"; bike pages say nothing.
+3. Charging time of the Light Bee X and X2 ("Not given": no official figure).
+4. How fresh the prices are: no "prices checked on" date (handbook suggestion).
+5. `/llms.txt` says "Payment is by card", a claim no page makes (Stripe Checkout may also offer
+   other ways to pay). Pages say only "Pay on Stripe's secure checkout."
