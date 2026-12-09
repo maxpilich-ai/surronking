@@ -20,11 +20,12 @@ if (!['inspect', 'pay', 'abandon'].includes(mode) || !outDir) {
   process.exit(1);
 }
 const STAGE = 'http://localhost:8081';
-const BIKE = 'hyper-bee-2026';
-const COLOUR = 'Green';
+// BIKE, COLOUR, STATE, CITY, ZIP can be set in the environment to try other orders.
+const BIKE = process.env.BIKE ?? 'hyper-bee-2026';
+const COLOUR = process.env.COLOUR ?? 'Green';
 const BUYER = {
   email: 'test.buyer@example.com', name: 'Test Buyer', phone: '6125550100',
-  line1: '1 Test Street', city: 'Minneapolis', state: 'MN', zip: '55401',
+  line1: '1 Test Street', city: process.env.CITY ?? 'Minneapolis', state: process.env.STATE ?? 'MN', zip: process.env.ZIP ?? '55401',
 };
 
 const EDGE = process.platform === 'win32' ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : 'microsoft-edge';
@@ -174,6 +175,8 @@ try {
     await sleep(2000);
     if (outcome === 'confirmation') {
       console.log(`back on our page ${await page.js('location.pathname')} (key not shown)`);
+      // SAVE_ORDER_URL=<file>: keep the full link (with its key) for later checks, without printing it.
+      if (process.env.SAVE_ORDER_URL) writeFileSync(process.env.SAVE_ORDER_URL, await page.js('location.href'));
       console.log(`it says: ${await page.js(`document.querySelector('main').innerText.replace(/\\s+/g, ' ').slice(0, 500)`)}`);
     } else if (outcome === 'declined') {
       const msg = (await form.js(`(document.body.innerText.match(/[^\n]*(declin|insufficient)[^\n]*/i) || [''])[0]`)) || (await cardFrame.js(`(document.body.innerText.match(/[^\\n]*(declin|insufficient)[^\\n]*/i) || [''])[0]`))
