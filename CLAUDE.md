@@ -17,9 +17,11 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   price minus $50, then until the shipping notice minus $300, after it no cancelling (numbers in
   `cancelling`); the buyer pays return shipping; main parts 12 months, wear parts 30 days; tracking
   by email when it ships (`notes/2026-12-08-master-audit/README.md`).
-- **Module 9** (Google): steps 1 to 5 done (titles, canonical, sitemap, robots.txt, structured data,
-  share cards: `src/lib/seo.ts`). **Step 6 (Search Console, Bing) waits until the owner says go**
-  (`notes/2026-12-08-seo/`).
+- **Module 9** (Google) is done (2026-12-09): titles, canonical, sitemap, robots.txt, structured data
+  and share cards (`src/lib/seo.ts`); Google Search Console and Bing Webmaster Tools verified for
+  surronking.com on the business Gmail (DNS TXT record `google-site-verification=...` at the root:
+  never delete it). **At go-live:** submit `https://surronking.com/sitemap.xml` in both and request
+  indexing (`notes/2026-12-08-seo/README.md`).
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 

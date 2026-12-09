@@ -83,3 +83,15 @@ answer; private pages carry noindex; a made-up address answers 404. Nothing publ
   record and every other record were left alone. Google's and Cloudflare's public resolvers both
   returned it right away. Keep this record: removing it un-verifies the domain.
 - The sitemap is submitted only at go-live (Module 12).
+- 2026-12-09: the owner verified the Search Console Domain property, then added the site to Bing
+  Webmaster Tools by importing it from Search Console. Both are on the business Gmail. **Step 6 done.**
+
+## Left for go-live and after
+
+- **Go-live (Module 12):** in Search Console and Bing, submit `https://surronking.com/sitemap.xml`;
+  use URL inspection on the home page and each bike page and request indexing.
+- **Rich Results Test** on a bike page (by URL after go-live, or by pasting the page's code now):
+  confirm Google accepts `MadeToOrder`; if not, ask the owner before changing it.
+- **Weekly look** (handbook prompt) once Search Console has data.
+- **Guides** (handbook "Content that earns visits"): only with facts from sources read and the
+  owner's say.
