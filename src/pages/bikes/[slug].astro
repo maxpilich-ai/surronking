@@ -9,6 +9,7 @@ import SiteHeader from '../../components/SiteHeader.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import Icon from '../../components/Icon.astro';
 import Questions from '../../components/Questions.astro';
+import Price from '../../components/Price.astro';
 import { products } from '../../data/products.ts';
 import {
   contact, damage, delivery, includedWithEveryBike, pricing, returns, shipping, specsNotice,
@@ -70,8 +71,8 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
         <div class="details">
           <div class="title">
             <h1>{bike.name}</h1>
-            <p class="price">{formatUsd(bike.priceUsd)}</p>
-            <p class="text-small text-muted">{included.charAt(0).toUpperCase() + included.slice(1)} included. {shipping.areaShort}.</p>
+            <div class="price"><Price amount={bike.priceUsd} size="page" /></div>
+            <p class="text-small text-muted">{shipping.areaShort}.</p>
           </div>
 
           <fieldset class="colours">
@@ -128,7 +129,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
         <div class="container buy-inner">
           <div>
             <p class="buy-name text-small">{bike.name}</p>
-            <p class="buy-price">{formatUsd(bike.priceUsd)}</p>
+            <div class="buy-price"><Price amount={bike.priceUsd} size="bar" /></div>
           </div>
           <button class="button-main" type="submit">Buy</button>
         </div>
@@ -153,7 +154,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
 
   .details { display: grid; gap: var(--space-5); align-content: start; }
   .title { display: grid; gap: var(--space-1); }
-  .price { font-size: var(--text-section); font-weight: var(--weight-semibold); margin-top: var(--space-2); }
+  .price { margin-top: var(--space-2); }
 
   .colours { border: 0; margin: 0; padding: 0; }
   .colours legend { padding: 0; margin-bottom: var(--space-2); font-weight: var(--weight-medium); }
@@ -191,6 +192,5 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
   .buy-bar { position: sticky; bottom: 0; z-index: 1; background: var(--color-page); border-top: var(--border); padding-block: var(--space-3); }
   .buy-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .buy-name { color: var(--color-muted); }
-  .buy-price { font-weight: var(--weight-semibold); font-size: var(--text-lead); }
   .buy-bar .button-main { min-width: 8rem; }
 </style>

@@ -5,19 +5,17 @@
 import Page from '../layouts/Page.astro';
 import { brand, products } from '../data/products.ts';
 import { specsNotice } from '../data/policies.ts';
-import { formatUsd } from '../lib/format.ts';
 import { compareRows, shortName } from '../lib/specs.ts';
-import { included } from '../lib/help.ts';
+import Price from '../components/Price.astro';
 
 const rows = [
-  { label: 'Price', values: products.map((p) => formatUsd(p.priceUsd)) },
   ...compareRows(products),
   { label: 'Colours', values: products.map((p) => p.colours.map((c) => c.name).join(', ')) },
 ];
 const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name === p.defaultColour) ?? p.colours[0])?.photo;
 ---
 <Page heading="Compare the bikes" description={`The ${products.length} bikes side by side: price, top speed, range, weight, motor and battery.`}
-  lead={`Prices include ${included}.`}>
+>
   <div class="table-wrap" role="region" aria-labelledby="compare-caption" tabindex="0">
     <table>
       <caption id="compare-caption" class="sr-only">The bikes side by side</caption>
@@ -39,6 +37,10 @@ const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name 
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <th scope="row">Price</th>
+          {products.map((p) => <td><Price amount={p.priceUsd} stacked /></td>)}
+        </tr>
         {rows.map((r) => (
           <tr>
             <th scope="row">{r.label}</th>

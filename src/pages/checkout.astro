@@ -9,6 +9,7 @@ import SiteFooter from '../components/SiteFooter.astro';
 import { products } from '../data/products.ts';
 import { contact } from '../data/policies.ts';
 import { formatUsd } from '../lib/format.ts';
+import { includedNote } from '../lib/help.ts';
 
 let bikeName = '';
 let colourName = '';
@@ -30,7 +31,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
   <main class="container section stack measure">
     <h1>Checkout opens soon</h1>
     {bikeName ? (
-      <p class="text-lead">You picked the {bikeName} in {colourName}, {price}.</p>
+      <p class="text-lead">You picked the {bikeName} in {colourName}, {price} ({includedNote.toLowerCase()}).</p>
     ) : (
       <p class="text-lead">No bike was picked.</p>
     )}

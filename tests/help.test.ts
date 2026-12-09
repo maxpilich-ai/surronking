@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { about, cancelling, damage, defectiveParts, registration, returns, warranty } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
-import { allQuestionIds, helpGroups, questions } from '../src/lib/help.ts';
+import { allQuestionIds, helpGroups, includedNote, questions } from '../src/lib/help.ts';
 import { compareLabels, compareRows, specRows } from '../src/lib/specs.ts';
 
 describe('help answers', () => {
@@ -28,6 +28,12 @@ describe('help answers', () => {
       const text = `${q.q} ${q.a}`.replace(about.independentText, '');
       assert.doesNotMatch(text, /\bin stock\b|ships? from|shipped from|worldwide|international|dealer|authori[sz]ed/i, q.id);
     }
+  });
+});
+
+describe('the note next to every price (owner, 2026-12-08)', () => {
+  test('reads "Tax and shipping included"', () => {
+    assert.equal(includedNote, 'Tax and shipping included');
   });
 });
 

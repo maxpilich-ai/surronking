@@ -9,6 +9,8 @@ import {
 export interface Question { id: string; q: string; a: string }
 
 export const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
+/** The short line shown next to every price, e.g. "Tax and shipping included". Empty if nothing is included. */
+export const includedNote = included ? `${included.charAt(0).toUpperCase()}${included.slice(1)} included` : '';
 export const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
