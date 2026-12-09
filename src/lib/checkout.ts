@@ -101,6 +101,16 @@ const address = (o: Order) =>
   [o.ship_name, o.ship_line1, o.ship_line2, [o.ship_city, o.ship_state, o.ship_postal_code].filter(Boolean).join(' '), o.ship_country]
     .filter(Boolean).join('\n');
 
+/**
+ * Delivery lines of "What happens next", for the buyer's email and the confirmation page.
+ * An address outside the delivery area gets the owner's wording instead of the delivery time.
+ */
+export function nextSteps(o: Pick<Order, 'outside_area'>): string[] {
+  return o.outside_area === 1
+    ? [shipping.outsideAreaOrder]
+    : [`Delivery takes ${weeks}.`, deliveryBooking.text, shipping.noticeText];
+}
+
 /** The customer's confirmation and the owner's notice for a paid order. */
 export function orderEmails(o: Order, siteUrl: string): MailMessage[] {
   const what = `${o.bike_name}, ${o.colour}`;
@@ -120,8 +130,7 @@ export function orderEmails(o: Order, siteUrl: string): MailMessage[] {
       '',
       'What happens next',
       ...(delivery.madeToOrder ? [delivery.madeToOrderText] : []),
-      `Delivery takes ${weeks}.`,
-      deliveryBooking.text,
+      ...nextSteps(o),
       battery.text,
       '',
       `Questions? Reply to this email or write to ${contact.email}.`,
@@ -136,7 +145,7 @@ export function orderEmails(o: Order, siteUrl: string): MailMessage[] {
     text: [
       ...(outside ? [
         `This address is outside the delivery area (${shipping.areaShort}).`,
-        `Policy: "${shipping.outsideArea}" Refund it in the Stripe Dashboard.`,
+        "Contact the buyer about delivery. If it can't be delivered, refund in full in the Stripe Dashboard.",
         '',
       ] : []),
       `Order: ${o.id}`,

@@ -198,7 +198,8 @@ describe('policies.ts', () => {
     assert.match(shipping.destination, /^We ship to the lower 48 US states and Washington DC only\. /);
     for (const name of ['Alaska', 'Hawaii', 'Puerto Rico', 'territories']) assert.match(shipping.destination, new RegExp(name));
     assert.equal(shipping.areaShort, 'Lower 48 US states and Washington DC only');
-    assert.equal(shipping.outsideArea, "If you order from outside these areas, we'll cancel and refund your order.");
+    assert.equal(shipping.outsideArea, "If your address is outside our usual delivery area, we'll contact you about delivery. If we can't deliver, we'll refund you in full.");
+    assert.equal(shipping.outsideAreaOrder, "Your address is outside our usual delivery area. We'll contact you about delivery. If we can't deliver, we'll refund you in full.");
   });
 
   test("the registration letter is the owner's wording (2026-12-06)", () => {

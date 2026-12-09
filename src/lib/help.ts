@@ -18,7 +18,7 @@ const all = {
   order: { q: 'How do I order?', a: `Choose your bike and colour, then pay on Stripe's secure checkout. The price you see includes ${included}.` },
   cancel: { q: 'Can I cancel my order?', a: cancelling.text },
   where: { q: 'Where do you deliver?', a: `${shipping.destination} ${shipping.outsideArea}` },
-  howLong: { q: 'How long does delivery take?', a: `${delivery.madeToOrder ? 'Every bike is made to order. ' : ''}Delivery takes ${weeks}. ${deliveryBooking.text}` },
+  howLong: { q: 'How long does delivery take?', a: `${delivery.madeToOrder ? 'Every bike is made to order. ' : ''}Delivery takes ${weeks}. ${deliveryBooking.text} ${shipping.noticeText}` },
   booking: { q: 'How is delivery booked?', a: deliveryBooking.text },
   arrives: { q: 'How does the bike arrive?', a: `${shipping.assembly} Every bike comes with ${includedWithEveryBike.map(lower).join(' and ')}.` },
   firstDay: { q: 'What should I do when it arrives?', a: battery.text },

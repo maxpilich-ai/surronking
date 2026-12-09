@@ -17,6 +17,7 @@ const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name 
 ---
 <Page heading="Compare the bikes" description={`The ${products.length} bikes side by side: price, top speed, range, weight, motor and battery.`}
 >
+  <p class="text-small text-muted swipe">Swipe the table sideways to see every bike.</p>
   <div class="table-wrap" role="region" aria-labelledby="compare-caption" tabindex="0">
     <table>
       <caption id="compare-caption" class="sr-only">The bikes side by side</caption>
@@ -51,7 +52,7 @@ const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name 
       </tbody>
     </table>
   </div>
-  <p class="text-small text-muted note"><span class="swipe">Swipe the table sideways to see every bike. </span>{specsNotice.text}</p>
+  <p class="text-small text-muted note">{specsNotice.text}</p>
 </Page>
 
 <style>
@@ -70,5 +71,6 @@ const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name 
   tbody th, thead td { position: sticky; left: 0; background: var(--color-page); }
   .missing { color: var(--color-muted); }
   .note { margin-top: var(--space-4); }
+  .swipe { margin-bottom: var(--space-3); }
   @media (min-width: 64rem) { .swipe { display: none; } }
 </style>

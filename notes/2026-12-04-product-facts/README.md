@@ -98,3 +98,9 @@ arrives. `extract.ts` knows these three colours are not on the old page.
 
 The owner made Blue the Hyper Bee's default colour instead of Yellow, until straight side-view
 photos arrive. `extract.ts` no longer flags it (`ownerDefaultColour`).
+
+## 2026-12-08: torque in lb-ft
+
+The owner chose to show every torque figure in lb-ft, each bike keeping its own label (wheel or
+max torque). The Hyper Bee's 185 N·m (spec sheet) is shown as 136 lb-ft (185 x 0.7376 = 136.4).
+`extract.ts` doesn't read torque, so it has nothing to report.

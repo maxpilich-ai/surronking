@@ -12,10 +12,12 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   database reads, else 503. 4 Stage copy (`npm run stage`, port 8081, own data, `MAIL_MODE=log`, red
   banner on stage and dev). 5 `npm run check`. **Not yet:** its browser run, `npm run backup`: don't
   pretend they exist.
-- **Module 8 is NOT finished** (owner, 2026-12-08): it waits for the supplier's answers to findings
-  7, 8, 9 and 11 in `notes/2026-12-08-master-audit/README.md` (outside-area orders, shipping notice
-  and tracking, torque units, the buyer questions). Don't guess or change those policies, texts or
-  figures until the owner gives her answers.
+- **Module 8 is NOT finished** (owner, 2026-12-08): it waits for the supplier's answers to four
+  questions: cancelling before shipping, when the 4 to 8 weeks start, how returns work, and the
+  30-day defective-parts rule versus the 12-month warranty. Don't guess or change those policies
+  until the owner gives her answers. Answered on 2026-12-08: outside-area orders, the shipping email
+  with tracking, reply time, "we" on the About page, torque in lb-ft
+  (`notes/2026-12-08-master-audit/README.md`).
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 

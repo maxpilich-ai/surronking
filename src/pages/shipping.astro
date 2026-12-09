@@ -14,6 +14,7 @@ const how = [shipping.tracked && 'tracked', shipping.insured && 'insured'].filte
     <h2>Delivery time</h2>
     {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
     <p>Delivery takes {weeks}.</p>
+    <p>{shipping.noticeText}</p>
 
     <h2>Where we deliver</h2>
     <p>{shipping.destination}</p>

@@ -4,10 +4,11 @@
 // else is "not found", so order numbers can't be guessed into.
 import Page from '../../layouts/Page.astro';
 import Icon from '../../components/Icon.astro';
-import { battery, contact, delivery, deliveryBooking } from '../../data/policies.ts';
+import { battery, contact, delivery } from '../../data/policies.ts';
+import { nextSteps } from '../../lib/checkout.ts';
 import { getDatabase } from '../../lib/db.ts';
 import { formatUsd } from '../../lib/format.ts';
-import { includedNote, weeks } from '../../lib/help.ts';
+import { includedNote } from '../../lib/help.ts';
 import { getOrderWithKey } from '../../lib/orders.ts';
 
 const key = Astro.url.searchParams.get('key') ?? '';
@@ -40,7 +41,7 @@ const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
     <dl class="summary">
       <div><dt>Order</dt><dd>{order.id}</dd></div>
       <div><dt>Bike</dt><dd>{what}</dd></div>
-      <div><dt>{order.status === 'paid' ? 'Paid' : 'Price'}</dt><dd>{price} <span class="text-small text-muted">{includedNote}</span></dd></div>
+      <div><dt>{order.status === 'paid' ? 'Paid' : 'Price'}</dt><dd>{price} <span class="text-muted">({includedNote.toLowerCase()})</span></dd></div>
       {order.status === 'paid' && place && <div><dt>Delivery to</dt><dd>{order.ship_name ? `${order.ship_name}, ` : ''}{place}</dd></div>}
     </dl>
 
@@ -48,7 +49,7 @@ const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
       <>
         <h2>What happens next</h2>
         {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
-        <p>Delivery takes {weeks}. {deliveryBooking.text}</p>
+        {nextSteps(order).map((line) => <p>{line}</p>)}
         <p>{battery.text}</p>
       </>
     )}

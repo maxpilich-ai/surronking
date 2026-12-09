@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, describe, test } from 'node:test';
 import Stripe from 'stripe';
+import { shipping } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
 import { handleStripeEvent, orderEmails, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
 import { createRateLimiter } from '../src/lib/contact.ts';
@@ -211,6 +212,17 @@ describe('the Stripe webhook', () => {
     assert.equal(getOrder(db, o.id)!.outside_area, 1);
     const owner = out.emails.find((e) => e.to === OWNER_MAILBOX)!;
     assert.match(owner.subject, /^CHECK: outside delivery area/);
+    const customer = out.emails.find((e) => e.to !== OWNER_MAILBOX)!;
+    assert.ok(customer.text.includes(shipping.outsideAreaOrder), 'buyer is told about the delivery area');
+    assert.doesNotMatch(customer.text, /Delivery takes/, 'no delivery time promised outside the area');
+  });
+
+  test('a buyer inside the area is promised the delivery time and the shipping notice', async () => {
+    const o = await startedOrder();
+    const out = deliver('checkout.session.completed', paidSession(o.id));
+    const customer = out.emails.find((e) => e.to !== OWNER_MAILBOX)!;
+    for (const part of ['Delivery takes 4 to 8 weeks.', shipping.noticeText]) assert.ok(customer.text.includes(part), part);
+    assert.ok(!customer.text.includes(shipping.outsideAreaOrder));
   });
 });
 

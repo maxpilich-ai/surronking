@@ -2,7 +2,7 @@
 // dist/client, which the Node adapter serves first). See src/lib/request-guard.ts.
 import { defineMiddleware } from 'astro:middleware';
 import { loadConfig } from './lib/config.ts';
-import { guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
+import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
 
 const config = loadConfig();
 
@@ -33,7 +33,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   context.locals.visitorIp = result.visitorIp;
   context.locals.secure = result.secure;
-  const response = await next();
+  let response = await next();
+  // A redirect made with Response.redirect() has locked headers: copy it first.
+  try { response.headers.set('X-Probe', '1'); response.headers.delete('X-Probe'); }
+  catch { response = new Response(response.body, response); }
   if (result.noindex) response.headers.set('X-Robots-Tag', 'noindex');
+  addSecurityHeaders(response.headers);
   return response;
 });

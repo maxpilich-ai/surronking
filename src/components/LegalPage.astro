@@ -1,16 +1,18 @@
 ---
 // The body of /privacy and /terms: sections from policies.ts, in order.
-import type { LegalSection } from '../data/policies.ts';
+import { contact, type LegalSection } from '../data/policies.ts';
 
 interface Props { sections: readonly LegalSection[]; updated: string }
 const { sections, updated } = Astro.props;
+// Our email address in the text becomes a mail link.
+const parts = (p: string) => p.split(contact.email);
 const updatedText = new Date(`${updated}T12:00:00Z`).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 ---
 <div class="prose">
   {sections.map((s) => (
     <>
       <h2>{s.heading}</h2>
-      {s.paragraphs.map((p) => <p>{p}</p>)}
+      {s.paragraphs.map((p) => <p>{parts(p).map((t, i) => <>{i > 0 && <a href={`mailto:${contact.email}`}>{contact.email}</a>}{t}</>)}</p>)}
       {s.links && <p>See {s.links.map((l, i) => <>{i > 0 && ', '}<a href={l.href}>{l.text}</a></>)}.</p>}
     </>
   ))}

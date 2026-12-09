@@ -14,6 +14,6 @@ import { weeks } from '../lib/help.ts';
     <p>Delivery takes {weeks}. See <a href="/shipping">Shipping and delivery</a> and <a href="/returns">Returns and warranty</a>.</p>
 
     <h2>Get in touch</h2>
-    <p>Email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>
+    <p>Email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>. {contact.replyText}</p>
   </div>
 </Page>

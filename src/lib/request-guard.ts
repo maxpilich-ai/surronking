@@ -83,3 +83,22 @@ export function guardRequest(input: GuardInput, settings: GuardSettings): GuardR
     noindex: !PUBLIC_HOSTS.includes(hostname),
   };
 }
+
+/**
+ * Headers on every page and endpoint answer (master audit, 2026-12-08). No other site may
+ * show ours in a frame; forms may only post to us, and Buy's redirect to Stripe Checkout
+ * (form-action also covers redirects); the browser may not guess file types; other sites
+ * only learn our domain from links, never full addresses. A page that set its own value
+ * (the order page's no-referrer) keeps it.
+ */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self' https://checkout.stripe.com",
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
+/** Adds SECURITY_HEADERS to a response, keeping any the page set itself. */
+export function addSecurityHeaders(headers: Headers): void {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(name)) headers.set(name, value);
+}

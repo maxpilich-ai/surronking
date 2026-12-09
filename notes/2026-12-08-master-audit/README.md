@@ -85,10 +85,35 @@ Need the owner (facts or decisions):
     "Washington DC" vs "Washington, DC"; the Light Bee X and Ultra Bee app wording.
 12. Already known: Hyper Bee side-view photos; Stripe page branding (Dashboard).
 
+## Owner's answers and what changed (2026-12-08)
+
+- **7, outside-area orders:** the buyer's email and confirmation page now say, in the owner's words,
+  "Your address is outside our usual delivery area. We'll contact you about delivery. If we can't
+  deliver, we'll refund you in full." (`shipping.outsideAreaOrder`), instead of the delivery time.
+  The Shipping, Help, Terms and bike pages say the same in general form (`shipping.outsideArea`).
+  The owner's notice says to contact the buyer, and refund in full if it can't be delivered.
+- **8, shipping notice:** "When your bike ships, we'll email you a shipping notice with the tracking
+  number." (`shipping.noticeText`) in the buyer's email, the confirmation page, Shipping and Help.
+  The email itself is built in Module 11.
+- **9, torque:** all in lb-ft, each bike keeping its own label (wheel or max). Hyper Bee: 185 N·m
+  shown as 136 lb-ft.
+- **11, partly:** "We reply within one business day." (`contact.replyText`) on Contact, About and
+  Help. About says "we": "We're Surron King, a small independent shop. Max runs it and rides a
+  Surron Ultra Bee."
+- **10:** the repository stays public for now (owner).
+- **1 to 6 fixed:** our own 404 page; gap above Questions on bike pages; the "New" link is 30 px
+  tall; security headers on every page and endpoint (`SECURITY_HEADERS` in
+  `src/lib/request-guard.ts`: no framing, `nosniff`, a referrer policy, forms only to us and
+  Stripe Checkout); the swipe hint above the Compare table; "$3,100 (tax and shipping included)" on
+  the order page; "All 4 bikes are 2026 models."; mail links on Terms and Privacy.
+- Checked on stage: the sweep again (only the known false alarms), a paid Alaska test order (new
+  wording on the page and in both emails; Buy still reaches Stripe with the new headers).
+  `strip.mjs` puts parts of screenshots side by side.
+
 ## Module 8 is not finished (owner, 2026-12-08)
 
-Module 8 stays open until the owner's **supplier answers findings 7, 8, 9 and 11** above
-(outside-area orders, the shipping notice and tracking, torque units, and the buyer questions in 11).
-Until the owner passes on her answers, nobody guesses or changes those policies, texts or figures in
-`policies.ts`, `products.ts`, `help.ts`, the pages or the order emails. Findings 1 to 6 (code only)
-and 10 and 12 (owner's own settings) are separate.
+Module 8 stays open until the owner's **supplier answers four questions**: cancelling before
+shipping, when the 4 to 8 weeks start, how returns work (and what "shipping costs" means when
+shipping is in the price), and the 30-day defective-parts rule versus the 12-month warranty. Until
+the owner passes on her answers, nobody guesses or changes those policies or texts in `policies.ts`,
+`help.ts`, the pages or the order emails.

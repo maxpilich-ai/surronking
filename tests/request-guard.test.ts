@@ -1,7 +1,7 @@
 // The server's four rules behind the Cloudflare Tunnel (handbook, Module 5).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, type GuardSettings } from '../src/lib/request-guard.ts';
+import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, type GuardSettings } from '../src/lib/request-guard.ts';
 
 const live: GuardSettings = {
   allowedHosts: ['surronking.com', 'www.surronking.com', 'new.surronking.com', 'localhost', '127.0.0.1'],
@@ -86,5 +86,17 @@ describe('isCrossSiteSubmission (replaces Astro checkOrigin)', () => {
     for (const method of ['GET', 'HEAD', 'OPTIONS']) {
       assert.equal(isCrossSiteSubmission(method, h({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' }), 'surronking.com'), false, method);
     }
+  });
+});
+
+describe('addSecurityHeaders', () => {
+  test('no framing, no type guessing, a referrer policy; a page keeps its own value', () => {
+    const headers = new Headers({ 'Referrer-Policy': 'no-referrer' });
+    addSecurityHeaders(headers);
+    assert.equal(headers.get('X-Frame-Options'), 'DENY');
+    assert.equal(headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.match(headers.get('Content-Security-Policy') ?? '', /frame-ancestors 'none'/);
+    assert.match(headers.get('Content-Security-Policy') ?? '', /form-action 'self' https:\/\/checkout\.stripe\.com/);
+    assert.equal(headers.get('Referrer-Policy'), 'no-referrer');
   });
 });

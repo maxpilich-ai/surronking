@@ -108,7 +108,7 @@ const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warra
 
     <section id="bikes" class="container section bikes" aria-labelledby="bikes-title">
       <h2 id="bikes-title">The bikes</h2>
-      <p class="text-muted">{products.length} bikes, all {years} models. Prices include {included}.</p>
+      <p class="text-muted">All {products.length} bikes are {years} models. Prices include {included}.</p>
       <ul class="bike-grid">
         {products.map((p) => {
           const photo = photoOf(p);
@@ -164,7 +164,7 @@ const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warra
   .hero-photo { padding: var(--space-3); }
   .hero-photo img { aspect-ratio: 16 / 10; }
   .hero-text { display: grid; gap: var(--space-4); justify-items: start; }
-  .hero-label { font-size: var(--text-small); font-weight: 600; }
+  .hero-label { display: inline-block; padding-block: var(--space-1); font-size: var(--text-small); font-weight: 600; } /* 24px+ tap target */
   @media (min-width: 64rem) {
     .hero { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--space-6); padding-top: var(--space-6); }
     .hero-photo { order: 2; }

@@ -50,8 +50,15 @@ export const shipping = {
   areaShort: 'Lower 48 US states and Washington DC only',
   /** First sentence is the owner's wording, word for word (2026-12-06). */
   destination: 'We ship to the lower 48 US states and Washington DC only. No Alaska, Hawaii, Puerto Rico or other US territories.',
-  /** Owner's wording, word for word (2026-12-06). */
-  outsideArea: "If you order from outside these areas, we'll cancel and refund your order.",
+  /**
+   * Orders from outside these areas (owner, 2026-12-08: the whole site says the same thing).
+   * `outsideArea` is for the general pages; `outsideAreaOrder` is the owner's wording, word
+   * for word, for the buyer's email and confirmation page of such an order.
+   */
+  outsideArea: "If your address is outside our usual delivery area, we'll contact you about delivery. If we can't deliver, we'll refund you in full.",
+  outsideAreaOrder: "Your address is outside our usual delivery area. We'll contact you about delivery. If we can't deliver, we'll refund you in full.",
+  /** What the buyer gets when the bike ships (owner, 2026-12-08; the email itself comes in Module 11). */
+  noticeText: "When your bike ships, we'll email you a shipping notice with the tracking number.",
   /** How the bike arrives. Owner's wording, 2026-12-05. */
   assembly: 'Arrives almost fully assembled. You only install the front wheel.',
 } as const;
@@ -74,7 +81,8 @@ export const includedWithEveryBike = ['A small maintenance kit'] as const;
  * the Surron logo as its logo (Surron has its own US dealers). (Owner, 2026-12-05.)
  */
 export const about = {
-  owner: "I'm Max. I run Surron King myself, and I ride a Surron Ultra Bee.",
+  /** Owner, 2026-12-08: the site says "we", never "I". */
+  owner: "We're Surron King, a small independent shop. Max runs it and rides a Surron Ultra Bee.",
   independentSeller: true,
   /** Shown in every page footer. Follows from the owner's rule above. */
   independentText: 'Surron King is an independent seller, not a Surron dealer.',
@@ -88,6 +96,8 @@ export const about = {
 export const contact = {
   businessName: 'Surron King',
   email: 'hello@surronking.com',
+  /** Owner's wording, word for word (2026-12-08). */
+  replyText: 'We reply within one business day.',
 } as const;
 
 // ---- The supplier's rules (owner, 2026-12-05), word for word ---------------

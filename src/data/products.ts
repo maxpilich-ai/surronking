@@ -120,7 +120,8 @@ export const products: Product[] = [
     // 2 h from 20% to 80%, SWC.
     motorKw: 8,
     motorKwIsPeak: true,
-    torque: { value: 185, unit: 'Nm', what: 'wheel torque' },
+    // All torque in lb-ft (owner, 2026-12-08): 185 N·m x 0.7376 = 136.4, shown as 136.
+    torque: { value: 136, unit: 'lb-ft', what: 'wheel torque' },
     rangeMiles: 35,
     topSpeedMph: 40,
     weightLbs: 86,
