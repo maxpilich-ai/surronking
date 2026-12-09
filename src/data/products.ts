@@ -99,7 +99,40 @@ export interface Product {
 // were made smaller with notes/2026-12-05-supplier-photos/resize.mjs.
 const photo = (colour: string, file: string, width: number, height: number): Photo => ({ src: `/photos/${file}`, width, height, shows: colour });
 
+// Listed in this order everywhere (owner, 2026-12-08): Hyper Bee, Light Bee X,
+// Light Bee X2, Ultra Bee X HP, lowest price first.
 export const products: Product[] = [
+  {
+    // Renamed from "Hyper Bee X" (owner, 2026-12-05). The new site is not
+    // live yet, so the slug changes with it.
+    slug: 'hyper-bee-2026',
+    name: `2026 ${brand} Hyper Bee`,
+    modelYear: 2026,
+    priceUsd: 3100,
+    // Spec sheet: 8000 W peak, 185 N·m, 65 km/h, 56 km, 39 kg, 58 V 22 Ah,
+    // 2 h from 20% to 80%, SWC.
+    motorKw: 8,
+    motorKwIsPeak: true,
+    torque: { value: 185, unit: 'Nm', what: 'wheel torque' },
+    rangeMiles: 35,
+    topSpeedMph: 40,
+    weightLbs: 86,
+    battery: { volts: 58, ampHours: 22 },
+    charge: { hours: 2, fromPercent: 20, toPercent: 80 },
+    features: ['Surron Wheelie Control (SWC)'],
+    // The supplier's colour names (owner, 2026-12-05; were "Yellow / Black",
+    // "Black / Blue", "Black / Green"). Swatches match the photos.
+    colours: [
+      { name: 'Yellow', swatch: ['#f2d81e', '#1a1a1a'], photo: photo('Yellow', 'hyper-bee-2026-yellow-black.webp', 1126, 756) },
+      { name: 'Blue', swatch: ['#1a1a1a', '#74d1d1'], photo: photo('Blue', 'hyper-bee-2026-black-blue.webp', 1126, 756) },
+      { name: 'Green', swatch: ['#1a1a1a', '#b5e64a'], photo: photo('Green', 'hyper-bee-2026-black-green.webp', 1126, 756) },
+    ],
+    // Blue, not Yellow, for now (owner, 2026-12-08), until straight side-view
+    // photos arrive in photos-new/.
+    defaultColour: 'Blue',
+    summary: 'The 2026 Hyper Bee, the lightest bike we sell, in Yellow, Blue or Green.',
+    legacyPaymentLink: 'https://buy.stripe.com/3cI3cu1O3akX9xPgSs5gc07',
+  },
   {
     slug: 'light-bee-x-2026',
     name: `2026 ${brand} Light Bee X`,
@@ -136,67 +169,6 @@ export const products: Product[] = [
     legacyPaymentLink: 'https://buy.stripe.com/fZu7sK8crbp19xP59K5gc09',
   },
   {
-    slug: 'ultra-bee-x-hp-2026',
-    name: `2026 ${brand} Ultra Bee X HP`,
-    modelYear: 2026,
-    priceUsd: 5900,
-    // Owner's figures of 2026-12-05 (no spec sheet received for this bike).
-    motorKw: 21.5,
-    motorKwIsPeak: false,
-    boost: { name: 'Turbo', kw: 24.5, aboutSeconds: 10 },
-    torque: { value: 384, unit: 'lb-ft', what: 'max torque' },
-    acceleration: [{ toMph: 31, seconds: 1.84 }],
-    rangeMiles: 71,
-    rangeUpTo: true,
-    rangeAtMph: 31,
-    topSpeedMph: 59,
-    weightLbs: 195,
-    battery: { volts: 74, ampHours: 60 },
-    charge: { hours: 2.5, fromPercent: 20, toPercent: 80 },
-    features: ['Surron Wheelie Control (SWC)', 'App controlled'],
-    // Desert Brown replaced Sandstorm Tan (owner, 2026-12-05).
-    colours: [
-      // The supplier's photos with their built-in tan fade lifted off
-      // (notes/2026-12-07-photo-cutouts/cutout.mjs), so they match the others.
-      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown-cutout.webp', 1120, 640) },
-      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black-cutout.webp', 1120, 640) },
-    ],
-    defaultColour: 'Desert Brown',
-    summary: 'The 2026 Ultra Bee X HP, the most powerful bike we sell, in Desert Brown or Carbon Black.',
-    legacyPaymentLink: 'https://buy.stripe.com/dRm9ASfET78L9xPgSs5gc08',
-  },
-  {
-    // Renamed from "Hyper Bee X" (owner, 2026-12-05). The new site is not
-    // live yet, so the slug changes with it.
-    slug: 'hyper-bee-2026',
-    name: `2026 ${brand} Hyper Bee`,
-    modelYear: 2026,
-    priceUsd: 3100,
-    // Spec sheet: 8000 W peak, 185 N·m, 65 km/h, 56 km, 39 kg, 58 V 22 Ah,
-    // 2 h from 20% to 80%, SWC.
-    motorKw: 8,
-    motorKwIsPeak: true,
-    torque: { value: 185, unit: 'Nm', what: 'wheel torque' },
-    rangeMiles: 35,
-    topSpeedMph: 40,
-    weightLbs: 86,
-    battery: { volts: 58, ampHours: 22 },
-    charge: { hours: 2, fromPercent: 20, toPercent: 80 },
-    features: ['Surron Wheelie Control (SWC)'],
-    // The supplier's colour names (owner, 2026-12-05; were "Yellow / Black",
-    // "Black / Blue", "Black / Green"). Swatches match the photos.
-    colours: [
-      { name: 'Yellow', swatch: ['#f2d81e', '#1a1a1a'], photo: photo('Yellow', 'hyper-bee-2026-yellow-black.webp', 1126, 756) },
-      { name: 'Blue', swatch: ['#1a1a1a', '#74d1d1'], photo: photo('Blue', 'hyper-bee-2026-black-blue.webp', 1126, 756) },
-      { name: 'Green', swatch: ['#1a1a1a', '#b5e64a'], photo: photo('Green', 'hyper-bee-2026-black-green.webp', 1126, 756) },
-    ],
-    // Blue, not Yellow, for now (owner, 2026-12-08), until straight side-view
-    // photos arrive in photos-new/.
-    defaultColour: 'Blue',
-    summary: 'The 2026 Hyper Bee, the lightest bike we sell, in Yellow, Blue or Green.',
-    legacyPaymentLink: 'https://buy.stripe.com/3cI3cu1O3akX9xPgSs5gc07',
-  },
-  {
     // Added 2026-12-05 (owner): price, Stripe link, colours and figures. No
     // spec sheet received, so the figures are unchecked
     // (notes/2026-12-05-light-bee-x2/README.md).
@@ -226,5 +198,35 @@ export const products: Product[] = [
     defaultColour: 'Glacier White',
     summary: 'The 2026 Light Bee X2, in Glacier White, Desert Brown, Midnight Black or Spruce Green.',
     legacyPaymentLink: 'https://buy.stripe.com/fZufZg78n9gTcK145G5gc0a',
+  },
+  {
+    slug: 'ultra-bee-x-hp-2026',
+    name: `2026 ${brand} Ultra Bee X HP`,
+    modelYear: 2026,
+    priceUsd: 5900,
+    // Owner's figures of 2026-12-05 (no spec sheet received for this bike).
+    motorKw: 21.5,
+    motorKwIsPeak: false,
+    boost: { name: 'Turbo', kw: 24.5, aboutSeconds: 10 },
+    torque: { value: 384, unit: 'lb-ft', what: 'max torque' },
+    acceleration: [{ toMph: 31, seconds: 1.84 }],
+    rangeMiles: 71,
+    rangeUpTo: true,
+    rangeAtMph: 31,
+    topSpeedMph: 59,
+    weightLbs: 195,
+    battery: { volts: 74, ampHours: 60 },
+    charge: { hours: 2.5, fromPercent: 20, toPercent: 80 },
+    features: ['Surron Wheelie Control (SWC)', 'App controlled'],
+    // Desert Brown replaced Sandstorm Tan (owner, 2026-12-05).
+    colours: [
+      // The supplier's photos with their built-in tan fade lifted off
+      // (notes/2026-12-07-photo-cutouts/cutout.mjs), so they match the others.
+      { name: 'Desert Brown', swatch: ['#8a7a68'], photo: photo('Desert Brown', 'ultra-bee-2026-desert-brown-cutout.webp', 1120, 640) },
+      { name: 'Carbon Black', swatch: ['#1a1a1a'], photo: photo('Carbon Black', 'ultra-bee-2026-carbon-black-cutout.webp', 1120, 640) },
+    ],
+    defaultColour: 'Desert Brown',
+    summary: 'The 2026 Ultra Bee X HP, the most powerful bike we sell, in Desert Brown or Carbon Black.',
+    legacyPaymentLink: 'https://buy.stripe.com/dRm9ASfET78L9xPgSs5gc08',
   },
 ];

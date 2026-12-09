@@ -29,6 +29,10 @@ function imageSize(b: Buffer): { width: number; height: number } | null {
 }
 
 describe('products.ts', () => {
+  test("lists the bikes in the owner's order: Hyper Bee, Light Bee X, Light Bee X2, Ultra Bee X HP (2026-12-08)", () => {
+    assert.deepEqual(products.map((p) => p.slug), ['hyper-bee-2026', 'light-bee-x-2026', 'light-bee-x2-2026', 'ultra-bee-x-hp-2026']);
+  });
+
   test('has at least one bike', () => {
     assert.ok(products.length > 0);
   });
