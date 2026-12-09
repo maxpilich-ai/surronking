@@ -6,7 +6,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ConfigError, assertDataDirOutside, loadConfig } from './lib/config.ts';
-import { DATABASE_FILE, DatabaseError, openDatabase, schemaVersion } from './lib/db.ts';
+import { DATABASE_FILE, DatabaseError, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
+import { retention } from './data/policies.ts';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const serverEntry = path.join(projectRoot, 'dist', 'server', 'entry.mjs');
@@ -21,11 +22,25 @@ try {
   // Create or upgrade the database now, then close: the site opens its own.
   const db = openDatabase(config.dataDir);
   const version = schemaVersion(db);
+  const pruned = pruneMailLog(db, retention.messageYears);
   db.close();
   console.log(
     `surronking: starting the ${config.siteCopy.toUpperCase()} copy at http://${config.host}:${config.port}  mail: ${config.mailMode}\n` +
-      `surronking: database ${path.join(config.dataDir, DATABASE_FILE)} (version ${version})`,
+      `surronking: database ${path.join(config.dataDir, DATABASE_FILE)} (version ${version})` +
+      `, email log: ${pruned} entr${pruned === 1 ? 'y' : 'ies'} older than ${retention.messageYears} years removed`,
   );
+  // Keep removing old email-log entries once a day while the site runs.
+  const dataDir = config.dataDir;
+  setInterval(() => {
+    try {
+      const daily = openDatabase(dataDir);
+      const n = pruneMailLog(daily, retention.messageYears);
+      daily.close();
+      if (n) console.log(`surronking: email log: ${n} entr${n === 1 ? 'y' : 'ies'} older than ${retention.messageYears} years removed`);
+    } catch (error) {
+      console.error(`surronking: could not prune the email log: ${(error as Error).message}`);
+    }
+  }, 24 * 60 * 60 * 1000).unref();
 } catch (error) {
   if (error instanceof ConfigError) {
     console.error(`surronking: cannot start.\n${error.message}`);

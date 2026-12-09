@@ -85,3 +85,9 @@ running.
 
 To keep "messages: 2 years" true: Gmail messages are deleted by the owner; the site's own email
 log (`mail_log`, its subjects carry the sender's name) gets automatic 2-year removal (next commit).
+
+**Done (owner's yes, 2026-12-08):** `pruneMailLog()` in `db.ts` deletes `mail_log` rows older than
+`retention.messageYears` (2). `src/start.ts` runs it when the site starts (the start line reports
+how many were removed) and then once a day. It refuses a missing, zero or fractional number of
+years rather than emptying the log. Tested in `tests/db.test.ts` (an entry exactly 2 years old
+stays; one second older goes).

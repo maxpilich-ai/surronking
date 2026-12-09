@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { DATABASE_FILE, DatabaseError, SCHEMA_VERSION, checkDatabase, openDatabase, schemaVersion } from '../src/lib/db.ts';
+import { DATABASE_FILE, DatabaseError, SCHEMA_VERSION, checkDatabase, openDatabase, pruneMailLog, schemaVersion } from '../src/lib/db.ts';
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-db-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -47,6 +47,32 @@ describe('openDatabase', () => {
     const db = openDatabase(dir);
     db.exec('DROP TABLE meta');
     assert.throws(() => checkDatabase(db));
+    db.close();
+  });
+});
+
+describe('pruneMailLog', () => {
+  const add = (db: DatabaseSync, sentAt: string, subject: string) =>
+    db.prepare("INSERT INTO mail_log (sent_at, to_address, subject, mode, ok, attempts, ms) VALUES (?, 'x', ?, 'log', 1, 1, 0)").run(sentAt, subject);
+
+  test('removes entries older than 2 years and keeps the rest', () => {
+    const db = openDatabase(path.join(scratch, 'prune'));
+    add(db, '2024-12-07T23:59:59Z', 'older than 2 years');
+    add(db, '2024-12-08T12:00:00Z', 'exactly 2 years');
+    add(db, '2026-12-01T09:00:00Z', 'recent');
+    const removed = pruneMailLog(db, 2, new Date('2026-12-08T12:00:00Z'));
+    assert.equal(removed, 1);
+    const left = db.prepare('SELECT subject FROM mail_log ORDER BY sent_at').all().map((r) => (r as { subject: string }).subject);
+    assert.deepEqual(left, ['exactly 2 years', 'recent']);
+    assert.equal(pruneMailLog(db, 2, new Date('2026-12-08T12:00:00Z')), 0);
+    db.close();
+  });
+
+  test('refuses a missing or zero number of years, rather than emptying the log', () => {
+    const db = openDatabase(path.join(scratch, 'prune-bad'));
+    add(db, '2026-12-01T09:00:00Z', 'keep me');
+    for (const years of [0, -1, 1.5, Number.NaN]) assert.throws(() => pruneMailLog(db, years), DatabaseError);
+    assert.equal((db.prepare('SELECT COUNT(*) AS n FROM mail_log').get() as { n: number }).n, 1);
     db.close();
   });
 });

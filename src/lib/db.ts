@@ -116,3 +116,18 @@ export function getDatabase(): DatabaseSync {
   }
   return shared;
 }
+
+/**
+ * Deletes email-log rows older than `years` (privacy: messages are kept
+ * `retention.messageYears`, owner 2026-12-08; the log's subjects carry the
+ * sender's name). Returns how many rows were removed.
+ */
+export function pruneMailLog(db: DatabaseSync, years: number, now: Date = new Date()): number {
+  if (!Number.isInteger(years) || years < 1) throw new DatabaseError(`Refusing to prune the email log with years=${years}.`);
+  const cutoff = new Date(now);
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - years);
+  // Same format as sent_at ("2026-12-08T10:00:00Z"), so text comparison is date order.
+  const cutoffText = cutoff.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const result = db.prepare('DELETE FROM mail_log WHERE sent_at < ?').run(cutoffText);
+  return Number(result.changes);
+}
