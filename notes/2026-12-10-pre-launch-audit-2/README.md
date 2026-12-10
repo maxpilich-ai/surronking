@@ -72,3 +72,10 @@ saves on one order at the same moment: one goes through, two get "someone change
 refused. (First run used the Alaska test order, which may only be cancelled: correctly refused.)
 
 Final `npm run check` on a fresh stage: passed (242 tests, browser walk at phone and computer width).
+
+## Item 25: real test email (2026-12-10)
+
+One sample order confirmation (subject "TEST: Your Surron King order SK-TEST000000") was sent
+through the real gateway with `send-test-email.mjs` to the owner's iCloud address (owner's
+choice; no Outlook account). The owner reports it landed in the iCloud **inbox**, not junk.
+DMARC was `p=none` at the time. Outlook was not tested.
