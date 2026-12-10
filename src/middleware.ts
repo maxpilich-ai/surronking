@@ -6,7 +6,7 @@ import { loadConfig } from './lib/config.ts';
 import { getDatabase } from './lib/db.ts';
 import { countRequest, safely } from './lib/visits.ts';
 import { oldSiteRedirect } from './lib/seo.ts';
-import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
+import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, isUnusedBuiltIn } from './lib/request-guard.ts';
 
 // Read on the first request, not at import: Astro also loads this file at build
 // time to make the prerendered files (/sitemap.xml, /robots.txt), when no copy's
@@ -40,6 +40,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
       status: 403,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' },
     });
+  }
+  // Astro's built-in endpoints we don't use (request-guard.ts): not found.
+  if (isUnusedBuiltIn(context.url.pathname)) {
+    const missing = new Response('Not found.\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+    addSecurityHeaders(missing.headers);
+    return missing;
   }
   // Old-site addresses search engines know (src/lib/seo.ts): moved for good.
   const moved = oldSiteRedirect(context.url.pathname);

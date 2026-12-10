@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, refusedMethod, type GuardSettings } from '../src/lib/request-guard.ts';
+import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, isUnusedBuiltIn, refusedMethod, type GuardSettings } from '../src/lib/request-guard.ts';
 
 const live: GuardSettings = {
   allowedHosts: ['surronking.com', 'www.surronking.com', 'new.surronking.com', 'localhost', '127.0.0.1'],
@@ -130,3 +130,9 @@ describe('methods Astro cannot take (second pre-launch audit, 2026-12-10)', () =
   });
 });
 
+describe("Astro's unused built-in endpoints (second pre-launch audit, 2026-12-10)", () => {
+  test('/_image and /_server-islands are closed; our own pages are not', () => {
+    for (const p of ['/_image', '/_IMAGE', '/_image/', '/_server-islands/x']) assert.equal(isUnusedBuiltIn(p), true, p);
+    for (const p of ['/', '/_astro/a.js', '/photos/x.webp', '/images', '/_imagex']) assert.equal(isUnusedBuiltIn(p), false, p);
+  });
+});

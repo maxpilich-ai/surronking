@@ -105,6 +105,17 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 
 /** Adds SECURITY_HEADERS to a response, keeping any the page set itself. */
 /**
+ * Astro's built-in endpoints the site never uses. /_image resizes and re-encodes any of our
+ * images on request, so anyone could make the server burn CPU; /_server-islands serves
+ * page parts we don't have. Both answer 404 (second pre-launch audit, 2026-12-10).
+ */
+const UNUSED_BUILT_INS = ['/_image', '/_server-islands'];
+export function isUnusedBuiltIn(pathname: string): boolean {
+  const p = pathname.toLowerCase();
+  return UNUSED_BUILT_INS.some((b) => p === b || p.startsWith(`${b}/`));
+}
+
+/**
  * Methods the server never hands to Astro. Node's Request refuses them, so the adapter
  * answered 500 and wrote a long error to the log for each one: an easy way to flood the log
  * (second pre-launch audit, 2026-12-10). src/start.ts answers these itself (405).
