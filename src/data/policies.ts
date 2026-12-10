@@ -241,13 +241,13 @@ export const privacy = {
       paragraphs: [
         `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years. Daily visit totals: ${retention.visitYears} years.`,
         // Backups and deletion requests: owner's yes 2026-12-10 (notes/2026-12-10-pre-launch-audit-results/09-legal.md, B1 and B2).
-        `We also keep backup copies of our records, on our own computer and in a private Google Drive folder, so we can recover from a fault. Backups made before a website update are kept until we delete them; daily backups are kept ${retention.nightlyBackupDays} days.`,
+        `We also keep backup copies of our records, on our own computer and in a private Google Drive folder, so we can recover from a fault. Daily backups are kept ${retention.nightlyBackupDays} days. Backups made before a website update, and a weekly copy in Google Drive, are kept until we delete them.`,
       ],
     },
     {
       heading: 'Your choices',
       paragraphs: [
-        `Email ${contact.email} to ask what we hold about you, or to have it corrected or deleted. We'll delete what we can. Order records we must keep for tax stay for ${retention.orderYears} years, and copies in our backups are removed when those backups are deleted.`,
+        `Email ${contact.email} to ask what we hold about you, or to have it corrected or deleted. We'll delete what we can. Order records we must keep for tax stay for ${retention.orderYears} years, and copies in our backups stay until those backups are deleted.`,
       ],
     },
   ] satisfies LegalSection[],

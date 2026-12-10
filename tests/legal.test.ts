@@ -19,7 +19,8 @@ describe('privacy', () => {
   test('names the backups, Google Drive, and what a deletion request can and cannot remove', () => {
     const t = text(privacy);
     assert.match(t, /Google Drive, where we keep a private backup copy of our records/);
-    assert.match(t, /Backups made before a website update are kept until we delete them; daily backups are kept 14 days\./);
+    assert.match(t, /Daily backups are kept 14 days\. Backups made before a website update, and a weekly copy in Google Drive, are kept until we delete them\./);
+    assert.match(t, /copies in our backups stay until those backups are deleted/, 'never promises backups are cleaned up when they are kept');
     assert.match(t, /We'll delete what we can\. Order records we must keep for tax stay for 7 years/);
     assert.equal(NIGHTLY_KEEP_DAYS, retention.nightlyBackupDays, 'the backup code deletes nightly backups after the days the page says');
   });
