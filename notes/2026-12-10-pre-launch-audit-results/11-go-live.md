@@ -77,7 +77,8 @@ Nothing here has been done yet. Today's fixes were released 2026-12-10 16:00 (th
 - **Stripe live payment methods:** in the live Dashboard (Settings → Payments → Payment methods,
   "Default Config"), the same as the sandbox: Cards, Apple Pay, Google Pay, Amazon Pay, Cash App Pay
   on; Link, Klarna, Affirm, US bank account off. Check with one real checkout page (no payment).
-- **DMARC:** the owner adds it themselves (2026-12-10), starting with `v=DMARC1; p=none`.
+- **DMARC:** done 2026-12-10 by the owner: TXT `_dmarc` = `v=DMARC1; p=none` (checked publicly).
+  Later, once mail is known to pass, it can be tightened to `p=quarantine` or `p=reject`.
 - **Owner said yes (2026-12-10), do on go-live day:**
   - Item 12: Cloudflare rate-limit rule for `/team/login` (Security → WAF → Rate limiting rules):
     POST to path `/team/login`, about 10 requests a minute from one IP → Block. The periods and
@@ -86,6 +87,5 @@ Nothing here has been done yet. Today's fixes were released 2026-12-10 16:00 (th
     no subdomains, no preload. Check https://surronking.com and www open, then raise max-age
     later. Tightening the content security policy beyond scripts comes after launch. Way back:
     turn both off (browsers remember HSTS for its max-age, hence the short start).
-- **Backup vault** (built 2026-12-10, `notes/2026-12-10-backup-vault/`): before go-live the owner runs
-  `scripts\windows\install-backup-vault.ps1` as administrator, then `VAULT_DIR=C:\SiteVault` goes in
-  `.env.live` and the live server restarts. Health must show "Backup vault: ok".
+- **Backup vault:** done 2026-12-10 (owner installed it; `VAULT_DIR` set; live restarted). On
+  go-live day, Health must show "Backup vault: ok".

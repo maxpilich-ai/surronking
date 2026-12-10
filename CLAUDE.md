@@ -150,8 +150,10 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`). Pre-deploy backups are kept
   forever, nightly ones 14 days (`retention.nightlyBackupDays`, also on the Privacy page); a
   restore moves the replaced data to `replaced-...` there. **Backup vault** (built 2026-12-10,
-  `notes/2026-12-10-backup-vault/`, installed only when the owner runs
-  `scripts/windows/install-backup-vault.ps1` as administrator): the hourly SYSTEM task
+  `notes/2026-12-10-backup-vault/`; installed by the owner 2026-12-10 with
+  `scripts/windows/install-backup-vault.ps1` as administrator, `VAULT_DIR=C:\SiteVault` in
+  `.env.live`; the installed script is the copy in `C:\SiteVault\tools`, so a change to
+  `backup-vault.ps1` only takes effect when the owner runs the installer again): the hourly SYSTEM task
   `surronking-backup-vault` copies finished live backups into `VAULT_DIR` (default
   `C:\SiteVault`), which the site's account can't open; Health reads only its `status` folder. A
   first design (a SYSTEM task changing rights in BACKUP_DIR) was withdrawn because the site's
