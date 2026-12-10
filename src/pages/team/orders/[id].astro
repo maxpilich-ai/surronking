@@ -5,6 +5,7 @@
 // send" saves it. Works without JavaScript: every form posts back to this page.
 import Team from '../../../layouts/Team.astro';
 import { logAction } from '../../../lib/auth.ts';
+import { loadConfig } from '../../../lib/config.ts';
 import { getDatabase } from '../../../lib/db.ts';
 import { formatUsd } from '../../../lib/format.ts';
 import {
@@ -20,6 +21,7 @@ if (!account || account.role !== 'team') return Astro.redirect('/team/login', 30
 
 const BODY_MAX = 8192;
 const db = getDatabase();
+const siteUrl = loadConfig().siteUrl;
 const id = Astro.params.id ?? '';
 let order = getOrder(db, id);
 if (!order || order.status !== 'paid') {
@@ -61,7 +63,7 @@ if (order && order.status === 'paid' && Astro.request.method === 'POST') {
     refunded = get('refunded') === 'yes';
 
     if (intent === 'resend') {
-      const result = await send(currentEmail(order));
+      const result = await send(currentEmail(order, siteUrl));
       logAction(db, account.email, 'order-email-again', `${order.id}: ${result}`);
       return Astro.redirect(`/team/orders/${order.id}?resent=${result}`, 303);
     }
@@ -93,7 +95,7 @@ if (order && order.status === 'paid' && Astro.request.method === 'POST') {
           Astro.response.status = 409;
           problem = result.reason;
         } else {
-          const mail = await send(emailFor(result.order, chosen, chosen === 'shipped' ? tracking : undefined));
+          const mail = await send(emailFor(result.order, chosen, siteUrl, chosen === 'shipped' ? tracking : undefined));
           return Astro.redirect(`/team/orders/${order.id}?done=${chosen}&mail=${mail}`, 303);
         }
       }
@@ -123,8 +125,8 @@ const o = order as Order;
 const valid = order && order.status === 'paid';
 const step = valid ? stepOf(o) : 'paid';
 const options = valid ? nextSteps(o) : [];
-const preview = mode === 'preview' && chosen ? emailFor(o, chosen, chosen === 'shipped' ? tracking : undefined) : undefined;
-const sentEmail = valid ? currentEmail(o) : undefined;
+const preview = mode === 'preview' && chosen ? emailFor(o, chosen, siteUrl, chosen === 'shipped' ? tracking : undefined) : undefined;
+const sentEmail = valid ? currentEmail(o, siteUrl) : undefined;
 const history = valid ? orderHistory(db, o.id) : [];
 const address = valid
   ? [o.ship_name, o.ship_line1, o.ship_line2, [o.ship_city, o.ship_state, o.ship_postal_code].filter(Boolean).join(' '), o.ship_country].filter(Boolean)

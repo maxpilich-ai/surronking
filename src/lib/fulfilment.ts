@@ -102,10 +102,15 @@ export function readTracking(carrierIn: string, numberIn: string, urlIn: string)
 
 // First name only (owner, 2026-12-09): "Hi Riley", not "Hi Riley Brooks".
 const firstName = (name: string | null): string => (name ?? '').trim().split(/\s+/)[0] ?? '';
+/** Like the order confirmation: the business name and the site's address (SITE_URL). */
+const signOff = (siteUrl: string) => (siteUrl ? `${contact.businessName}, ${siteUrl.replace(/\/$/, '')}` : contact.businessName);
+/** The full Returns and warranty rules on the site, when the address is known. */
+const returnsLink = (siteUrl: string) => (siteUrl ? [`The full rules: ${siteUrl.replace(/\/$/, '')}/returns`] : []);
+
 const hi = (o: Order) => (firstName(o.customer_name) ? `Hi ${firstName(o.customer_name)}` : 'Hi');
 
 /** The shipping notice (policies.ts shipping.noticeText promises it). */
-export function shippedEmail(o: Order, t: Tracking): MailMessage {
+export function shippedEmail(o: Order, t: Tracking, siteUrl: string): MailMessage {
   return {
     to: o.customer_email ?? '',
     subject: `Your ${contact.businessName} order ${o.id} has shipped`,
@@ -118,7 +123,8 @@ export function shippedEmail(o: Order, t: Tracking): MailMessage {
       '',
       deliveryBooking.shippedText,
       '',
-      'Questions? Reply to this email.',
+      `Questions? Reply to this email or write to ${contact.email}.`,
+      signOff(siteUrl),
     ].join('\n'),
   };
 }
@@ -128,7 +134,7 @@ export function shippedEmail(o: Order, t: Tracking): MailMessage {
  * the day the team marks it (owner, 2026-12-10: "runs from today" was wrong when marked
  * late). Reminds the buyer of the damage rule and signs off like the order confirmation.
  */
-export function deliveredEmail(o: Order): MailMessage {
+export function deliveredEmail(o: Order, siteUrl: string): MailMessage {
   return {
     to: o.customer_email ?? '',
     subject: `Your ${contact.businessName} order ${o.id} was delivered`,
@@ -138,26 +144,27 @@ export function deliveredEmail(o: Order): MailMessage {
       damage.text,
       '',
       `${returns.text} Your warranty counts from delivery: ${warranty.months} months on the main parts, ${wearParts.withinDays} days on wear parts.`,
+      ...returnsLink(siteUrl),
       '',
       `Questions? Reply to this email or write to ${contact.email}.`,
-      contact.businessName,
+      signOff(siteUrl),
     ].join('\n'),
   };
 }
 
 /** The email a step sends, or undefined (Sent to supplier and Cancelled send none; neither does an order without an email address). */
-export function emailFor(o: Order, step: Step, tracking?: Tracking): MailMessage | undefined {
+export function emailFor(o: Order, step: Step, siteUrl: string, tracking?: Tracking): MailMessage | undefined {
   if (!o.customer_email) return undefined;
-  if (step === 'shipped' && tracking) return shippedEmail(o, tracking);
-  if (step === 'delivered') return deliveredEmail(o);
+  if (step === 'shipped' && tracking) return shippedEmail(o, tracking, siteUrl);
+  if (step === 'delivered') return deliveredEmail(o, siteUrl);
   return undefined;
 }
 
 /** The email of the step the order is at now, for "send it again". */
-export function currentEmail(o: Order): MailMessage | undefined {
+export function currentEmail(o: Order, siteUrl: string): MailMessage | undefined {
   const step = stepOf(o);
-  if (step === 'shipped' && o.tracking_number && o.tracking_url) return emailFor(o, 'shipped', { carrier: o.carrier ?? '', number: o.tracking_number, url: o.tracking_url });
-  return emailFor(o, step);
+  if (step === 'shipped' && o.tracking_number && o.tracking_url) return emailFor(o, 'shipped', siteUrl, { carrier: o.carrier ?? '', number: o.tracking_number, url: o.tracking_url });
+  return emailFor(o, step, siteUrl);
 }
 
 // ---- Saving a step --------------------------------------------------------------

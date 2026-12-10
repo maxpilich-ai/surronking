@@ -138,20 +138,22 @@ describe('order steps', () => {
   });
 });
 
+const SITE = 'https://surronking.com/';
+
 describe('emails to the buyer (owner wording, 2026-12-09)', () => {
   test('the shipping notice has the tracking number, website and carrier line', () => {
-    const m = shippedEmail(paidOrder(), TRACK);
+    const m = shippedEmail(paidOrder(), TRACK, SITE);
     assert.equal(m.to, 'buyer@example.com');
     assert.match(m.subject, new RegExp(`^Your ${contact.businessName} order SK-\\w+ has shipped$`));
     assert.match(m.text, /^Hi Test, your .+ in Blue is on its way\./, 'first name only');
     assert.ok(m.text.includes(`Carrier: ${TRACK.carrier}\nTracking number: ${TRACK.number}`), 'the carrier is named above the tracking number');
     assert.ok(m.text.includes(`Track it here: ${TRACK.url}`));
     assert.ok(m.text.includes(deliveryBooking.shippedText));
-    assert.ok(m.text.includes('Questions? Reply to this email.'));
+    assert.ok(m.text.endsWith(`Questions? Reply to this email or write to ${contact.email}.\n${contact.businessName}, https://surronking.com`), 'signs off like the order confirmation (owner, 2026-12-10)');
   });
 
   test('the delivered email has the battery, return and warranty rules from policies.ts', () => {
-    const m = deliveredEmail(paidOrder());
+    const m = deliveredEmail(paidOrder(), SITE);
     assert.match(m.subject, /^Your .+ order SK-\w+ was delivered$/);
     assert.match(m.text, /^Hi Test, your /, 'first name only');
     assert.ok(m.text.includes(battery.text));
@@ -160,13 +162,15 @@ describe('emails to the buyer (owner wording, 2026-12-09)', () => {
   });
 
   test('the delivered email counts the warranty from delivery, reminds of the 7-day damage rule and signs off (owner, 2026-12-10)', () => {
-    const m = deliveredEmail(paidOrder());
+    const m = deliveredEmail(paidOrder(), SITE);
     assert.doesNotMatch(m.text, /from today/, 'the team may mark it delivered days later');
     assert.ok(m.text.includes('Your warranty counts from delivery:'));
     assert.ok(m.text.includes(damage.text));
     assert.equal(damage.reportWithinDays, 7);
     assert.match(m.text, /within 7 days of delivery/);
-    assert.ok(m.text.endsWith(`Questions? Reply to this email or write to ${contact.email}.\n${contact.businessName}`));
+    assert.ok(m.text.endsWith(`Questions? Reply to this email or write to ${contact.email}.\n${contact.businessName}, https://surronking.com`));
+    assert.ok(m.text.includes('The full rules: https://surronking.com/returns'), 'links to the Returns page (owner, 2026-12-10)');
+    assert.ok(!deliveredEmail(paidOrder(), '').text.includes('The full rules'), 'no link when the address is unknown');
   });
 
   test('the order page says the same as the email: the warranty counts from delivery, not from the day it was marked', () => {
@@ -177,23 +181,23 @@ describe('emails to the buyer (owner wording, 2026-12-09)', () => {
 
   test('an order without a name is greeted with just "Hi"', () => {
     const o = { ...paidOrder(), customer_name: null };
-    assert.match(deliveredEmail(o).text, /^Hi, your /);
+    assert.match(deliveredEmail(o, SITE).text, /^Hi, your /);
   });
 
   test('Sent to supplier and Cancelled send nothing; nor does an order without an email', () => {
     const o = paidOrder();
-    assert.equal(emailFor(o, 'sent_to_supplier'), undefined);
-    assert.equal(emailFor(o, 'cancelled'), undefined);
-    assert.ok(emailFor(o, 'shipped', TRACK));
-    assert.equal(emailFor(paidOrder('MN', null), 'delivered'), undefined);
+    assert.equal(emailFor(o, 'sent_to_supplier', SITE), undefined);
+    assert.equal(emailFor(o, 'cancelled', SITE), undefined);
+    assert.ok(emailFor(o, 'shipped', SITE, TRACK));
+    assert.equal(emailFor(paidOrder('MN', null), 'delivered', SITE), undefined);
   });
 
   test('"Send it again" sends the email of the step the order is at', () => {
     const o = paidOrder();
-    assert.equal(currentEmail(o), undefined);
+    assert.equal(currentEmail(o, SITE), undefined);
     move(o, 'paid', 'sent_to_supplier');
     move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK });
-    assert.match(currentEmail(getOrder(db, o.id)!)!.subject, /has shipped$/);
+    assert.match(currentEmail(getOrder(db, o.id)!, SITE)!.subject, /has shipped$/);
   });
 });
 
