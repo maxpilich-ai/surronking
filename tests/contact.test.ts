@@ -144,3 +144,30 @@ describe('one click, one email (live mail log, 2026-12-07: two emails a second a
     assert.equal((await handleContact(form(good), 'v', { send: working.send, limiter: createRateLimiter(), repeats })).status, 'sent');
   });
 });
+
+describe('the contact limit under pressure (second pre-launch audit, 2026-12-10)', () => {
+  test('many messages sent at the same moment: still only 5 an hour go out', async () => {
+    let sentCount = 0;
+    const slow = async (): Promise<MailResult> => { await new Promise((r) => setTimeout(r, 30)); sentCount++; return { ok: true, attempts: 1 } as MailResult; };
+    const deps = { send: slow, limiter: createRateLimiter() };
+    const outcomes = await Promise.all(Array.from({ length: 20 }, (_, i) => handleContact(form({ ...good, message: `message ${i}` }), '203.0.113.9', deps)));
+    assert.equal(outcomes.filter((o) => o.status === 'sent').length, LIMITS.perHour);
+    assert.equal(sentCount, LIMITS.perHour);
+  });
+
+  test('a failed send gives its count back', async () => {
+    const limiter = createRateLimiter(1);
+    assert.equal((await handleContact(form(good), 'A', { send: fakeSend(false).send, limiter })).status, 'failed');
+    assert.equal(limiter.allowed('A'), true);
+  });
+
+  test('many different visitors stay fast, and memory stays bounded', () => {
+    const limiter = createRateLimiter(5);
+    const started = performance.now();
+    for (let i = 0; i < 30_000; i++) limiter.record(`2001:db8::${i.toString(16)}`);
+    assert.ok(performance.now() - started < 2000, `took ${Math.round(performance.now() - started)} ms`);
+    assert.equal(limiter.allowed('2001:db8::0'), true, 'the oldest were forgotten, not the newest');
+    for (let i = 0; i < 5; i++) limiter.record('2001:db8::7530');
+    assert.equal(limiter.allowed('2001:db8::7530'), false, 'a recent visitor is still limited');
+  });
+});

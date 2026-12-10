@@ -72,18 +72,36 @@ export function readContactForm(form: FormData): { values: ContactValues; errors
 }
 
 /** Counts accepted messages per visitor over the last hour. Kept in memory. */
+/** A rate limiter remembers at most this many visitors at once. */
+export const MAX_VISITORS = 20_000;
+
 export function createRateLimiter(perHour: number = LIMITS.perHour, now: () => number = Date.now) {
   const hour = 60 * 60 * 1000;
   const sent = new Map<string, number[]>();
   const recent = (visitor: string) => (sent.get(visitor) ?? []).filter((t) => now() - t < hour);
+  let lastSweep = 0;
   return {
     allowed(visitor: string): boolean {
       return recent(visitor).length < perHour;
     },
     record(visitor: string): void {
-      sent.set(visitor, [...recent(visitor), now()]);
-      // Forget visitors with nothing in the last hour, so memory stays small.
-      if (sent.size > 1000) for (const [key] of sent) if (recent(key).length === 0) sent.delete(key);
+      const times = [...recent(visitor), now()];
+      sent.delete(visitor); // re-added at the end: the Map stays in order of last use
+      sent.set(visitor, times);
+      // Forget visitors with nothing in the last hour, so memory stays small: at most once a
+      // minute (second pre-launch audit: sweeping on every request made each one slower with
+      // many visitors), and never more than MAX_VISITORS (the least recently seen go first).
+      if (sent.size > 1000 && now() - lastSweep > 60_000) {
+        lastSweep = now();
+        for (const [key] of sent) if (recent(key).length === 0) sent.delete(key);
+      }
+      while (sent.size > MAX_VISITORS) sent.delete(sent.keys().next().value as string);
+    },
+    /** Gives back the last count, for an attempt that failed (so it can be tried again). */
+    release(visitor: string): void {
+      const times = recent(visitor);
+      times.pop();
+      sent.set(visitor, times);
     },
   };
 }
@@ -147,6 +165,9 @@ export async function handleContact(form: FormData, visitor: string, deps: Conta
   if (Object.keys(errors).length) return { status: 'invalid', values, errors };
   if (!deps.limiter.allowed(visitor)) return { status: 'limited', values };
   if (deps.repeats && !deps.repeats.claim(visitor, values)) return { status: 'repeat', values };
+  // Counted now, before sending: counting after let many messages sent at the same moment
+  // all pass the limit (second pre-launch audit). A failed send gives the count back.
+  deps.limiter.record(visitor);
   try {
     deps.save?.(values);
   } catch (error) {
@@ -156,9 +177,9 @@ export async function handleContact(form: FormData, visitor: string, deps: Conta
   const result = await deps.send(contactEmail(values));
   if (!result.ok) {
     deps.repeats?.release(visitor, values);
+    deps.limiter.release(visitor);
     return { status: 'failed', values };
   }
-  deps.limiter.record(visitor);
   return { status: 'sent', values };
 }
 
