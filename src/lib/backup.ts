@@ -92,7 +92,12 @@ export async function makeBackup(options: { copy: BackupCopy; name: string; data
   } catch (error) {
     // Never leave a half-made backup behind: it has no backup.json, so it is never listed or
     // pruned, and a nightly retry every hour would fill the disk with them (pre-launch audit).
-    rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    try {
+      rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    } catch (cleanup) {
+      // Report the real failure, and say where the leftover is.
+      console.error(`backup: could not remove the half-made backup ${folder}: ${(cleanup as Error).message}`);
+    }
     throw error;
   }
 }

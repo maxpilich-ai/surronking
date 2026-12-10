@@ -1,6 +1,6 @@
 // The live service's schedule (Module 13): nightly backup, off-PC copy, restore test.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -144,5 +144,12 @@ describe('a job result keeps its last line (second pre-launch audit, 2026-12-10)
       const run = await runJob(['-e', "process.stdout.write('x'.repeat(200000) + String.fromCharCode(10) + 'OK: last line'); process.exit(0)"], { cwd: os.tmpdir(), env: process.env });
       assert.match(run.output, /OK: last line/);
     }
+  });
+});
+
+describe('a failed clean-up never hides why a backup failed (second pre-launch audit, 2026-12-10)', () => {
+  test('removing the half-made folder is wrapped in its own try', () => {
+    const source = readFileSync(path.join(import.meta.dirname, '..', 'src', 'lib', 'backup.ts'), 'utf8');
+    assert.match(source, /try \{\s*rmSync\(folder, \{ recursive: true[^}]*\}\);\s*\} catch \(cleanup\)[\s\S]{0,300}\s*\}\s*throw error;/);
   });
 });
