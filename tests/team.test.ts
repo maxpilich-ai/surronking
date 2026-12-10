@@ -288,6 +288,17 @@ describe('team pages', () => {
     assert.equal(level('Restore test'), undefined, 'stage shows no job lines');
   });
 
+  test('health: a nightly backup that stopped happening is noticed (pre-launch audit, 2026-12-10)', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    const live = (nightlyAt: string): HealthInfo => ({ ...info, siteCopy: 'live', backup: { dir: '/backups', offsiteDir: '/drive', jobs: { nightly: { at: nightlyAt, ok: true, note: 'OK' } } } });
+    const nightly = (at: string) => healthChecks(db, live(at), now).find((l) => l.name === 'Nightly backup')!;
+    assert.equal(nightly('2026-12-20T09:05:00Z').level, 'ok', 'this morning');
+    assert.equal(nightly('2026-12-19T09:05:00Z').level, 'ok', 'yesterday morning, before tonight is due');
+    assert.equal(nightly('2026-12-19T03:00:00Z').level, 'check', '33 hours: last night is missing');
+    assert.match(nightly('2026-12-19T03:00:00Z').text, /npm run live -- status/);
+    assert.equal(nightly('2026-12-16T09:00:00Z').level, 'problem', 'four days');
+  });
+
   test('health: emails only printed on the live copy needs checking', () => {
     assert.equal(level('Email sending', healthChecks(db, { ...info, siteCopy: 'live' })), 'check');
     assert.equal(level('Email sending'), 'ok');

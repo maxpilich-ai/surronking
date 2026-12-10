@@ -86,6 +86,13 @@ export interface HealthInfo {
 
 /** A live backup older than this many days needs checking (owner, 2026-12-09). */
 export const BACKUP_CHECK_DAYS = 7;
+/**
+ * The last good nightly backup is older than this: needs checking (one night missed),
+ * and after NIGHTLY_PROBLEM_DAYS a problem (pre-launch audit, 2026-12-10: before, the line
+ * stayed OK however old the last good one was, e.g. if the live service had stopped).
+ */
+export const NIGHTLY_CHECK_HOURS = 30;
+export const NIGHTLY_PROBLEM_DAYS = 3;
 /** The weekly off-PC copy needs checking after this many days without a good one. */
 export const OFFSITE_CHECK_DAYS = 8;
 /** The monthly restore test needs checking after this many days without a good one. */
@@ -181,9 +188,14 @@ function jobLines(backup: NonNullable<HealthInfo['backup']>, now: Date): HealthL
   if (jobs.nightly && !jobs.nightly.ok) {
     lines.push({ name: 'Nightly backup', level: 'problem', text: `The last one failed ${teamTime(jobs.nightly.at)}: ${jobs.nightly.note}` });
   } else {
-    lines.push(jobs.nightly
-      ? { name: 'Nightly backup', level: 'ok', text: `Last one ${teamTime(jobs.nightly.at)}. Nightly backups are kept 14 days, release backups forever.` }
-      : { name: 'Nightly backup', level: 'check', text: 'None yet: the live service makes one every night from 3 AM.' });
+    const age = jobs.nightly ? days(jobs.nightly.at) : 0;
+    lines.push(!jobs.nightly
+      ? { name: 'Nightly backup', level: 'check', text: 'None yet: the live service makes one every night from 3 AM.' }
+      : age > NIGHTLY_PROBLEM_DAYS
+        ? { name: 'Nightly backup', level: 'problem', text: `Last one ${teamTime(jobs.nightly.at)}, more than ${NIGHTLY_PROBLEM_DAYS} days ago: is the live service running? (npm run live -- status)` }
+        : age * 24 > NIGHTLY_CHECK_HOURS
+          ? { name: 'Nightly backup', level: 'check', text: `Last one ${teamTime(jobs.nightly.at)}: last night's is missing. Is the live service running? (npm run live -- status)` }
+          : { name: 'Nightly backup', level: 'ok', text: `Last one ${teamTime(jobs.nightly.at)}. Nightly backups are kept 14 days, release backups forever.` });
   }
   const off = jobs.offsite;
   if (!backup.offsiteDir) {
