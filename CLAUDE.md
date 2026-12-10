@@ -147,9 +147,13 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   restore`, or for a brand-new shop only, `npm start -- --create-database`.
 - WAL mode: `surronking.db-wal` and `-shm` sit next to it. **Never back up by copying the `.db` file
   alone**; `npm run backup` uses `backup()` from `node:sqlite` (`src/lib/backup.ts`). Backups go in
-  `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`), are never deleted (owner: keep
-  all for now; an off-PC copy comes in Module 13), and a restore moves the replaced data to
-  `replaced-...` there.
+  `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`). Pre-deploy backups are kept
+  forever, nightly ones 14 days (`retention.nightlyBackupDays`, also on the Privacy page); a
+  restore moves the replaced data to `replaced-...` there. `scripts/windows/protect-backups.ps1`
+  (owner, as administrator) makes finished backups read-only for the site's account
+  (`notes/2026-12-10-protect-backups/`). The live service process itself (`live-service.mjs`)
+  only loads new code when the `surronking-live` task restarts; `npm run live -- restart`
+  restarts the server only.
 
 ## Tests and the secret scan
 
