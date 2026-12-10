@@ -9,7 +9,7 @@ import { formatUsd } from '../src/lib/format.ts';
 import { helpGroups } from '../src/lib/help.ts';
 import {
   DESCRIPTION_MAX, DESCRIPTION_MIN, PUBLIC_ORIGIN, TITLE_MAX, bikeMeta, breadcrumbData, faqData, metaFor,
-  organizationData, productData, publicPages, robotsTxt, sitemapXml, NAMED_CRAWLERS, llmsTxt,
+  organizationData, productData, publicPages, robotsTxt, sitemapXml, NAMED_CRAWLERS, llmsTxt, OLD_SITE_REDIRECTS, oldSiteRedirect,
 } from '../src/lib/seo.ts';
 
 const root = path.join(import.meta.dirname, '..');
@@ -146,5 +146,29 @@ describe('AI search (Module 10)', () => {
     }
     assert.ok(txt.includes(shipping.outsideArea));
     assert.doesNotMatch(txt, /in stock|ships? from|authori[sz]ed|warehouse/i);
+  });
+});
+
+describe('addresses of the old site (pre-launch audit, 2026-12-10)', () => {
+  test('the old pages move to a real new page, never to "not found"', () => {
+    const pages = new Set(publicPages.map((p) => p.path));
+    for (const [from, to] of Object.entries(OLD_SITE_REDIRECTS)) {
+      assert.ok(pages.has(to), `${from} -> ${to} is not a public page`);
+      assert.equal(oldSiteRedirect(from), to);
+    }
+    assert.equal(oldSiteRedirect('/index.html'), '/');
+    assert.equal(oldSiteRedirect('/blog.html'), '/compare');
+  });
+
+  test('case and a trailing slash do not matter; other addresses are left alone', () => {
+    assert.equal(oldSiteRedirect('/Blog.HTML'), '/compare');
+    assert.equal(oldSiteRedirect('/blog/'), '/compare');
+    for (const p of ['/', '/compare', '/about', '/constructor', '/__proto__', '/team', '/blog.html.bak']) assert.equal(oldSiteRedirect(p), undefined, p);
+  });
+
+  test('the middleware answers them with a permanent redirect', () => {
+    const source = readFileSync(path.join(root, 'src', 'middleware.ts'), 'utf8');
+    assert.match(source, /oldSiteRedirect\(context\.url\.pathname\)/);
+    assert.match(source, /status: 301/);
   });
 });

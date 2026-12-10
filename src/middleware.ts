@@ -5,6 +5,7 @@ import { LOGIN_PATH, SESSION_COOKIE, accountForToken, isTeamApi, isTeamPath } fr
 import { loadConfig } from './lib/config.ts';
 import { getDatabase } from './lib/db.ts';
 import { countRequest, safely } from './lib/visits.ts';
+import { oldSiteRedirect } from './lib/seo.ts';
 import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
 
 // Read on the first request, not at import: Astro also loads this file at build
@@ -39,6 +40,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
       status: 403,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' },
     });
+  }
+  // Old-site addresses search engines know (src/lib/seo.ts): moved for good.
+  const moved = oldSiteRedirect(context.url.pathname);
+  if (moved && (context.request.method === 'GET' || context.request.method === 'HEAD')) {
+    const redirect = new Response(null, { status: 301, headers: { Location: moved } });
+    addSecurityHeaders(redirect.headers);
+    return redirect;
   }
   context.locals.visitorIp = result.visitorIp;
   context.locals.secure = result.secure;

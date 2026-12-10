@@ -179,6 +179,27 @@ export function breadcrumbData(origin: string, name: string) {
 /** JSON for a <script type="application/ld+json">, safe inside HTML. */
 export const jsonLdText = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 
+// ---- Addresses of the old site ----------------------------------------------
+
+/**
+ * Pages of the old one-file site (the legacy-live branch: its sitemap listed / and
+ * /blog.html; GitHub Pages also answered /blog and /index.html). Search engines know
+ * them, so after go-live they move permanently (301) to the closest new page instead
+ * of "not found". The old blog put the four bikes' specs side by side: /compare.
+ * Found in the pre-launch audit, 2026-12-10.
+ */
+export const OLD_SITE_REDIRECTS: Readonly<Record<string, string>> = {
+  '/index.html': '/',
+  '/blog.html': '/compare',
+  '/blog': '/compare',
+};
+
+/** Where an old-site address moves to, or undefined. Case-insensitive, like the old host. */
+export function oldSiteRedirect(pathname: string): string | undefined {
+  const key = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  return Object.hasOwn(OLD_SITE_REDIRECTS, key) ? OLD_SITE_REDIRECTS[key] : undefined;
+}
+
 // ---- Sitemap and robots.txt -------------------------------------------------
 
 /** Addresses crawlers should stay out of: private, or not pages at all. */
