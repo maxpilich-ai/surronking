@@ -2,7 +2,7 @@
 // cancelling numbers, saved contact messages and the health checks. Each test
 // fails if its rule is broken. Runs on a throwaway database in the temp folder.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, describe, test } from 'node:test';
@@ -168,6 +168,12 @@ describe('emails to the buyer (owner wording, 2026-12-09)', () => {
     assert.equal(damage.reportWithinDays, 7);
     assert.match(m.text, /within 7 days of delivery/);
     assert.ok(m.text.endsWith(`Questions? Reply to this email or write to ${contact.email}.\n${contact.businessName}`));
+  });
+
+  test('the order page says the same as the email: the warranty counts from delivery, not from the day it was marked', () => {
+    const page = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'order', '[id].astro'), 'utf8');
+    assert.match(page, /Your warranty counts from delivery:/);
+    assert.doesNotMatch(page, /warranty runs from/);
   });
 
   test('an order without a name is greeted with just "Hi"', () => {

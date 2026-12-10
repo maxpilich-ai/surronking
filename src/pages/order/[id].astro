@@ -82,7 +82,7 @@ const shipped = (step === 'shipped' || step === 'delivered') && order.tracking_n
           </div>
         )}
         {step === 'delivered' && (
-          <p>{returns.text} The warranty runs from {when('delivered')}: {warranty.months} months on the main parts, {wearParts.withinDays} days on wear parts.</p>
+          <p>{returns.text} Your warranty counts from delivery: {warranty.months} months on the main parts, {wearParts.withinDays} days on wear parts.</p>
         )}
         {(step === 'paid' || step === 'sent_to_supplier') && (
           <>
