@@ -16,7 +16,8 @@
 //
 // node scripts/live-service.mjs stage   runs the same service for the STAGE copy
 // (dist-stage build, live keys removed), to practise and test it (rule 2).
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import os from 'node:os';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
@@ -145,6 +146,19 @@ setInterval(() => {
 setInterval(removeOldLogs, 6 * 3600 * 1000).unref();
 removeOldLogs();
 
+/** Whether this process runs with normal or administrator rights (Windows: its integrity level). */
+function rights() {
+  if (process.platform !== 'win32') return process.getuid?.() === 0 ? 'rights: ROOT (should never be)' : 'rights: normal user';
+  try {
+    const groups = execFileSync(path.join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'whoami.exe'), ['/groups', '/fo', 'csv'], { encoding: 'utf8' });
+    if (groups.includes('S-1-16-12288') || groups.includes('S-1-16-16384')) return 'rights: ADMINISTRATOR (high integrity; should never be)';
+    if (groups.includes('S-1-16-8192')) return 'rights: normal (medium integrity, not administrator)';
+    return 'rights: unknown';
+  } catch {
+    return 'rights: could not check';
+  }
+}
+
 // If the service itself is ended, end the server with it.
 const quit = () => {
   startLog('service ending');
@@ -155,6 +169,6 @@ const quit = () => {
 process.on('SIGINT', quit);
 process.on('SIGTERM', quit);
 
-startLog(`service started for the ${copy} copy (process ${process.pid})`);
+startLog(`service started for the ${copy} copy (process ${process.pid}), as user ${os.userInfo().username}, ${rights()}`);
 if (existsSync(paths.request)) rmSync(paths.request, { force: true });
 startServer('service start');

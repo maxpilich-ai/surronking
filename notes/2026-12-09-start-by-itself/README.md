@@ -60,3 +60,18 @@ clean, all browser walk steps ok.
    `npm run live -- status`, `npm run live-check`.
 3. The real test: restart the PC, do not log in, open new.surronking.com from the phone; then
    `npm run live -- status` and the start log.
+
+## Switch-over (2026-12-10, owner's yes)
+
+- Owner ran the install script. Task `surronking-live`: user Max, logon type Password, run level
+  Limited, boot trigger with 30 s delay, `"C:\Program Files\nodejs\node.exe"
+  scripts\live-service.mjs` in `C:\Projects\surronking`.
+- Stopped the hand-started live copy, `Start-ScheduledTask surronking-live`. Start log: "server
+  started ... keys: SK_MATON_KEY set, SK_STRIPE_SECRET_KEY missing, SK_STRIPE_WEBHOOK_SECRET
+  missing" (the user's environment loads; live Stripe keys wait for go-live on purpose).
+  `npm run live -- status`: running, `/healthz` ok. `npm run live-check`: all 6 checks ok.
+- A non-elevated window cannot look into the task's processes (they run in the background
+  "Services" session), so the service now writes its user and rights level into the start log
+  at every start (Windows' `whoami /groups`: medium integrity = normal rights). Tried on stage:
+  "as user Max, rights: normal (medium integrity, not administrator)". The live line appears at the
+  next start (the PC-restart test).
