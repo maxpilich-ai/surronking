@@ -131,3 +131,13 @@ variables into the account's (never shown), and restarts.
      functions by SID (`scripts/windows/account-rights.ps1`, `LsaAddAccountRights` /
      `LsaEnumerateAccountRights`), prints the rights before and after, and if it still fails
      stops before touching the live site and shows how to give the right by hand in secpol.msc.
+- **Run 4 worked (2026-12-10 01:50).** Start log: "service started for the live copy (process
+  5420), as user surronking-site, rights: normal (medium integrity, not administrator)", then
+  "server started ... keys: SK_MATON_KEY set". `npm run live -- status`: running;
+  `npm run live-check`: all passed, counts unchanged. The rule on `C:\Projects`: one Deny rule,
+  mask 0x10156 (no Synchronize). `surronking-site` is not in Administrators. Live was down about
+  10 seconds for the switch.
+- **From now on:** the site's keys live in the `surronking-site` account's variables. When a key
+  is added or changed in the owner's variables (the live Stripe keys at go-live), run
+  `setup-site-user.ps1` again in an administrator window (it reuses the account, asks its
+  password once and copies the keys), which also restarts the site.

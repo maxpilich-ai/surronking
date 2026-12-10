@@ -67,4 +67,7 @@ earlier. Until then Buy on the live copy falls back to the temporary `/checkout`
    `checkout.session.async_payment_failed`, `checkout.session.expired`. The owner sets its
    signing secret as `SK_STRIPE_WEBHOOK_SECRET`.
 3. Decide the ways to pay and the branding (above) in live mode too.
+3b. The live site runs as the Windows account `surronking-site` (2026-12-10): copy the two new
+   keys to it by running `scripts/windows/setup-site-user.ps1` in an administrator window
+   (owner; it asks that account's password, copies the keys without showing them, and restarts).
 4. Restart the live copy (owner's yes) and check its start line no longer says checkout is closed.

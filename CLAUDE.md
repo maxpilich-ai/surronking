@@ -41,7 +41,9 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 - **Module 13** (keep it running), before go-live, in this order: 1 start by itself (built
   2026-12-10, `notes/2026-12-09-start-by-itself/`: clean stop in `src/start.ts`,
   `scripts/live-service.mjs`, `npm run live`, Windows task `surronking-live` installed by the owner
-  with `scripts/windows/install-live-task.ps1`; then the real PC-restart test, still to do), 2
+  with `scripts/windows/install-live-task.ps1`; PC-restart test passed 2026-12-10; since then the task runs as the
+  ordinary account `surronking-site` (`scripts/windows/setup-site-user.ps1`, rights: normal; its
+  keys are copied from the owner's variables by running that script again), 2
   nightly backups + monthly restore test + weekly off-PC copy, run by the live service
   (`tools/jobs.ts`, `notes/2026-12-10-nightly-backups/`; owner: keep pre-deploy backups forever,
   nightly 14 days; off-PC to a private Google Drive folder via Google Drive for desktop, not
@@ -208,7 +210,8 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
 - **Keys and passwords** (Stripe, Maton, Cloudflare, e.g. `SK_STRIPE_SECRET_KEY`,
   `SK_STRIPE_WEBHOOK_SECRET`, `CLOUDFLARE_API_KEY`) **never go in any file in the project**, not
   even a git-ignored one. They live only in the owner's Windows environment variables (later, the
-  server's), read from `process.env`. If one is missing, name the variable; never ask for, print or
+  server's), copied for the live site into the `surronking-site` account's variables by
+  `scripts/windows/setup-site-user.ps1` (never shown), read from `process.env`. If one is missing, name the variable; never ask for, print or
   write its value.
 
 ## The old site (`legacy/` and the `legacy-live` branch)
