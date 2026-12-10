@@ -14,7 +14,14 @@
 # and the site needs the network for Stripe and email). The password goes straight
 # to Task Scheduler: it is not shown, not saved in any file, not sent anywhere else.
 # If you change your Windows password later, run this again.
-param([string]$TaskName = 'surronking-live')
+#
+# -User and -Password: install for another account (scripts\windows\setup-site-user.ps1
+# uses them for the site's own account "surronking-site"; then this does not ask).
+param(
+    [string]$TaskName = 'surronking-live',
+    [string]$User = '',
+    [Security.SecureString]$Password = $null
+)
 $ErrorActionPreference = 'Stop'
 
 $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -26,7 +33,7 @@ if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
 
 $project = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $node = (Get-Command node -ErrorAction Stop).Source
-$user = "$env:USERDOMAIN\$env:USERNAME"
+$user = if ($User) { $User } else { "$env:USERDOMAIN\$env:USERNAME" }
 if (-not (Test-Path (Join-Path $project '.env.live'))) { Write-Host "No .env.live in $project"; exit 1 }
 
 $xml = @"
@@ -83,8 +90,12 @@ $xml = @"
 
 Write-Host ''
 Write-Host "Installing the task '$TaskName' to run as $user (normal rights)."
-Write-Host "Type the Windows password for $user and press Enter. Nothing shows while you type."
-$secure = Read-Host -AsSecureString "Windows password for $user"
+if ($Password) {
+    $secure = $Password.Copy()
+} else {
+    Write-Host "Type the Windows password for $user and press Enter. Nothing shows while you type."
+    $secure = Read-Host -AsSecureString "Windows password for $user"
+}
 $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
@@ -106,4 +117,4 @@ Write-Host "Installed: '$TaskName' starts the live site 30 seconds after the PC 
 Write-Host "  Runs as:     $($task.Principal.UserId) ($($task.Principal.LogonType), $($task.Principal.RunLevel))"
 Write-Host "  Program:     $node scripts\live-service.mjs"
 Write-Host "  Folder:      $project"
-Write-Host 'It has NOT been started now. Tell Claude it is installed; Claude switches the live copy over.'
+if (-not $Password) { Write-Host 'It has NOT been started now. Tell Claude it is installed; Claude switches the live copy over.' }
