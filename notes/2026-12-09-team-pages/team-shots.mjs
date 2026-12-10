@@ -78,7 +78,7 @@ try {
   await js("document.querySelector('input[value=shipped]').checked = true, true");
   await click('button[value="preview"]');
   await say('shipped without tracking'); await shot('step2-missing-390.png');
-  await js("(() => { document.querySelector('#tracking_number').value = '1Z 999 AA1 0123456784'; document.querySelector('#tracking_url').value = 'https://www.example.com/track/1Z999AA10123456784'; return true; })()");
+  await js("(() => { document.querySelector('#carrier') && (document.querySelector('#carrier').value = 'UPS'); document.querySelector('#tracking_number').value = '1Z 999 AA1 0123456784'; document.querySelector('#tracking_url').value = 'https://www.example.com/track/1Z999AA10123456784'; return true; })()");
   await click('button[value="preview"]');
   await say('preview Shipped'); await shot('step2-preview-390.png');
   await width(1440); await shot('step2-preview-1440.png'); await width(390);

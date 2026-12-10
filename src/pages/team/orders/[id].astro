@@ -40,9 +40,9 @@ const send = async (message: MailMessage | undefined): Promise<'ok' | 'failed' |
 // What the page shows: the form, or the preview of a checked choice.
 let mode: 'form' | 'preview' = 'form';
 let chosen: Step | undefined;
-let tracking: Tracking = { number: '', url: '' };
+let tracking: Tracking = { carrier: '', number: '', url: '' };
 let refunded = false;
-let errors: { step?: string; number?: string; url?: string; refunded?: string } = {};
+let errors: { step?: string; carrier?: string; number?: string; url?: string; refunded?: string } = {};
 let problem: string | undefined;
 
 if (order && order.status === 'paid' && Astro.request.method === 'POST') {
@@ -57,7 +57,7 @@ if (order && order.status === 'paid' && Astro.request.method === 'POST') {
     const intent = get('intent');
     const from = get('from');
     chosen = isStep(get('to')) ? (get('to') as Step) : undefined;
-    tracking = { number: get('tracking_number').slice(0, 200), url: get('tracking_url').slice(0, 1000) };
+    tracking = { carrier: get('carrier').slice(0, 200), number: get('tracking_number').slice(0, 200), url: get('tracking_url').slice(0, 1000) };
     refunded = get('refunded') === 'yes';
 
     if (intent === 'resend') {
@@ -75,7 +75,7 @@ if (order && order.status === 'paid' && Astro.request.method === 'POST') {
       errors.step = 'Choose the next step.';
     } else {
       if (chosen === 'shipped') {
-        const checked = readTracking(tracking.number, tracking.url);
+        const checked = readTracking(tracking.carrier, tracking.number, tracking.url);
         tracking = checked.tracking;
         errors = { ...errors, ...checked.errors };
       }
@@ -168,11 +168,12 @@ const ACTION_LABEL: Record<string, string> = {
             <form method="post" action={`/team/orders/${o.id}`}>
               <input type="hidden" name="from" value={step} />
               <input type="hidden" name="to" value={chosen} />
+              <input type="hidden" name="carrier" value={tracking.carrier} />
               <input type="hidden" name="tracking_number" value={tracking.number} />
               <input type="hidden" name="tracking_url" value={tracking.url} />
               {refunded && <input type="hidden" name="refunded" value="yes" />}
               <p>You're about to mark this order <strong>{STEP_LABEL[chosen]}</strong>.</p>
-              {chosen === 'shipped' && <p class="text-small wrap">Tracking: {tracking.number}, {tracking.url}</p>}
+              {chosen === 'shipped' && <p class="text-small wrap">Tracking: {tracking.carrier}, {tracking.number}, {tracking.url}</p>}
               {preview ? (
                 <div class="email-preview">
                   <p class="text-small text-muted">This email goes to {preview.to}:</p>
@@ -203,6 +204,12 @@ const ACTION_LABEL: Record<string, string> = {
               {options.includes('shipped') && (
                 <div class="group">
                   <p class="text-small text-muted">For Shipped:</p>
+                  <div class="field">
+                    <label for="carrier">Carrier</label>
+                    <input id="carrier" name="carrier" type="text" autocomplete="off" maxlength={TRACKING_LIMITS.carrierMax} value={tracking.carrier}
+                      placeholder="For example UPS or FedEx" aria-invalid={errors.carrier ? 'true' : undefined} aria-describedby={errors.carrier ? 'carrier-error' : undefined} />
+                    {errors.carrier && <p id="carrier-error" class="field-error">{errors.carrier}</p>}
+                  </div>
                   <div class="field">
                     <label for="tracking_number">Tracking number</label>
                     <input id="tracking_number" name="tracking_number" type="text" autocomplete="off" maxlength={TRACKING_LIMITS.numberMax} value={tracking.number}
@@ -243,7 +250,7 @@ const ACTION_LABEL: Record<string, string> = {
           <dt>Bike</dt><dd>{o.bike_name}, {o.colour}</dd>
           <dt>Paid</dt><dd>{formatUsd(o.amount_cents / 100)}, {teamTime(o.paid_at)}</dd>
           <dt>Cancelling</dt><dd>{cancelStage(o)}</dd>
-          {o.tracking_number && <><dt>Tracking</dt><dd>{o.tracking_number}, <a href={o.tracking_url ?? undefined} rel="noreferrer noopener" target="_blank">{o.tracking_url}</a></dd></>}
+          {o.tracking_number && <><dt>Tracking</dt><dd>{o.carrier ? `${o.carrier}, ` : ''}{o.tracking_number}, <a href={o.tracking_url ?? undefined} rel="noreferrer noopener" target="_blank">{o.tracking_url}</a></dd></>}
         </dl>
       </section>
 

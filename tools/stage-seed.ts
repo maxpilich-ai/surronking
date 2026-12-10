@@ -31,6 +31,7 @@ const now = Date.now();
 const ago = (hours: number) => new Date(now - hours * 3_600_000);
 const bike = (slug: string) => products.find((p) => p.slug === slug)!;
 
+const links: string[] = [];
 db.exec('BEGIN IMMEDIATE');
 try {
   db.exec(`DELETE FROM orders WHERE stripe_session_id LIKE 'cs_test_seed_%';
@@ -49,7 +50,8 @@ try {
     { slug: 'light-bee-x-2026', colour: 'White', name: 'Sam Rivera', state: 'FL', city: 'Tampa', hoursAgo: 24 * 4, steps: ['cancelled'] },
   ];
   paid.forEach((p, i) => {
-    const { order } = startOrder(db, bike(p.slug), p.colour);
+    const { order, key } = startOrder(db, bike(p.slug), p.colour);
+    links.push(`  ${(p.steps.at(-1) ?? 'paid').padEnd(17)} ${config.siteUrl.replace(/\/$/, '')}/order/${order.id}?key=${encodeURIComponent(key)}`);
     const session = `cs_test_seed_${i}`;
     attachSession(db, order.id, session);
     const email = `${p.name.split(' ')[0]!.toLowerCase()}@example.com`;
@@ -64,7 +66,7 @@ try {
     let from: Step = 'paid';
     p.steps.forEach((to, k) => {
       const at = new Date(paidAt.getTime() + (k + 1) * 3 * 86_400_000);
-      const tracking = to === 'shipped' ? { number: `1Z999AA1012345678${i}`, url: `https://www.example.com/track/1Z999AA1012345678${i}` } : undefined;
+      const tracking = to === 'shipped' ? { carrier: 'UPS', number: `1Z999AA1012345678${i}`, url: `https://www.example.com/track/1Z999AA1012345678${i}` } : undefined;
       const result = saveStep(db, { id: order.id, from, to, actor: ACTOR, ...(tracking ? { tracking } : {}), refunded: true }, at);
       if (!result.ok) throw new Error(`${order.id} ${from} -> ${to}: ${result.reason}`);
       from = to;
@@ -124,3 +126,4 @@ try {
 }
 db.close();
 console.log('Stage test data saved: 7 paid orders, 3 unpaid, 3 messages, their emails (one failed), and 14 days of visit totals.');
+console.log(`The buyers' private order pages (stage test data only):\n${links.join('\n')}`);

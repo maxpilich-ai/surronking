@@ -34,6 +34,8 @@ export interface Order {
   outside_area: number | null;
   /** What the team has done with a paid order (db.ts version 5; src/lib/fulfilment.ts). */
   progress: 'sent_to_supplier' | 'shipped' | 'delivered' | 'cancelled' | null;
+  /** The carrier's name, typed by the team at Shipped (db.ts version 7). */
+  carrier: string | null;
   tracking_number: string | null;
   tracking_url: string | null;
   supplier_at: string | null;

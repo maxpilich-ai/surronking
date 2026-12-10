@@ -27,7 +27,7 @@ beforeEach(() => { db.exec('DELETE FROM orders; DELETE FROM action_log; DELETE F
 
 const bike = products.find((p) => p.slug === 'hyper-bee-2026')!;
 const ACTOR = 'owner@example.com';
-const TRACK = { number: '1Z 999 AA1 0123456784', url: 'https://www.ups.com/track?tracknum=1Z999AA10123456784' };
+const TRACK = { carrier: 'UPS', number: '1Z 999 AA1 0123456784', url: 'https://www.ups.com/track?tracknum=1Z999AA10123456784' };
 let n = 0;
 
 /** A paid order, as the Stripe webhook leaves it. */
@@ -77,22 +77,28 @@ describe('order steps', () => {
     const o = paidOrder();
     move(o, 'paid', 'sent_to_supplier');
     assert.equal(move(o, 'sent_to_supplier', 'shipped').ok, false);
-    assert.equal(move(o, 'sent_to_supplier', 'shipped', { tracking: { number: TRACK.number, url: 'http://ups.com/x' } }).ok, false);
+    assert.equal(move(o, 'sent_to_supplier', 'shipped', { tracking: { ...TRACK, carrier: '' } }).ok, false, 'the carrier is needed');
+    assert.equal(move(o, 'sent_to_supplier', 'shipped', { tracking: { ...TRACK, url: 'http://ups.com/x' } }).ok, false);
     assert.equal(getOrder(db, o.id)!.progress, 'sent_to_supplier');
     assert.ok(move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK }).ok);
     const shipped = getOrder(db, o.id)!;
     assert.equal(shipped.tracking_number, TRACK.number);
     assert.equal(shipped.tracking_url, TRACK.url);
+    assert.equal(shipped.carrier, TRACK.carrier);
+    assert.equal(move(paidOrder(), 'paid', 'sent_to_supplier').ok, true);
   });
 
   test('readTracking explains each problem', () => {
-    assert.deepEqual(readTracking(' 1Z  999 ', ' https://ups.com/t ').errors, {});
-    assert.equal(readTracking(' 1Z  999 ', 'https://ups.com/t').tracking.number, '1Z 999');
-    assert.ok(readTracking('', '').errors.number && readTracking('', '').errors.url);
+    assert.deepEqual(readTracking(' UPS ', ' 1Z  999 ', ' https://ups.com/t ').errors, {});
+    assert.equal(readTracking('UPS', ' 1Z  999 ', 'https://ups.com/t').tracking.number, '1Z 999');
+    const empty = readTracking('', '', '').errors;
+    assert.ok(empty.carrier && empty.number && empty.url);
+    assert.ok(readTracking('<b>UPS</b>', '123', 'https://ups.com').errors.carrier);
+    assert.deepEqual(readTracking('R+L Carriers'.replace('+', '&'), '123', 'https://ups.com').errors, {});
     for (const url of ['ups.com/track', 'javascript:alert(1)', 'http://ups.com', 'https://user:pw@ups.com/', 'https://localhost/']) {
-      assert.ok(readTracking('123', url).errors.url, url);
+      assert.ok(readTracking('UPS', '123', url).errors.url, url);
     }
-    assert.ok(readTracking('12<script>', 'https://ups.com').errors.number);
+    assert.ok(readTracking('UPS', '12<script>', 'https://ups.com').errors.number);
   });
 
   test('Cancelled only before shipping, and only after the refund box is ticked', () => {
@@ -138,7 +144,7 @@ describe('emails to the buyer (owner wording, 2026-12-09)', () => {
     assert.equal(m.to, 'buyer@example.com');
     assert.match(m.subject, new RegExp(`^Your ${contact.businessName} order SK-\\w+ has shipped$`));
     assert.match(m.text, /^Hi Test, your .+ in Blue is on its way\./, 'first name only');
-    assert.ok(m.text.includes(`Tracking number: ${TRACK.number}`));
+    assert.ok(m.text.includes(`Carrier: ${TRACK.carrier}\nTracking number: ${TRACK.number}`), 'the carrier is named above the tracking number');
     assert.ok(m.text.includes(`Track it here: ${TRACK.url}`));
     assert.ok(m.text.includes(deliveryBooking.shippedText));
     assert.ok(m.text.includes('Questions? Reply to this email.'));

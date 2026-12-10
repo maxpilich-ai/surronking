@@ -1,14 +1,18 @@
 ---
 // The order confirmation page: /order/<id>?key=<key>, the link Stripe sends the
 // buyer back to. Shown only when the key matches (src/lib/orders.ts); anything
-// else is "not found", so order numbers can't be guessed into.
+// else is "not found", so order numbers can't be guessed into. Once paid, it also
+// shows where the order is (the team's steps, src/lib/fulfilment.ts) and, when
+// shipped, the carrier and tracking (owner, 2026-12-09): the buyer's own simple
+// tracking page, instead of only the carrier's.
 import Page from '../../layouts/Page.astro';
 import Icon from '../../components/Icon.astro';
-import { contact } from '../../data/policies.ts';
+import { contact, deliveryBooking, returns, warranty, wearParts } from '../../data/policies.ts';
 import { nextSteps } from '../../lib/checkout.ts';
 import { getDatabase } from '../../lib/db.ts';
 import { formatUsd } from '../../lib/format.ts';
 import { includedNote } from '../../lib/help.ts';
+import { BUYER_STEP_LABEL, MAIN_STEPS, STEP_TIME, stepOf, type Step } from '../../lib/fulfilment.ts';
 import { getOrderWithKey } from '../../lib/orders.ts';
 
 const key = Astro.url.searchParams.get('key') ?? '';
@@ -21,11 +25,19 @@ const what = `${order.bike_name}, ${order.colour}`;
 const price = formatUsd(order.amount_cents / 100);
 const place = [order.ship_city, order.ship_state].filter(Boolean).join(', ');
 const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
+const step = stepOf(order);
+const dateText = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Chicago' });
+const when = (s: Step): string | null => {
+  const at = s === 'paid' ? order.paid_at : (order[STEP_TIME[s as Exclude<Step, 'paid'>]] as string | null);
+  return at ? dateText.format(new Date(at)) : null;
+};
+const nowIndex = MAIN_STEPS.indexOf(step);
+const shipped = (step === 'shipped' || step === 'delivered') && order.tracking_number && order.tracking_url;
 ---
 <Page noindex heading={order.status === 'paid' ? 'Thank you for your order' : 'Your order'}
   description={`Order ${order.id} at ${contact.businessName}.`}>
   <div class="prose">
-    {order.status === 'paid' && (
+    {order.status === 'paid' && step === 'paid' && (
       <p class="notice"><Icon name="check" /><span>We have your order and your payment. A confirmation is on its way to {order.customer_email ?? 'your email'}.</span></p>
     )}
     {order.status === 'started' && (
@@ -47,8 +59,36 @@ const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
 
     {order.status === 'paid' && (
       <>
-        <h2>What happens next</h2>
-        {nextSteps(order).map((line) => <p>{line}</p>)}
+        <h2>Where your order is</h2>
+        {step === 'cancelled' ? <p>This order was cancelled on {when('cancelled')}.</p> : (
+          <ol class="progress">
+            {MAIN_STEPS.map((s, i) => (
+              <li class:list={{ done: i <= nowIndex, now: i === nowIndex }} aria-current={i === nowIndex ? 'step' : undefined}>
+                <span class="mark" aria-hidden="true">{i <= nowIndex ? <Icon name="check" size={16} /> : null}</span>
+                <span class="label">{BUYER_STEP_LABEL[s]}</span>
+                <span class="when text-small text-muted">{i <= nowIndex ? when(s) : i === nowIndex + 1 ? 'Next' : ''}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {shipped && (
+          <div class="tracking card">
+            <p>{step === 'delivered'
+              ? (order.carrier ? <>Your bike was delivered by <strong>{order.carrier}</strong>.</> : 'Your bike was delivered.')
+              : (order.carrier ? <>Your bike is with <strong>{order.carrier}</strong>.</> : 'Your bike has shipped.')} Tracking number: <strong class="wrap">{order.tracking_number}</strong></p>
+            <p><a class="button-second" href={order.tracking_url!} target="_blank" rel="noreferrer noopener"><Icon name="truck" size={20} />Track it on {order.carrier ? `${order.carrier}'s` : "the carrier's"} website</a></p>
+            {step === 'shipped' && <p class="text-small">{deliveryBooking.shippedText}</p>}
+          </div>
+        )}
+        {step === 'delivered' && (
+          <p>{returns.text} The warranty runs from {when('delivered')}: {warranty.months} months on the main parts, {wearParts.withinDays} days on wear parts.</p>
+        )}
+        {(step === 'paid' || step === 'sent_to_supplier') && (
+          <>
+            <h2>What happens next</h2>
+            {nextSteps(order).map((line) => <p>{line}</p>)}
+          </>
+        )}
       </>
     )}
     <p>Questions about your order? Email <a href={`mailto:${contact.email}`}>{contact.email}</a> with your order number.</p>
@@ -63,4 +103,11 @@ const self = `/order/${order.id}?key=${encodeURIComponent(key)}`;
   .summary div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--space-3); padding-block: var(--space-3); border-bottom: var(--border); }
   .summary dt { color: var(--color-muted); }
   .summary dd { margin: 0; }
+  .progress { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+  .progress li { display: grid; grid-template-columns: var(--space-4) 1fr auto; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border); border-radius: var(--radius-control); color: var(--color-muted); }
+  .progress li.done { color: var(--color-ink); }
+  .progress li.now { border-color: var(--color-ink); font-weight: var(--weight-semibold); }
+  .progress .when { font-weight: var(--weight-regular); }
+  .tracking > * + * { margin-top: var(--space-3); }
+  .wrap { overflow-wrap: anywhere; }
 </style>

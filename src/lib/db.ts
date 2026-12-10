@@ -133,6 +133,9 @@ const migrations: string[] = [
      count INTEGER NOT NULL CHECK (count >= 0),
      PRIMARY KEY (day, kind, key)
    ) STRICT;`,
+  // Version 7: the carrier's name for a shipped order (owner, 2026-12-09): the
+  // supplier's carrier varies, so the Shipped email and the buyer's order page name it.
+  `ALTER TABLE orders ADD COLUMN carrier TEXT;`,
 ];
 
 /** The version this code expects the database to be at. */

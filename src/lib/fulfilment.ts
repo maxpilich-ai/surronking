@@ -1,7 +1,7 @@
 // What happens to a paid order after payment (Module 11 step 2; owner's steps,
 // 2026-12-09): Paid -> Sent to supplier -> Shipped -> Delivered, one step at a
 // time, or Cancelled before it ships. Stored in orders.progress (db.ts version 5);
-// orders.status stays Stripe's. Shipped needs the tracking number and website,
+// orders.status stays Stripe's. Shipped needs the carrier, tracking number and website,
 // and emails the buyer the shipping notice the Shipping page promises; Delivered
 // emails the return and warranty dates. Every change goes in the action log.
 // Each change is one UPDATE that only matches the expected earlier step, so two
@@ -18,6 +18,15 @@ export type Step = 'paid' | 'sent_to_supplier' | 'shipped' | 'delivered' | 'canc
 export const STEP_LABEL: Record<Step, string> = {
   paid: 'Paid',
   sent_to_supplier: 'Sent to supplier',
+  shipped: 'Shipped',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+};
+
+/** The same steps as the buyer reads them on their order page. */
+export const BUYER_STEP_LABEL: Record<Step, string> = {
+  paid: 'Order paid',
+  sent_to_supplier: 'Ordered from our supplier',
   shipped: 'Shipped',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
@@ -57,18 +66,24 @@ export function nextSteps(o: Pick<Order, 'status' | 'progress' | 'outside_area'>
 
 // ---- Tracking ---------------------------------------------------------------
 
-export const TRACKING_LIMITS = { numberMax: 60, urlMax: 500 } as const;
+export const TRACKING_LIMITS = { carrierMax: 60, numberMax: 60, urlMax: 500 } as const;
 
 export interface Tracking {
+  /** The carrier's name, e.g. "UPS". Older shipped orders may have none. */
+  carrier: string;
   number: string;
   url: string;
 }
 
-/** Checks the tracking number and website. Returns the cleaned values, or what is wrong with each. */
-export function readTracking(numberIn: string, urlIn: string): { tracking: Tracking; errors: Partial<Record<keyof Tracking, string>> } {
+/** Checks the carrier, tracking number and website. Returns the cleaned values, or what is wrong with each. */
+export function readTracking(carrierIn: string, numberIn: string, urlIn: string): { tracking: Tracking; errors: Partial<Record<keyof Tracking, string>> } {
+  const carrier = carrierIn.trim().replace(/\s+/g, ' ');
   const number = numberIn.trim().replace(/\s+/g, ' ');
   const url = urlIn.trim();
   const errors: Partial<Record<keyof Tracking, string>> = {};
+  if (!carrier) errors.carrier = 'Enter the carrier, for example UPS or FedEx.';
+  else if (carrier.length > TRACKING_LIMITS.carrierMax) errors.carrier = `Keep it under ${TRACKING_LIMITS.carrierMax} characters.`;
+  else if (!/^[A-Za-z0-9 &.,'()-]+$/.test(carrier)) errors.carrier = 'Use only letters, numbers, spaces and simple punctuation.';
   if (!number) errors.number = 'Enter the tracking number.';
   else if (number.length > TRACKING_LIMITS.numberMax) errors.number = `Keep it under ${TRACKING_LIMITS.numberMax} characters.`;
   else if (!/^[A-Za-z0-9 -]+$/.test(number)) errors.number = 'Use only letters, numbers, spaces and dashes.';
@@ -80,7 +95,7 @@ export function readTracking(numberIn: string, urlIn: string): { tracking: Track
       errors.url = 'Enter the full website address, starting with https://';
     } else if (url.length > TRACKING_LIMITS.urlMax) errors.url = `Keep it under ${TRACKING_LIMITS.urlMax} characters.`;
   }
-  return { tracking: { number, url }, errors };
+  return { tracking: { carrier, number, url }, errors };
 }
 
 // ---- The emails (owner's wording, 2026-12-09) ---------------------------------
@@ -97,6 +112,7 @@ export function shippedEmail(o: Order, t: Tracking): MailMessage {
     text: [
       `${hi(o)}, your ${o.bike_name} in ${o.colour} is on its way.`,
       '',
+      ...(t.carrier ? [`Carrier: ${t.carrier}`] : []),
       `Tracking number: ${t.number}`,
       `Track it here: ${t.url}`,
       '',
@@ -131,7 +147,7 @@ export function emailFor(o: Order, step: Step, tracking?: Tracking): MailMessage
 /** The email of the step the order is at now, for "send it again". */
 export function currentEmail(o: Order): MailMessage | undefined {
   const step = stepOf(o);
-  if (step === 'shipped' && o.tracking_number && o.tracking_url) return emailFor(o, 'shipped', { number: o.tracking_number, url: o.tracking_url });
+  if (step === 'shipped' && o.tracking_number && o.tracking_url) return emailFor(o, 'shipped', { carrier: o.carrier ?? '', number: o.tracking_number, url: o.tracking_url });
   return emailFor(o, step);
 }
 
@@ -154,7 +170,7 @@ export function saveStep(
   if (!nextSteps(order).includes(input.to)) return { ok: false, reason: `${STEP_LABEL[input.to]} can't follow ${STEP_LABEL[input.from]}.` };
   if (input.to === 'shipped') {
     const t = input.tracking;
-    if (!t || Object.keys(readTracking(t.number, t.url).errors).length) return { ok: false, reason: 'Shipped needs the tracking number and website.' };
+    if (!t || Object.keys(readTracking(t.carrier, t.number, t.url).errors).length) return { ok: false, reason: 'Shipped needs the carrier, tracking number and website.' };
   }
   if (input.to === 'cancelled' && !input.refunded) return { ok: false, reason: 'Refund the order in Stripe first, then tick the box.' };
 
@@ -165,12 +181,14 @@ export function saveStep(
   try {
     const result = db.prepare(
       `UPDATE orders SET progress = ?, ${column} = ?,
+         carrier = CASE WHEN ? = 'shipped' THEN ? ELSE carrier END,
          tracking_number = CASE WHEN ? = 'shipped' THEN ? ELSE tracking_number END,
          tracking_url = CASE WHEN ? = 'shipped' THEN ? ELSE tracking_url END,
          updated_at = ?
        WHERE id = ? AND status = 'paid' AND progress IS ?`,
     ).run(
       input.to, at,
+      input.to, input.tracking?.carrier ?? null,
       input.to, input.tracking?.number ?? null,
       input.to, input.tracking?.url ?? null,
       at, input.id, input.from === 'paid' ? null : input.from,
@@ -179,7 +197,7 @@ export function saveStep(
       db.exec('ROLLBACK TO save_step; RELEASE save_step');
       return { ok: false, reason: 'Someone changed this order in the meantime. Here it is as it is now.' };
     }
-    const detail = input.to === 'shipped' ? `${input.id}: tracking ${input.tracking!.number} ${input.tracking!.url}` : input.id;
+    const detail = input.to === 'shipped' ? `${input.id}: ${input.tracking!.carrier} tracking ${input.tracking!.number} ${input.tracking!.url}` : input.id;
     logAction(db, input.actor, `order-${input.to.replaceAll('_', '-')}`, detail, now);
     db.exec('RELEASE save_step');
   } catch (error) {
