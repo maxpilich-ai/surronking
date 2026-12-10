@@ -90,35 +90,47 @@ Write-Host "  Only in Users; hidden from the sign-in screen."
 
 # ---- 2. Read-only code ----
 Step 2 "$SiteUser may read but not change $projectsRoot"
-# Only the "change" rights: write data, add files/folders, write attributes, delete. NOT the
-# short code "W": it also takes away "synchronize", which Windows needs just to open a folder
-# or start a program (the first version of this script did that, so node could not start).
-icacls $projectsRoot /remove:d "*$sid" | Out-Null
-icacls $projectsRoot /deny "*${sid}:(OI)(CI)(WD,AD,WEA,WA,D,DC)" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "icacls could not set the rule on $projectsRoot." }
-Write-Host '  Done.'
+# Only the "change" rights: write data, add files/folders, write attributes, delete. Never
+# "Synchronize": Windows needs it just to open a folder or start a program. icacls adds it to
+# every rule it writes (that is what broke the earlier versions), so this uses .NET, which
+# leaves it out of a deny rule. Any earlier rule for the account is removed first.
+$identity = New-Object Security.Principal.SecurityIdentifier($sid)
+$folder = Get-Item $projectsRoot
+$acl = $folder.GetAccessControl('Access')   # the access list only; the owner is left alone
+$acl.PurgeAccessRules($identity)
+$changeRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles'
+$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($identity, $changeRights, 'ContainerInherit, ObjectInherit', 'None', 'Deny')))
+$folder.SetAccessControl($acl)
+$rule = @((Get-Item $projectsRoot).GetAccessControl('Access').GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) | Where-Object { $_.IdentityReference.Value -eq $sid })
+if ($rule.Count -ne 1 -or ([int]$rule[0].FileSystemRights -band 0x100000) -or $rule[0].AccessControlType -ne 'Deny') {
+    throw "The rule on $projectsRoot is not as expected. Tell Claude this message."
+}
+Write-Host ('  Done (blocks changes only, mask 0x{0:X}).' -f [int]$rule[0].FileSystemRights)
 
 # ---- 2b. "Log on as a batch job": needed to start while nobody is logged in ----
 Step '2b' "$SiteUser may start tasks while nobody is logged in (""Log on as a batch job"")"
-$rights = Join-Path $env:TEMP 'surronking-rights'
-function Get-BatchLine {
-    secedit /export /cfg "$rights-now.inf" /areas USER_RIGHTS | Out-Null
-    $line = (Get-Content "$rights-now.inf" | Where-Object { $_ -match '^SeBatchLogonRight\s*=' })
-    Remove-Item "$rights-now.inf" -ErrorAction SilentlyContinue
-    return $line
+# Through Windows' own security-policy functions, by the account's SID (account-rights.ps1).
+# (The first version used secedit's text export, which can list an account by name instead of
+# SID, so its check could not find the account even when the right was there.)
+. (Join-Path $PSScriptRoot 'account-rights.ps1')
+$before = [SurronkingLsa]::Rights($sid)
+Write-Host "  Rights it has now: $(if ($before) { $before -join ', ' } else { 'none' })"
+if ($before -notcontains 'SeBatchLogonRight') {
+    try {
+        [SurronkingLsa]::Add($sid, 'SeBatchLogonRight')
+    } catch {
+        Write-Host "  Windows refused: $($_.Exception.InnerException.Message)" -ForegroundColor Red
+    }
 }
-$line = Get-BatchLine
-if ($line -notmatch [regex]::Escape($sid)) {
-    $members = if ($line) { ($line -split '=', 2)[1].Trim() + ",*$sid" } else { "*$sid" }
-    @('[Unicode]', 'Unicode=yes', '[Version]', 'signature="$CHICAGO$"', 'Revision=1', '[Privilege Rights]', "SeBatchLogonRight = $members") |
-        Out-File "$rights-new.inf" -Encoding Unicode
-    secedit /configure /db "$rights.sdb" /cfg "$rights-new.inf" /areas USER_RIGHTS | Out-Null
-    Remove-Item "$rights-new.inf", "$rights.sdb", "$rights.jfm" -ErrorAction SilentlyContinue
-    if ((Get-BatchLine) -notmatch [regex]::Escape($sid)) { throw 'Windows did not accept the "Log on as a batch job" right. Tell Claude this message.' }
-    Write-Host '  Granted.'
-} else {
-    Write-Host '  It already has it.'
+$after = [SurronkingLsa]::Rights($sid)
+if ($after -notcontains 'SeBatchLogonRight') {
+    Write-Host ''
+    Write-Host '  The right is still missing. The live site is untouched (still running).' -ForegroundColor Red
+    Write-Host '  Copy this to Claude. Or give it by hand: Start, type secpol.msc, Enter; Local Policies >'
+    Write-Host "  User Rights Assignment > Log on as a batch job > Add User or Group > $SiteUser > OK, OK."
+    exit 1
 }
+Write-Host "  Rights it has now: $($after -join ', ')"
 # Keep Task Scheduler's own history, so a task that fails to start says why.
 wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true | Out-Null
 

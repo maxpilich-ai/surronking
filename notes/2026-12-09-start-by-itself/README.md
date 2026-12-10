@@ -116,3 +116,18 @@ variables into the account's (never shown), and restarts.
      `C:\Projects\surronking`. Now only `WD,AD,WEA,WA,D,DC` (write, add, attributes, delete).
   Also: step 3 now ends a hand-started service too (it holds the lock), and Task Scheduler's
   history log is switched on.
+- Run 3 stopped at step 2b: "Windows did not accept the 'Log on as a batch job' right". Live
+  was untouched (step 3 never ran; live-check passed after). Windows edition: Pro 26H2, so not
+  a Home limit (Pro has secpol.msc and the same rights). Found:
+  1. The step 2 rule still blocked "Synchronize" (`Get-Acl`: Deny mask 0x110156): icacls adds
+     Synchronize to every rule it writes, even with WD,AD,WEA,WA,D,DC. Step 2 now writes the
+     rule with .NET (`FileSystemAccessRule` leaves Synchronize out of a deny rule; checked in
+     memory: mask 0x10156), access list only, removing any earlier rule for the account, and
+     checks the result (one deny rule, no Synchronize).
+  2. Step 2b's check read secedit's text export, which can name an account instead of giving
+     its SID, so the check may have missed a right that was granted (whether secedit's change
+     took could not be read from a normal window: both secedit export and Windows' rights list
+     need an administrator). Step 2b now grants and checks through Windows' own security-policy
+     functions by SID (`scripts/windows/account-rights.ps1`, `LsaAddAccountRights` /
+     `LsaEnumerateAccountRights`), prints the rights before and after, and if it still fails
+     stops before touching the live site and shows how to give the right by hand in secpol.msc.
