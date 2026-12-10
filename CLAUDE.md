@@ -27,8 +27,9 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   (`src/lib/seo.ts`). No Google Analytics (owner): visits are counted in Module 11. **At go-live:**
   Cloudflare's AI crawler settings and Bot Fight Mode, then a read-only crawler check
   (`notes/2026-12-09-ai-search/README.md`).
-- **Module 11** (team area): step 1 login (`src/lib/auth.ts`, accounts only via `npm run
-  team-account`), step 2 team pages (`/team`, orders/messages/mail/health; order steps and buyer
+- **Module 11** (team area) is done (2026-12-09; check: `notes/2026-12-09-module-11-check/`, with the
+  weekly funnel question to run once live has real visits; no People page, no customer accounts).
+  Step 1 login (`src/lib/auth.ts`, accounts only via `npm run team-account`), step 2 team pages (`/team`, orders/messages/mail/health; order steps and buyer
   emails in `src/lib/fulfilment.ts`; stage test data `npm run stage-seed`;
   `notes/2026-12-09-team-pages/`), step 3 own visit counts (`src/lib/visits.ts`, daily totals
   only, names from fixed lists, never visitor text; `/team/funnel`; `npm run funnel`;
