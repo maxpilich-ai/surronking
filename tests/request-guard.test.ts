@@ -1,7 +1,9 @@
 // The server's four rules behind the Cloudflare Tunnel (handbook, Module 5).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, test } from 'node:test';
-import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, type GuardSettings } from '../src/lib/request-guard.ts';
+import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, refusedMethod, type GuardSettings } from '../src/lib/request-guard.ts';
 
 const live: GuardSettings = {
   allowedHosts: ['surronking.com', 'www.surronking.com', 'new.surronking.com', 'localhost', '127.0.0.1'],
@@ -109,3 +111,22 @@ describe('addSecurityHeaders', () => {
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*/);
   });
 });
+
+describe('methods Astro cannot take (second pre-launch audit, 2026-12-10)', () => {
+  test('TRACE, TRACK and CONNECT get a plain 405 with the security headers; normal methods pass', () => {
+    for (const m of ['TRACE', 'trace', 'TRACK', 'CONNECT']) {
+      const r = refusedMethod(m);
+      assert.equal(r?.status, 405, m);
+      assert.equal(r?.headers.allow, 'GET, HEAD, POST');
+      assert.equal(r?.headers['x-content-type-options'], 'nosniff');
+    }
+    for (const m of ['GET', 'HEAD', 'POST', 'OPTIONS', 'PUT', 'DELETE', undefined]) assert.equal(refusedMethod(m), undefined, String(m));
+  });
+
+  test('src/start.ts answers them before the adapter', () => {
+    const start = readFileSync(path.join(import.meta.dirname, '..', 'src', 'start.ts'), 'utf8');
+    assert.match(start, /refusedMethod\(req\.method\)/);
+    assert.match(start, /removeAllListeners\('request'\)/);
+  });
+});
+

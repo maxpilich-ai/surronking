@@ -104,6 +104,21 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 /** Adds SECURITY_HEADERS to a response, keeping any the page set itself. */
+/**
+ * Methods the server never hands to Astro. Node's Request refuses them, so the adapter
+ * answered 500 and wrote a long error to the log for each one: an easy way to flood the log
+ * (second pre-launch audit, 2026-12-10). src/start.ts answers these itself (405).
+ */
+export const REFUSED_METHODS: readonly string[] = ['TRACE', 'TRACK', 'CONNECT'];
+
+/** The 405 answer for a refused method, or undefined if the method is fine. */
+export function refusedMethod(method: string | undefined): { status: number; headers: Record<string, string>; body: string } | undefined {
+  if (!REFUSED_METHODS.includes((method ?? '').toUpperCase())) return undefined;
+  const headers = new Headers({ Allow: 'GET, HEAD, POST', 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' });
+  addSecurityHeaders(headers);
+  return { status: 405, headers: Object.fromEntries(headers), body: 'Method not allowed.\n' };
+}
+
 export function addSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(name)) headers.set(name, value);
 }

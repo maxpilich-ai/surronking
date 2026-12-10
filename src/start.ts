@@ -3,10 +3,11 @@
 // the server starts, so a problem stops it with a clear message instead of
 // failing later.
 import { existsSync } from 'node:fs';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ConfigError, assertDataDirOutside, loadConfig } from './lib/config.ts';
+import { refusedMethod } from './lib/request-guard.ts';
 import { DATABASE_FILE, DatabaseError, assertLiveDatabase, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
 import { retention } from './data/policies.ts';
 import { pruneMessages } from './lib/messages.ts';
@@ -76,6 +77,18 @@ process.env.ASTRO_NODE_AUTOSTART = 'disabled';
 const entry = (await import(pathToFileURL(serverEntry).href)) as { startServer: () => { server: { server: Server }; done: Promise<unknown> } };
 const started = entry.startServer();
 const httpServer = started.server.server;
+// Methods Astro can't take (TRACE and the like) are answered here, before the adapter,
+// which would otherwise answer 500 and log a long error for each (request-guard.ts).
+const astroHandlers = httpServer.listeners('request') as ((req: IncomingMessage, res: ServerResponse) => void)[];
+httpServer.removeAllListeners('request');
+httpServer.on('request', (req: IncomingMessage, res: ServerResponse) => {
+  const refused = refusedMethod(req.method);
+  if (refused) {
+    res.writeHead(refused.status, refused.headers).end(refused.body);
+    return;
+  }
+  for (const handler of astroHandlers) handler.call(httpServer, req, res);
+});
 started.done.catch((error: unknown) => {
   console.error(error);
   process.exit(1);
