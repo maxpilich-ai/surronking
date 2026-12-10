@@ -71,18 +71,21 @@ Stripe live keys, the uptime monitor. These are why each step has a way back and
 
 ## Added by the second audit (2026-12-10, `notes/2026-12-10-pre-launch-audit-2/`)
 
-Each needs the owner's yes; nothing here has been done.
+Nothing here has been done yet. Today's fixes were released 2026-12-10 16:00 (the
+`surronking-live` task itself still needs a restart by the owner, as administrator).
 
-- **Release of today's fixes:** besides the usual routine, restart the `surronking-live` Windows
-  task (not only `npm run live -- restart`), because the live service's own code changed (job time
-  limit, safe log writes, safety nets). Check `npm run live -- status` afterwards.
 - **Stripe live payment methods:** in the live Dashboard (Settings → Payments → Payment methods,
   "Default Config"), the same as the sandbox: Cards, Apple Pay, Google Pay, Amazon Pay, Cash App Pay
   on; Link, Klarna, Affirm, US bank account off. Check with one real checkout page (no payment).
-- **DMARC:** TXT record `_dmarc` = `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` (or start with
-  `p=none`). Way back: delete that one record.
-- **If the owner agrees:** HSTS in Cloudflare (SSL/TLS → Edge Certificates; start with 1 month, no
-  preload) and "Always Use HTTPS"; a Cloudflare rate-limit rule on `/team/login`.
+- **DMARC:** the owner adds it themselves (2026-12-10), starting with `v=DMARC1; p=none`.
+- **Owner said yes (2026-12-10), do on go-live day:**
+  - Item 12: Cloudflare rate-limit rule for `/team/login` (Security → WAF → Rate limiting rules):
+    POST to path `/team/login`, about 10 requests a minute from one IP → Block. The periods and
+    block times allowed depend on the Cloudflare plan: check the current docs on the day. Show the rule to the owner before creating it. Way back: delete the rule.
+  - Item 13: SSL/TLS → Edge Certificates: "Always Use HTTPS" on, then HSTS with max-age 1 month,
+    no subdomains, no preload. Check https://surronking.com and www open, then raise max-age
+    later. Tightening the content security policy beyond scripts comes after launch. Way back:
+    turn both off (browsers remember HSTS for its max-age, hence the short start).
 - **Backup protection:** not ready. The first design was withdrawn (see the audit 2 notes); until a
   new one is approved, the site's account can delete backups, including the off-PC folder; a
   deletion there syncs to Google Drive, which keeps deleted files in its bin for 30 days.
