@@ -194,3 +194,19 @@ describe('error pages (pre-launch audit, 2026-12-10)', () => {
       'every /order/ answer, found or not, is no-store and no-referrer');
   });
 });
+
+describe('site icons (owner, 2026-12-10, item 28)', () => {
+  test('favicon.ico (16, 32, 48) and a 180 px iPhone icon exist and every page links them', async () => {
+    const { readFileSync } = await import('node:fs');
+    const pub = (f: string) => readFileSync(new URL(`../public/${f}`, import.meta.url));
+    const ico = pub('favicon.ico');
+    assert.equal(ico.readUInt16LE(2), 1, 'an icon file');
+    assert.deepEqual([0, 1, 2].map((i) => ico.readUInt8(6 + 16 * i)), [16, 32, 48]);
+    const png = pub('apple-touch-icon.png');
+    assert.equal(png.toString('latin1', 1, 4), 'PNG');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [180, 180]);
+    const head = readFileSync(new URL('../src/layouts/Base.astro', import.meta.url), 'utf8');
+    assert.match(head, /<link rel="icon" href="\/favicon.ico" sizes="32x32" \/>/);
+    assert.match(head, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png" \/>/);
+  });
+});
