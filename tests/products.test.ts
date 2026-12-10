@@ -269,3 +269,13 @@ describe('US spelling in what visitors read (owner, 2026-12-10, item 21)', () =>
     }
   });
 });
+
+describe('summaries that quote specs (owner, 2026-12-10, item 19)', () => {
+  test('the Light Bee X summary quotes its own figures, and no unprovable adjectives', () => {
+    const bike = products.find((p) => p.slug === 'light-bee-x-2026')!;
+    const a = bike.acceleration![0]!;
+    assert.ok(bike.summary.includes(`${bike.motorKw} kW, 0-${a.toMph} mph in ${a.seconds} seconds`), bike.summary);
+    assert.doesNotMatch(bike.summary, /quick|easy to handle/);
+    for (const c of bike.colours) assert.ok(bike.summary.includes(c.name), c.name);
+  });
+});

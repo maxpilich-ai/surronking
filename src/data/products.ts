@@ -173,7 +173,7 @@ export const products: Product[] = [
       { name: 'Purple', swatch: ['#3b2f8f'], photo: photo('Purple', 'lbx-2026-purple-v2.webp', 1200, 800) },
     ],
     defaultColour: 'White',
-    summary: 'The 2026 Light Bee X. Light, quick and easy to handle, in White, Black, Green or Purple.',
+    summary: 'The 2026 Light Bee X: 10 kW, 0-31 mph in 2.5 seconds, in White, Black, Green or Purple.',
     legacyPaymentLink: 'https://buy.stripe.com/fZu7sK8crbp19xP59K5gc09',
   },
   {
