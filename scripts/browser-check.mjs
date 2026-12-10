@@ -146,8 +146,14 @@ async function walk(size) {
     const where = `${size.name}, ${step}`;
     if (msg.method === 'Runtime.exceptionThrown') problems.push(`${where}: script error: ${msg.params.exceptionDetails.exception?.description?.split('\n')[0] ?? msg.params.exceptionDetails.text}`);
     if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') problems.push(`${where}: console error: ${msg.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 200)}`);
+    // The browser's own messages: a script the content security policy blocked shows up here.
+    if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error' && msg.params.entry.source !== 'network') problems.push(`${where}: browser error (${msg.params.entry.source}): ${msg.params.entry.text.slice(0, 200)}`);
     if (msg.method === 'Network.responseReceived' && msg.params.response.url.startsWith(STAGE)) {
       const { status, url } = msg.params.response;
+      if (msg.params.type === 'Document') {
+        const csp = Object.entries(msg.params.response.headers).find(([k]) => k.toLowerCase() === 'content-security-policy')?.[1] ?? '';
+        if (!csp.includes("script-src 'self'")) problems.push(`${where}: ${url.slice(STAGE.length)} has no script-src 'self' rule in its Content-Security-Policy`);
+      }
       // Pages check their own content; a 4xx page can be right (a refused form). Files and 5xx never are.
       if (status >= 500 || (status >= 400 && msg.params.type !== 'Document')) problems.push(`${where}: ${url.slice(STAGE.length)} answered ${status}`);
     }
@@ -156,6 +162,7 @@ async function walk(size) {
   await page.send('Page.enable');
   await page.send('Runtime.enable');
   await page.send('Network.enable');
+  await page.send('Log.enable');
   await page.send('Emulation.setDeviceMetricsOverride', { width: size.width, height: size.height, deviceScaleFactor: size.scale, mobile: size.mobile });
 
   const until = async (expression, what, seconds = 30) => {
@@ -179,6 +186,9 @@ async function walk(size) {
   const scanPage = async () => {
     const html = await page.js('document.documentElement.outerHTML');
     for (const f of findInBrowserText(html, secrets)) problems.push(`${size.name}, ${step}: the page's HTML (line ${f.line}) has ${f.kind}`);
+    // Module 13: every script is a file (JSON-LD is data, never run).
+    const inline = await page.js(`[...document.scripts].filter((s) => !s.src && s.type !== 'application/ld+json').length`);
+    if (inline > 0) problems.push(`${size.name}, ${step}: the page has ${inline} script(s) written into it; scripts must be files`);
   };
   const run = async (name, body) => {
     step = name;

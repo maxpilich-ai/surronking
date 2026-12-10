@@ -45,7 +45,9 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   (`tools/jobs.ts`, `notes/2026-12-10-nightly-backups/`; owner: keep pre-deploy backups forever,
   nightly 14 days; off-PC to a private Google Drive folder via Google Drive for desktop, not
   installed yet, then `OFFSITE_DIR` in `.env.live`), 3 no inline scripts + a strict
-  content security policy, 4 Cloudflare cache rules (owner's yes), 5 Linux-ready report. The uptime
+  content security policy (done 2026-12-10, `notes/2026-12-10-script-rule/`: scripts are files,
+  never inlined (`astro.config.mjs`), header `script-src 'self'`; never add an inline script or
+  `onclick=`), 4 Cloudflare cache rules (owner's yes), 5 Linux-ready report. The uptime
   monitor waits for go-live.
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.

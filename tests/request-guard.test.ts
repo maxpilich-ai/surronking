@@ -99,4 +99,13 @@ describe('addSecurityHeaders', () => {
     assert.match(headers.get('Content-Security-Policy') ?? '', /form-action 'self' https:\/\/checkout\.stripe\.com/);
     assert.equal(headers.get('Referrer-Policy'), 'no-referrer');
   });
+
+  test('scripts: files from this site only, nothing written into a page (Module 13)', () => {
+    const headers = new Headers();
+    addSecurityHeaders(headers);
+    const csp = headers.get('Content-Security-Policy') ?? '';
+    assert.match(csp, /(^|; )script-src 'self'(;|$)/);
+    assert.match(csp, /script-src-attr 'none'/);
+    assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*/);
+  });
 });

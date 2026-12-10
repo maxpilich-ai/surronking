@@ -25,6 +25,13 @@ export default defineConfig({
       fallbacks: ['system-ui', 'sans-serif'],
     },
   ],
+  // Every script goes to the browser as its own file in /_astro/, never written into
+  // the page, so the content security policy can say "scripts from this site only"
+  // (script-src 'self', src/lib/request-guard.ts; Module 13). Astro would otherwise
+  // copy small scripts into the page. Other files keep Astro's normal rule (undefined).
+  vite: {
+    build: { assetsInlineLimit: (/** @type {string} */ file) => (file.endsWith('.js') ? false : undefined) },
+  },
   // The dev-only toolbar would cover the review screenshots (notes/2026-12-07-design/).
   devToolbar: { enabled: false },
   // Only used by `npm run dev`. The built server reads HOST and PORT itself.
