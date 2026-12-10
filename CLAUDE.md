@@ -36,7 +36,8 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 - **Module 12 part A** (release routine) built 2026-12-09 (`notes/2026-12-09-release-routine/`):
   `npm run stage` builds into `dist-stage/` with live keys removed; `npm run check` adds a browser
   walk on stage; `npm run backup`, `restore`, `live-check`. **Part B (go-live day) waits:** the owner
-  first wants a full pre-launch audit; don't start it until they say.
+  first wants a full pre-launch audit (checklist: `notes/2026-12-10-pre-launch-audit/`, not run yet;
+  run it only when the owner says); don't start part B until they say.
 - **Module 13** (keep it running), before go-live, in this order: 1 start by itself (built
   2026-12-10, `notes/2026-12-09-start-by-itself/`: clean stop in `src/start.ts`,
   `scripts/live-service.mjs`, `npm run live`, Windows task `surronking-live` installed by the owner
