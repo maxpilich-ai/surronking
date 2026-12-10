@@ -5,7 +5,7 @@ import Team from '../../layouts/Team.astro';
 import { loadConfig } from '../../lib/config.ts';
 import { getDatabase } from '../../lib/db.ts';
 import { stripeKeys } from '../../lib/stripe-keys.ts';
-import { listBackups, readJobs } from '../../lib/backup.ts';
+import { listBackups, readJobs, readVaultStatus } from '../../lib/backup.ts';
 import { LEVEL_LABEL, healthChecks } from '../../lib/team.ts';
 
 const account = Astro.locals.account;
@@ -31,6 +31,8 @@ const lines = healthChecks(getDatabase(), {
     dir: config.backupDir,
     last: config.backupDir ? listBackups(config.backupDir, 'live')[0]?.manifest : undefined,
     offsiteDir: config.offsiteDir,
+    vaultDir: config.vaultDir,
+    vault: config.vaultDir ? readVaultStatus(config.vaultDir) : undefined,
     jobs: readJobs(config.dataDir),
   },
 });

@@ -24,6 +24,8 @@ export interface Config {
   backupDir?: string;
   /** A folder a cloud drive syncs off this PC; the weekly backup copy goes there (live only; Module 13). */
   offsiteDir?: string;
+  /** Live only: the backup vault (install-backup-vault.ps1); the Health page reads its status. */
+  vaultDir?: string;
 }
 
 /** Used when ALLOWED_HOSTS is not set: this computer only. */
@@ -115,6 +117,15 @@ export function loadConfig(env: Env = process.env): Config {
     problems.push(`OFFSITE_DIR (${offsiteDir}) must be its own folder, not inside DATA_DIR or BACKUP_DIR.`);
   }
 
+  // Optional: the backup vault (scripts/windows/install-backup-vault.ps1). The site only reads
+  // its status file; the vault itself is closed to the site's account.
+  const vaultDir = env.VAULT_DIR?.trim() || undefined;
+  if (vaultDir && !path.isAbsolute(vaultDir)) {
+    problems.push(`VAULT_DIR must be a full path, like C:\\SiteVault (got "${vaultDir}").`);
+  } else if (vaultDir && ((dataDir && path.isAbsolute(dataDir) && isInside(vaultDir, dataDir)) || (backupDir && path.isAbsolute(backupDir) && isInside(vaultDir, backupDir)))) {
+    problems.push(`VAULT_DIR (${vaultDir}) must be its own folder, not inside DATA_DIR or BACKUP_DIR.`);
+  }
+
   if (problems.length > 0) {
     throw new ConfigError(
       problems.map((p) => `  - ${p}`).join('\n') +
@@ -122,7 +133,7 @@ export function loadConfig(env: Env = process.env): Config {
     );
   }
 
-  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare, backupDir, offsiteDir };
+  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare, backupDir, offsiteDir, vaultDir };
 }
 
 /** True if `folder` is `parent` itself or anywhere inside it. */

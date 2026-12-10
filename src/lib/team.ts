@@ -4,7 +4,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { checkDatabase } from './db.ts';
 import type { Order } from './orders.ts';
-import type { JobResults } from './backup.ts';
+import type { JobResults, VaultStatus } from './backup.ts';
 import { SLOW_MS, dayOf, daysBefore, totals } from './visits.ts';
 
 /** The owner's time zone (Minnesota, policies.ts business.state): every time on the team pages. */
@@ -81,7 +81,7 @@ export interface HealthInfo {
   /** Problems with the Stripe keys (variable names only), empty when fine. */
   stripeProblems: string[];
   /** Live copy: BACKUP_DIR and the newest backup in it (npm run backup). */
-  backup?: { dir?: string; last?: { madeAt: string; name: string }; offsiteDir?: string; jobs?: JobResults };
+  backup?: { dir?: string; last?: { madeAt: string; name: string }; offsiteDir?: string; jobs?: JobResults; vaultDir?: string; vault?: VaultStatus | 'unreadable' };
   /** Free space on the drive that holds the data folder, in bytes (undefined if it couldn't be read). */
   freeBytes?: number;
 }
@@ -107,6 +107,8 @@ export const NIGHTLY_PROBLEM_DAYS = 3;
 export const OFFSITE_CHECK_DAYS = 8;
 /** The monthly restore test needs checking after this many days without a good one. */
 export const RESTORE_TEST_CHECK_DAYS = 35;
+/** The hourly vault task needs checking after this many hours without a run. */
+export const VAULT_CHECK_HOURS = 3;
 
 export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date()): HealthLine[] {
   const lines: HealthLine[] = [];
@@ -196,7 +198,7 @@ export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date(
       text: `Last one ${teamTime(last.madeAt)} ("${last.name}")${days > BACKUP_CHECK_DAYS ? `, more than ${BACKUP_CHECK_DAYS} days ago` : ''}.`,
     });
   }
-  if (info.siteCopy === 'live') lines.push(...jobLines(info.backup ?? {}, now));
+  if (info.siteCopy === 'live') lines.push(...jobLines(info.backup ?? {}, now), vaultLine(info.backup ?? {}, now));
   return lines;
 }
 
@@ -236,4 +238,20 @@ function jobLines(backup: NonNullable<HealthInfo['backup']>, now: Date): HealthL
     lines.push({ name: 'Restore test', level: days(test.at) > RESTORE_TEST_CHECK_DAYS ? 'check' : 'ok', text: `Last one passed ${teamTime(test.at)}: the newest backup restored and the site opened on it.` });
   }
   return lines;
+}
+
+/** The backup vault: copies the site's own account can't change (scripts/windows/backup-vault.ps1). */
+function vaultLine(backup: NonNullable<HealthInfo['backup']>, now: Date): HealthLine {
+  const name = 'Backup vault';
+  if (!backup.vaultDir) return { name, level: 'check', text: 'Not set up yet: run scripts\\windows\\install-backup-vault.ps1 as administrator, then set VAULT_DIR in .env.live.' };
+  const v = backup.vault;
+  if (!v || v === 'unreadable') return { name, level: 'problem', text: "Its status can't be read. Is the task surronking-backup-vault set up and running?" };
+  if (v.errors.length) return { name, level: 'problem', text: `The last run (${teamTime(v.at)}) had a problem: ${v.errors[0]}` };
+  const hours = (now.getTime() - Date.parse(v.at)) / 3_600_000;
+  if (hours > VAULT_CHECK_HOURS) return { name, level: 'check', text: `Last run ${teamTime(v.at)}, more than ${VAULT_CHECK_HOURS} hours ago. Is the task surronking-backup-vault running?` };
+  const last = backup.last?.madeAt;
+  if (last && (!v.newest || Date.parse(last) > Date.parse(v.newest)) && now.getTime() - Date.parse(last) > VAULT_CHECK_HOURS * 3_600_000) {
+    return { name, level: 'check', text: `The newest backup (${teamTime(last)}) is not in the vault yet.${v.skipped.length ? ` Skipped: ${v.skipped[0]}` : ''}` };
+  }
+  return { name, level: 'ok', text: `${v.copies} copies, newest ${v.newest ? teamTime(v.newest) : 'none'}. The site's account can't change or delete them.` };
 }

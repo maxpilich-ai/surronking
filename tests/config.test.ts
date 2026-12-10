@@ -84,3 +84,15 @@ describe('assertDataDirOutside', () => {
     assertDataDirOutside(path.join(os.tmpdir(), 'surronking-project-data'), project);
   });
 });
+
+describe('VAULT_DIR (backup vault, owner 2026-12-10)', () => {
+  test('optional, a full path, never inside DATA_DIR or BACKUP_DIR', () => {
+    assert.equal(loadConfig(good).vaultDir, undefined);
+    const vault = path.join(os.tmpdir(), 'surronking-vault');
+    assert.equal(loadConfig({ ...good, VAULT_DIR: vault }).vaultDir, vault);
+    refusedWith({ ...good, VAULT_DIR: 'vault' }, 'VAULT_DIR must be a full path');
+    refusedWith({ ...good, VAULT_DIR: path.join(good.DATA_DIR, 'vault') }, 'must be its own folder');
+    const backups = path.join(os.tmpdir(), 'surronking-backups');
+    refusedWith({ ...good, BACKUP_DIR: backups, VAULT_DIR: path.join(backups, 'vault') }, 'must be its own folder');
+  });
+});

@@ -345,3 +345,53 @@ describe('team tap targets (owner, 2026-12-10, item 27)', () => {
     assert.match(css, /\.facts dd > a \{[^}]*min-height: var\(--space-4\)/);
   });
 });
+
+describe('Health: the backup vault (owner, 2026-12-10)', () => {
+  const now = new Date('2026-12-20T12:00:00Z');
+  const base: HealthInfo = { siteCopy: 'live', mailMode: 'log', startedAt: now, stripeProblems: [] };
+  const vault = (more: object = {}) => ({ at: '2026-12-20T11:30:00Z', copies: 9, newest: '2026-12-20T09:00:00Z', copied: [], pruned: [], skipped: [], errors: [], ...more });
+  const line = (backup: HealthInfo['backup']) => healthChecks(db, { ...base, backup: { dir: '/backups', ...backup } }, now).find((l) => l.name === 'Backup vault')!;
+
+  test('not set up is "check", never shown as fine', () => {
+    assert.equal(line({}).level, 'check');
+    assert.match(line({}).text, /install-backup-vault\.ps1/);
+  });
+  test('unreadable status or a problem in the last run is a problem', () => {
+    assert.equal(line({ vaultDir: 'C:/SiteVault', vault: 'unreadable' }).level, 'problem');
+    assert.equal(line({ vaultDir: 'C:/SiteVault', vault: vault({ errors: ['nightly-x: disk full'] }) }).level, 'problem');
+  });
+  test('a task that stopped running, or a newest backup not copied after 3 hours, needs checking', () => {
+    assert.equal(line({ vaultDir: 'C:/SiteVault', vault: vault({ at: '2026-12-20T07:00:00Z' }) }).level, 'check');
+    const last = { madeAt: '2026-12-20T08:30:00Z', name: 'nightly' };
+    assert.equal(line({ vaultDir: 'C:/SiteVault', last, vault: vault({ newest: '2026-12-19T09:00:00Z' }) }).level, 'check');
+  });
+  test('recent run with the newest backup copied is ok', () => {
+    const l = line({ vaultDir: 'C:/SiteVault', last: { madeAt: '2026-12-20T09:00:00Z', name: 'nightly' }, vault: vault() });
+    assert.equal(l.level, 'ok');
+    assert.match(l.text, /^9 copies/);
+  });
+  test('stage shows no vault line', () => {
+    assert.equal(healthChecks(db, { ...base, siteCopy: 'stage' }, now).find((l) => l.name === 'Backup vault'), undefined);
+  });
+});
+
+describe('reading the vault status file', () => {
+  test('reads the file the task writes (also with a BOM), and says unreadable otherwise', async () => {
+    const { readVaultStatus } = await import('../src/lib/backup.ts');
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+    const os = await import('node:os');
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'surronking-vault-status-'));
+    try {
+      assert.equal(readVaultStatus(dir), 'unreadable');
+      mkdirSync(path.join(dir, 'status'));
+      writeFileSync(path.join(dir, 'status', 'vault-status.json'), '\uFEFF' + JSON.stringify({ at: '2026-12-20T11:30:00Z', copies: 2, newest: null, copied: 'one', errors: [] }));
+      const s = readVaultStatus(dir);
+      assert.ok(s !== 'unreadable');
+      assert.deepEqual([s.copies, s.newest, s.copied, s.skipped], [2, null, ['one'], []]);
+      writeFileSync(path.join(dir, 'status', 'vault-status.json'), '{ broken');
+      assert.equal(readVaultStatus(dir), 'unreadable');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -241,3 +241,31 @@ export function restoreBackup(options: { backupFolder: string; dataDir: string; 
   return { replacedFolder, counts: checked.counts };
 }
 
+
+// ---- The backup vault (scripts/windows/backup-vault.ps1, second pre-launch audit) ----------
+
+/** What the hourly vault task wrote to <VAULT_DIR>\status\vault-status.json. */
+export interface VaultStatus {
+  at: string;
+  copies: number;
+  newest: string | null;
+  copied: string[];
+  pruned: string[];
+  skipped: string[];
+  errors: string[];
+}
+
+/** The vault's status, 'unreadable' when the file is missing or broken. Read only. */
+export function readVaultStatus(vaultDir: string): VaultStatus | 'unreadable' {
+  try {
+    const raw = JSON.parse(readFileSync(path.join(vaultDir, 'status', 'vault-status.json'), 'utf8').replace(/^\uFEFF/, ''));
+    const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)]);
+    if (typeof raw?.at !== 'string' || Number.isNaN(Date.parse(raw.at))) return 'unreadable';
+    return {
+      at: raw.at, copies: Number(raw.copies) || 0, newest: typeof raw.newest === 'string' ? raw.newest : null,
+      copied: list(raw.copied), pruned: list(raw.pruned), skipped: list(raw.skipped), errors: list(raw.errors),
+    };
+  } catch {
+    return 'unreadable';
+  }
+}
