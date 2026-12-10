@@ -18,6 +18,8 @@ export interface Order {
   bike_name: string;
   colour: string;
   amount_cents: number;
+  /** Sales tax Stripe added on top of amount_cents (db.ts version 8); 0 while tax is off. */
+  tax_cents: number;
   currency: string;
   stripe_session_id: string | null;
   paid_at: string | null;
@@ -79,6 +81,9 @@ export function attachSession(db: DatabaseSync, id: string, sessionId: string): 
   db.prepare(`UPDATE orders SET stripe_session_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`).run(sessionId, id);
 }
 
+/** What the buyer paid in all: the price plus any sales tax, in cents. */
+export const paidCents = (o: Pick<Order, 'amount_cents' | 'tax_cents'>): number => o.amount_cents + (o.tax_cents ?? 0);
+
 /** Lower 48 states and DC (policies.ts). */
 export const inDeliveryArea = (country: string | null | undefined, state: string | null | undefined): boolean =>
   shipping.countries.includes((country ?? '').toUpperCase() as 'US') && (shipping.states as readonly string[]).includes((state ?? '').toUpperCase());
@@ -87,6 +92,8 @@ export interface PaidDetails {
   customerName: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
+  /** Sales tax in cents, from Stripe's total_details.amount_tax. */
+  taxCents?: number;
   ship: { name: string | null; line1: string | null; line2: string | null; city: string | null; state: string | null; postalCode: string | null; country: string | null };
 }
 
@@ -96,12 +103,12 @@ export function markPaid(db: DatabaseSync, id: string, sessionId: string, d: Pai
     `UPDATE orders SET status = 'paid', paid_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
        customer_name = ?, customer_email = ?, customer_phone = ?,
        ship_name = ?, ship_line1 = ?, ship_line2 = ?, ship_city = ?, ship_state = ?, ship_postal_code = ?, ship_country = ?,
-       outside_area = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+       outside_area = ?, tax_cents = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
      WHERE id = ? AND stripe_session_id = ? AND status = 'started'`,
   ).run(
     d.customerName, d.customerEmail, d.customerPhone,
     d.ship.name, d.ship.line1, d.ship.line2, d.ship.city, d.ship.state, d.ship.postalCode, d.ship.country,
-    inDeliveryArea(d.ship.country, d.ship.state) ? 0 : 1,
+    inDeliveryArea(d.ship.country, d.ship.state) ? 0 : 1, d.taxCents ?? 0,
     id, sessionId,
   );
   return Number(result.changes) === 1;

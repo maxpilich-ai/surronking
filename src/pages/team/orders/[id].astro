@@ -7,13 +7,13 @@ import Team from '../../../layouts/Team.astro';
 import { logAction } from '../../../lib/auth.ts';
 import { loadConfig } from '../../../lib/config.ts';
 import { getDatabase } from '../../../lib/db.ts';
-import { formatUsd } from '../../../lib/format.ts';
+import { formatCents, formatUsd } from '../../../lib/format.ts';
 import {
   MAIN_STEPS, STEP_LABEL, STEP_TIME, TRACKING_LIMITS, cancelStage, currentEmail, emailFor, nextSteps, readTracking, saveStep, stepOf,
   type Step, type Tracking,
 } from '../../../lib/fulfilment.ts';
 import { sendMail, type MailMessage } from '../../../lib/mail.ts';
-import { getOrder, type Order } from '../../../lib/orders.ts';
+import { getOrder, paidCents, type Order } from '../../../lib/orders.ts';
 import { orderHistory, teamTime } from '../../../lib/team.ts';
 
 const account = Astro.locals.account;
@@ -250,7 +250,7 @@ const ACTION_LABEL: Record<string, string> = {
         <h2>Order</h2>
         <dl class="facts">
           <dt>Bike</dt><dd>{o.bike_name}, {o.colour}</dd>
-          <dt>Paid</dt><dd>{formatUsd(o.amount_cents / 100)}, {teamTime(o.paid_at)}</dd>
+          <dt>Paid</dt><dd>{o.tax_cents > 0 ? `${formatCents(paidCents(o))} (${formatUsd(o.amount_cents / 100)} plus ${formatCents(o.tax_cents)} sales tax)` : formatUsd(o.amount_cents / 100)}, {teamTime(o.paid_at)}</dd>
           <dt>Cancelling</dt><dd>{cancelStage(o)}</dd>
           {o.tracking_number && <><dt>Tracking</dt><dd>{o.carrier ? `${o.carrier}, ` : ''}{o.tracking_number}, <a href={o.tracking_url ?? undefined} rel="noreferrer noopener" target="_blank">{o.tracking_url}</a></dd></>}
         </dl>

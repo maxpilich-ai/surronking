@@ -4,10 +4,26 @@
 import { brand } from './products.ts';
 
 export const pricing = {
-  /** The price shown includes tax. (Owner, C1.) */
-  includesTax: true,
+  /** The price shown includes tax. Was true (owner, C1); false since 2026-12-10 (owner): sales
+   * tax, when charged, is added on top at checkout (salesTax below). */
+  includesTax: false,
   /** The price shown includes shipping. (Owner, C1.) */
   includesShipping: true,
+} as const;
+
+/**
+ * Sales tax at checkout (owner, 2026-12-10). OFF until the owner has a Minnesota sales tax
+ * permit: until then checkout charges no tax. To switch it on, first finish Stripe Tax in the
+ * Stripe Dashboard (origin address, the Minnesota registration), then set `collect: true` and
+ * release. Stripe then works out the tax from the delivery address and adds it on top of the
+ * price; where there is no registration it charges $0. Steps: notes/2026-12-10-sales-tax/.
+ */
+export const salesTax = {
+  collect: false,
+  /** Stripe's tax code: "General - Tangible Goods" (no more specific code for bikes, 2026-12-10). */
+  stripeTaxCode: 'txcd_99999999',
+  /** Said next to prices while tax is collected. */
+  addedText: 'sales tax added at checkout',
 } as const;
 
 export const delivery = {
@@ -259,7 +275,7 @@ export const privacy = {
 } as const;
 
 export const terms = {
-  updated: '2026-12-08',
+  updated: '2026-12-10',
   sections: [
     {
       heading: 'Who we are',
@@ -270,7 +286,7 @@ export const terms = {
     },
     {
       heading: 'Prices',
-      paragraphs: [`Prices are in US dollars and include ${includedText}. You pay the price shown at checkout.`],
+      paragraphs: [`Prices are in US dollars and include ${includedText}.${salesTax.collect ? ' Sales tax, where it applies, is worked out from the delivery address and added at checkout.' : ''} You pay the total shown at checkout.`],
     },
     {
       heading: 'Your order',

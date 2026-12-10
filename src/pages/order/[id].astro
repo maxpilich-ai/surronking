@@ -8,7 +8,7 @@
 import Page from '../../layouts/Page.astro';
 import Icon from '../../components/Icon.astro';
 import { contact, deliveryBooking, returns, warranty, wearParts } from '../../data/policies.ts';
-import { nextSteps } from '../../lib/checkout.ts';
+import { nextSteps, paidText } from '../../lib/checkout.ts';
 import { getDatabase } from '../../lib/db.ts';
 import { formatUsd } from '../../lib/format.ts';
 import { includedNote } from '../../lib/help.ts';
@@ -54,7 +54,7 @@ const shipped = (step === 'shipped' || step === 'delivered') && order.tracking_n
     <dl class="summary">
       <div><dt>Order</dt><dd>{order.id}</dd></div>
       <div><dt>Bike</dt><dd>{what}</dd></div>
-      <div><dt>{order.status === 'paid' ? 'Paid' : 'Price'}</dt><dd>{price} <span class="text-muted">({includedNote.toLowerCase()})</span></dd></div>
+      <div><dt>{order.status === 'paid' ? 'Paid' : 'Price'}</dt><dd>{order.tax_cents > 0 ? paidText(order) : <>{price} <span class="text-muted">({includedNote.toLowerCase()})</span></>}</dd></div>
       {order.status === 'paid' && place && <div><dt>Delivery to</dt><dd>{order.ship_name ? `${order.ship_name}, ` : ''}{place}</dd></div>}
     </dl>
 

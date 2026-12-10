@@ -10,14 +10,14 @@
 // Stripe itself is passed in (deps), so tests never call Stripe.
 import type { DatabaseSync } from 'node:sqlite';
 import type Stripe from 'stripe';
-import { cancelling, contact, delivery, deliveryBooking, deliveryTimeText, shipping, battery } from '../data/policies.ts';
+import { cancelling, contact, delivery, deliveryBooking, deliveryTimeText, salesTax, shipping, battery } from '../data/policies.ts';
 import { products, type Product } from '../data/products.ts';
 import { createRateLimiter, type RateLimiter } from './contact.ts';
-import { formatUsd } from './format.ts';
+import { formatCents, formatUsd } from './format.ts';
 import { includedNote, weeks } from './help.ts';
 import { OWNER_MAILBOX, type MailMessage } from './mail.ts';
 import { countEvent, safely } from './visits.ts';
-import { attachSession, getOrder, markClosed, markPaid, startOrder, type Order } from './orders.ts';
+import { attachSession, getOrder, markClosed, markPaid, paidCents, startOrder, type Order } from './orders.ts';
 
 /** Checkouts one visitor may start per hour. */
 export const CHECKOUTS_PER_HOUR = 10;
@@ -50,7 +50,7 @@ export function readBuyForm(form: FormData): { bike: Product; colour: string } |
 }
 
 /** What Stripe is asked for. Everything comes from products.ts and the order. */
-export function sessionParams(order: Order, key: string, bike: Product, siteUrl: string): Stripe.Checkout.SessionCreateParams {
+export function sessionParams(order: Order, key: string, bike: Product, siteUrl: string, collectTax: boolean = salesTax.collect): Stripe.Checkout.SessionCreateParams {
   const base = siteUrl.replace(/\/$/, '');
   const metadata = { order_id: order.id, bike: bike.slug, colour: order.colour };
   return {
@@ -58,13 +58,18 @@ export function sessionParams(order: Order, key: string, bike: Product, siteUrl:
     client_reference_id: order.id,
     metadata,
     payment_intent_data: { metadata, description: `${order.id}: ${bike.name}, ${order.colour}` },
+    // Sales tax (policies.ts salesTax): only when switched on. Stripe then adds it on top of the
+    // price ("exclusive"), from the delivery address. Off: nothing about tax is sent, no tax.
+    ...(collectTax ? { automatic_tax: { enabled: true } } : {}),
     line_items: [{
       quantity: 1,
       price_data: {
         currency: order.currency,
         unit_amount: order.amount_cents,
+        ...(collectTax ? { tax_behavior: 'exclusive' as const } : {}),
         product_data: {
           name: `${bike.name}, ${order.colour}`,
+          ...(collectTax ? { tax_code: salesTax.stripeTaxCode } : {}),
           description: `${includedNote}. ${delivery.madeToOrder ? 'Made to order, delivered' : 'Delivered'} in ${weeks}. ${shipping.areaShort}.`,
         },
       },
@@ -131,10 +136,19 @@ export function nextSteps(o: Pick<Order, 'outside_area'>): string[] {
   ];
 }
 
+/**
+ * What the buyer paid, for emails and the order page: "$3,100 (shipping included)", or with sales
+ * tax "$3,317.25: $3,100 (shipping included) plus $217.25 sales tax".
+ */
+export function paidText(o: Pick<Order, 'amount_cents' | 'tax_cents'>): string {
+  const price = `${formatUsd(o.amount_cents / 100)}${includedNote ? ` (${includedNote.toLowerCase()})` : ''}`;
+  return o.tax_cents > 0 ? `${formatCents(paidCents(o))}: ${price} plus ${formatCents(o.tax_cents)} sales tax` : price;
+}
+
 /** The customer's confirmation and the owner's notice for a paid order. */
 export function orderEmails(o: Order, siteUrl: string): MailMessage[] {
   const what = `${o.bike_name}, ${o.colour}`;
-  const price = `${formatUsd(o.amount_cents / 100)} (${includedNote.toLowerCase()})`;
+  const price = paidText(o);
   const customer: MailMessage = {
     to: o.customer_email ?? '',
     subject: `Your ${contact.businessName} order ${o.id}`,
@@ -188,6 +202,8 @@ export interface WebhookDeps {
   /** Checks the signature and parses the event; throws if it doesn't check out. */
   verify: (rawBody: string, signature: string) => Stripe.Event;
   siteUrl: string;
+  /** Whether sales tax is collected; policies.ts salesTax.collect unless a test says otherwise. */
+  collectTax?: boolean;
 }
 
 export interface WebhookOutcome {
@@ -204,6 +220,7 @@ const details = (s: Stripe.Checkout.Session) => {
     customerName: s.customer_details?.name ?? null,
     customerEmail: s.customer_details?.email ?? null,
     customerPhone: s.customer_details?.phone ?? null,
+    taxCents: s.total_details?.amount_tax ?? 0,
     ship: {
       name: ship?.name ?? null, line1: a?.line1 ?? null, line2: a?.line2 ?? null, city: a?.city ?? null,
       state: a?.state ?? null, postalCode: a?.postal_code ?? null, country: a?.country ?? null,
@@ -230,8 +247,13 @@ export function handleStripeEvent(rawBody: string, signature: string, deps: Webh
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
       if (session.payment_status !== 'paid') return done(`${order.id} not paid yet (${session.payment_status})`);
-      if (session.amount_total !== order.amount_cents || session.currency !== order.currency) {
-        console.error(`checkout: order ${order.id} paid ${session.amount_total} ${session.currency}, expected ${order.amount_cents} ${order.currency}`);
+      // The bike's price must match exactly; on top of it only sales tax, and only while it is
+      // switched on (policies.ts salesTax).
+      const tax = session.total_details?.amount_tax ?? 0;
+      const collectTax = deps.collectTax ?? salesTax.collect;
+      const taxOk = tax === 0 || (collectTax && tax > 0);
+      if (session.amount_subtotal !== order.amount_cents || session.amount_total !== order.amount_cents + tax || !taxOk || session.currency !== order.currency) {
+        console.error(`checkout: order ${order.id} paid ${session.amount_total} ${session.currency} (tax ${tax}), expected ${order.amount_cents} ${order.currency}${collectTax ? ' plus tax' : ''}`);
         return done(`${order.id} amount does not match; not marked paid`);
       }
       if (!markPaid(deps.db, order.id, session.id, details(session))) return done(`${order.id} already handled`);

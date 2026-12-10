@@ -136,6 +136,9 @@ const migrations: string[] = [
   // Version 7: the carrier's name for a shipped order (owner, 2026-12-09): the
   // supplier's carrier varies, so the Shipped email and the buyer's order page name it.
   `ALTER TABLE orders ADD COLUMN carrier TEXT;`,
+  // Version 8: sales tax Stripe added on top of the price, in cents (owner, 2026-12-10;
+  // policies.ts salesTax). 0 while tax is off, and for every order before it.
+  `ALTER TABLE orders ADD COLUMN tax_cents INTEGER NOT NULL DEFAULT 0 CHECK (tax_cents >= 0);`,
 ];
 
 /** The version this code expects the database to be at. */

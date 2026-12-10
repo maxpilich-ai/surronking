@@ -3,19 +3,23 @@
 // into a page: add it here, from the data files.
 import {
   about, battery, cancelling, damage, delivery, deliveryBooking, deliveryTimeText, includedWithEveryBike, pricing,
-  registration, returns, shipping, warranty,
+  registration, returns, salesTax, shipping, warranty,
 } from '../data/policies.ts';
 
 export interface Question { id: string; q: string; a: string }
 
 export const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
-/** The short line shown next to every price, e.g. "Tax and shipping included". Empty if nothing is included. */
-export const includedNote = included ? `${included.charAt(0).toUpperCase()}${included.slice(1)} included` : '';
+/**
+ * The short line shown next to every price, e.g. "Shipping included", plus "sales tax added at
+ * checkout" while tax is collected (policies.ts salesTax). Empty if there is nothing to say.
+ */
+const noteParts = [included && `${included} included`, salesTax.collect && salesTax.addedText].filter(Boolean) as string[];
+export const includedNote = noteParts.length ? `${noteParts.join(', ').charAt(0).toUpperCase()}${noteParts.join(', ').slice(1)}` : '';
 export const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const all = {
-  order: { q: 'How do I order?', a: `Choose your bike and color, then pay on Stripe's secure checkout. The price you see includes ${included}.` },
+  order: { q: 'How do I order?', a: `Choose your bike and color, then pay on Stripe's secure checkout. The price you see includes ${included}.${salesTax.collect ? ` Sales tax, where it applies, is added at checkout.` : ''}` },
   cancel: { q: 'Can I cancel my order?', a: cancelling.text },
   where: { q: 'Where do you deliver?', a: `${shipping.destination} ${shipping.outsideArea}` },
   howLong: { q: 'How long does delivery take?', a: `${delivery.madeToOrder ? 'Every bike is made to order. ' : ''}${deliveryTimeText} ${deliveryBooking.text} ${shipping.noticeText}` },

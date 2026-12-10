@@ -9,9 +9,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { battery, cancelling, contact, damage, deliveryBooking, returns, warranty, wearParts } from '../data/policies.ts';
 import { isoTime, logAction } from './auth.ts';
-import { formatUsd } from './format.ts';
+import { formatCents } from './format.ts';
 import type { MailMessage } from './mail.ts';
-import { getOrder, type Order } from './orders.ts';
+import { getOrder, paidCents, type Order } from './orders.ts';
 
 export type Step = 'paid' | 'sent_to_supplier' | 'shipped' | 'delivered' | 'cancelled';
 
@@ -230,13 +230,15 @@ export function cancelStage(o: Order, now = new Date()): string {
   const step = stepOf(o);
   if (step === 'cancelled') return 'Cancelled.';
   if (step === 'shipped' || step === 'delivered') return "Shipped: it can't be cancelled.";
-  if (o.outside_area === 1) return `Outside the delivery area: cancel and refund in full (${formatUsd(o.amount_cents / 100)}).`;
+  // Refunds are of what the buyer paid: the price plus any sales tax (policies.ts salesTax).
+  const paid = paidCents(o);
+  const what = o.tax_cents > 0 ? 'what was paid, with sales tax,' : 'the price';
+  if (o.outside_area === 1) return `Outside the delivery area: cancel and refund in full (${formatCents(paid)}).`;
   const ordered = Date.parse(o.paid_at ?? o.created_at);
-  const price = o.amount_cents / 100;
   // The Terms promise a full refund when the supplier can't fill it (policies.ts supplierCantFill).
-  const supplier = ` If the supplier can't fill it and the buyer doesn't want a different bike: refund in full (${formatUsd(price)}).`;
+  const supplier = ` If the supplier can't fill it and the buyer doesn't want a different bike: refund in full (${formatCents(paid)}).`;
   if (now.getTime() - ordered < cancelling.windowHours * 3_600_000) {
-    return `Within ${cancelling.windowHours} hours of ordering: refund the price minus $${cancelling.earlyFeeUsd} (${formatUsd(price - cancelling.earlyFeeUsd)}).${supplier}`;
+    return `Within ${cancelling.windowHours} hours of ordering: refund ${what} minus $${cancelling.earlyFeeUsd} (${formatCents(paid - cancelling.earlyFeeUsd * 100)}).${supplier}`;
   }
-  return `After ${cancelling.windowHours} hours, before shipping: refund the price minus $${cancelling.lateFeeUsd} (${formatUsd(price - cancelling.lateFeeUsd)}).${supplier}`;
+  return `After ${cancelling.windowHours} hours, before shipping: refund ${what} minus $${cancelling.lateFeeUsd} (${formatCents(paid - cancelling.lateFeeUsd * 100)}).${supplier}`;
 }

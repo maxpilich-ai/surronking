@@ -7,9 +7,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, describe, test } from 'node:test';
 import Stripe from 'stripe';
-import { battery, cancelling, delivery, shipping } from '../src/data/policies.ts';
+import { battery, cancelling, delivery, pricing, salesTax, shipping } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
-import { CHECKOUT_PROBLEMS, checkoutProblemText, handleStripeEvent, orderEmails, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
+import { CHECKOUT_PROBLEMS, checkoutProblemText, handleStripeEvent, orderEmails, paidText, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
+import { cancelStage } from '../src/lib/fulfilment.ts';
 import { createRateLimiter } from '../src/lib/contact.ts';
 import { openDatabase } from '../src/lib/db.ts';
 import { OWNER_MAILBOX } from '../src/lib/mail.ts';
@@ -48,15 +49,16 @@ function signed(type: string, session: Record<string, unknown>) {
 }
 
 const paidSession = (orderId: string, sessionId = 'cs_test_1', state = 'MN', extra: Record<string, unknown> = {}) => ({
-  id: sessionId, client_reference_id: orderId, payment_status: 'paid', amount_total: bike.priceUsd * 100, currency: 'usd',
+  id: sessionId, client_reference_id: orderId, payment_status: 'paid', amount_subtotal: bike.priceUsd * 100, amount_total: bike.priceUsd * 100,
+  total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 0 }, currency: 'usd',
   customer_details: { name: 'Test Buyer', email: 'buyer@example.com', phone: '+16125550100' },
   collected_information: { shipping_details: { name: 'Test Buyer', address: { line1: '1 Test St', line2: null, city: 'Minneapolis', state, postal_code: '55401', country: 'US' } } },
   ...extra,
 });
 
-const deliver = (type: string, session: Record<string, unknown>, header?: string) => {
+const deliver = (type: string, session: Record<string, unknown>, header?: string, collectTax?: boolean) => {
   const s = signed(type, session);
-  return handleStripeEvent(s.payload, header ?? s.header, { db, verify, siteUrl: SITE });
+  return handleStripeEvent(s.payload, header ?? s.header, { db, verify, siteUrl: SITE, collectTax });
 };
 
 describe('Stripe keys per copy', () => {
@@ -232,7 +234,7 @@ describe('order emails', () => {
     const o = await startedOrder();
     deliver('checkout.session.completed', paidSession(o.id));
     const [customer, owner] = orderEmails(getOrder(db, o.id)!, SITE);
-    for (const part of [o.id, `${bike.name}, Blue`, '$3,100', 'tax and shipping included']) assert.ok(customer!.text.includes(part), part);
+    for (const part of [o.id, `${bike.name}, Blue`, '$3,100 (shipping included)']) assert.ok(customer!.text.includes(part), part);
     for (const part of [o.id, '+16125550100', '1 Test St', 'Minneapolis MN 55401']) assert.ok(owner!.text.includes(part), part);
     assert.equal(owner!.replyTo, 'buyer@example.com');
   });
@@ -272,5 +274,70 @@ describe('the temporary /checkout page (pre-launch audit, 2026-12-10)', () => {
     // The size check comes before the only place the form is read.
     assert.ok(source.indexOf('length <= BUY_FORM_MAX_BYTES') < source.indexOf('Astro.request.formData()'));
     assert.equal(source.split('Astro.request.formData()').length, 2, 'read in one place only');
+  });
+});
+
+describe('sales tax (owner, 2026-12-10: prepared, OFF until the Minnesota permit)', () => {
+  test('the setting is off, and "tax included" is said nowhere', () => {
+    assert.equal(salesTax.collect, false);
+    assert.equal(pricing.includesTax, false);
+  });
+
+  test('off: Stripe is asked for no tax at all', () => {
+    const { order, key } = startOrder(db, bike, 'Blue', { id: 'SK-TAXOFF', key: 'k1' });
+    const p = sessionParams(order, key, bike, SITE);
+    assert.equal(p.automatic_tax, undefined);
+    assert.equal(p.line_items![0]!.price_data!.tax_behavior, undefined);
+    assert.equal(p.line_items![0]!.price_data!.product_data!.tax_code, undefined);
+  });
+
+  test('on: Stripe adds tax on top of the price, from the delivery address', () => {
+    const { order, key } = startOrder(db, bike, 'Blue', { id: 'SK-TAXON', key: 'k1' });
+    const p = sessionParams(order, key, bike, SITE, true);
+    assert.deepEqual(p.automatic_tax, { enabled: true });
+    const item = p.line_items![0]!.price_data!;
+    assert.equal(item.unit_amount, bike.priceUsd * 100);
+    assert.equal(item.tax_behavior, 'exclusive');
+    assert.equal(item.product_data!.tax_code, salesTax.stripeTaxCode);
+    assert.deepEqual(p.shipping_address_collection, { allowed_countries: ['US'] });
+  });
+
+  const taxed = (orderId: string, tax: number) => paidSession(orderId, 'cs_test_1', 'MN', {
+    amount_total: bike.priceUsd * 100 + tax, total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: tax },
+  });
+
+  test('off: a payment with tax in it is not marked paid', async () => {
+    const o = await startedOrder();
+    deliver('checkout.session.completed', taxed(o.id, 21725), undefined, false);
+    assert.equal(getOrder(db, o.id)!.status, 'started');
+  });
+
+  test('on: price plus tax is paid; the tax is kept and shown, refunds include it', async () => {
+    const o = await startedOrder();
+    deliver('checkout.session.completed', taxed(o.id, 21725), undefined, true);
+    const paid = getOrder(db, o.id)!;
+    assert.equal(paid.status, 'paid');
+    assert.equal(paid.tax_cents, 21725);
+    assert.equal(paidText(paid), '$3,317.25: $3,100 (shipping included) plus $217.25 sales tax');
+    const [customer] = orderEmails(paid, SITE);
+    assert.ok(customer!.text.includes('Paid: $3,317.25: $3,100 (shipping included) plus $217.25 sales tax'), customer!.text);
+    const stage = cancelStage(paid, new Date(Date.parse(paid.paid_at!) + 60_000));
+    assert.ok(stage.includes('minus $50 ($3,267.25)') && stage.includes('refund in full ($3,317.25)'), stage);
+  });
+
+  test('on: the bike price itself must still match, and a total that does not add up is refused', async () => {
+    const a = await startedOrder();
+    deliver('checkout.session.completed', paidSession(a.id, 'cs_test_1', 'MN', { amount_subtotal: 100, amount_total: 100 + 21725, total_details: { amount_tax: 21725 } }), undefined, true);
+    assert.equal(getOrder(db, a.id)!.status, 'started');
+    const b = await startedOrder('cs_test_2');
+    deliver('checkout.session.completed', paidSession(b.id, 'cs_test_2', 'MN', { amount_total: bike.priceUsd * 100 + 5, total_details: { amount_tax: 21725 } }), undefined, true);
+    assert.equal(getOrder(db, b.id)!.status, 'started');
+  });
+
+  test('on, no registration for the state: $0 tax is paid like today', async () => {
+    const o = await startedOrder();
+    deliver('checkout.session.completed', taxed(o.id, 0), undefined, true);
+    assert.equal(getOrder(db, o.id)!.status, 'paid');
+    assert.equal(paidText(getOrder(db, o.id)!), '$3,100 (shipping included)');
   });
 });

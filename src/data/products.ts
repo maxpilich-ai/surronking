@@ -54,7 +54,7 @@ export interface Product {
   /** Built from `brand`, e.g. "2026 Surron Light Bee X". */
   name: string;
   modelYear: number;
-  /** What the customer pays, in US dollars. Tax and shipping included (policies.ts). */
+  /** The bike's price in US dollars, shipping included; sales tax, when collected, is added at checkout (policies.ts). */
   priceUsd: number;
   /** Motor power in kW, as the supplier states it. */
   motorKw: number;
