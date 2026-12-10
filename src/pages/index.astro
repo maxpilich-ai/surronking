@@ -16,12 +16,11 @@ import {
 } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import { keyNumbers, newLabel } from '../lib/specs.ts';
-import { questions } from '../lib/help.ts';
+import { deliveryShort, questions, weeks } from '../lib/help.ts';
 import { loadConfig } from '../lib/config.ts';
 import { metaFor, organizationData } from '../lib/seo.ts';
 
 const included = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
-const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const from = Math.min(...products.map((p) => p.priceUsd));
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -40,7 +39,7 @@ const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name 
 
 const facts = [
   { icon: 'truck' as const, title: delivery.madeToOrder ? 'Made to order, delivered to your door' : 'Delivered to your door',
-    text: `Delivered in ${weeks}${shipping.tracked ? ', tracked' : ''}${shipping.insured ? ' and insured' : ''}. ${shipping.areaShort}.` },
+    text: `Usually delivered ${deliveryShort}${shipping.tracked ? ', tracked' : ''}${shipping.insured ? ' and insured' : ''}. ${shipping.areaShort}.` },
   { icon: 'box' as const, title: 'Almost ready to ride',
     text: `${shipping.assembly} Every bike comes with ${includedWithEveryBike.map(lower).join(' and ')}.` },
   { icon: 'mail' as const, title: 'Questions before you buy?', text: '', email: true },
@@ -49,7 +48,7 @@ const facts = [
 const steps = [
   { title: 'Choose your bike and color', text: `Pay on Stripe's secure checkout. The price you see includes ${included}.` },
   { title: delivery.madeToOrder ? 'We order it for you' : 'We prepare it', text: `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}You get an email with your order number.` },
-  { title: `Delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery ' : 'Delivery '}${shipping.doorToDoor ? 'to your door. ' : '. '}${deliveryBooking.text}` },
+  { title: `Usually delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery' : 'Delivery'}${shipping.doorToDoor ? ' to your door' : ''}, ${delivery.latestWeeks} weeks at the latest. ${deliveryBooking.text}` },
 ];
 
 const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warranty', 'register');

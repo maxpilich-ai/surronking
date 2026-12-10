@@ -224,7 +224,9 @@ describe('the Stripe webhook', () => {
     const o = await startedOrder();
     const out = deliver('checkout.session.completed', paidSession(o.id));
     const customer = out.emails.find((e) => e.to !== OWNER_MAILBOX)!;
-    for (const part of [delivery.madeToOrderText, 'Delivery takes 6 to 8 weeks from your order.', shipping.noticeText, cancelling.shortText, battery.text]) assert.ok(customer.text.includes(part), part);
+    // Owner's delivery wording (2026-12-10): made to order, usually 6-8 weeks, 10 at the latest.
+    const promise = 'Every bike is made to order, so delivery usually takes 6–8 weeks and can arrive sooner. The latest we promise is 10 weeks.';
+    for (const part of [promise, shipping.noticeText, cancelling.shortText, battery.text]) assert.ok(customer.text.includes(part), part);
     assert.ok(!customer.text.includes(shipping.outsideAreaOrder));
   });
 });

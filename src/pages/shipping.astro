@@ -1,18 +1,18 @@
 ---
 // Shipping and delivery. Every sentence comes from policies.ts.
 import Page from '../layouts/Page.astro';
-import { damage, delivery, deliveryBooking, deliveryTimeText, battery, includedWithEveryBike, pricing, shipping } from '../data/policies.ts';
-import { included, weeks } from '../lib/help.ts';
+import { damage, deliveryBooking, deliveryTimeText, battery, includedWithEveryBike, lateDelivery, pricing, shipping } from '../data/policies.ts';
+import { deliveryShort, included } from '../lib/help.ts';
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const how = [shipping.tracked && 'tracked', shipping.insured && 'insured'].filter(Boolean).join(' and ');
 ---
 <Page heading="Shipping and delivery"
-  lead={`Delivered in ${weeks}${how ? `, ${how},` : ''}${shipping.doorToDoor ? ' to your door' : ''}. Prices include ${included}.`}>
+  lead={`Usually delivered ${deliveryShort}${how ? `, ${how},` : ''}${shipping.doorToDoor ? ' to your door' : ''}. Prices include ${included}.`}>
   <div class="prose">
     <h2>Delivery time</h2>
-    {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
     <p>{deliveryTimeText}</p>
+    <p>{lateDelivery.text}</p>
     <p>{shipping.noticeText}</p>
 
     <h2>Where we deliver</h2>

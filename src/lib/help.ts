@@ -15,14 +15,16 @@ export const included = [pricing.includesTax && 'tax', pricing.includesShipping 
  */
 const noteParts = [included && `${included} included`, salesTax.collect && salesTax.addedText].filter(Boolean) as string[];
 export const includedNote = noteParts.length ? `${noteParts.join(', ').charAt(0).toUpperCase()}${noteParts.join(', ').slice(1)}` : '';
-export const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
+export const weeks = `${delivery.minWeeks}–${delivery.maxWeeks} weeks`;
+/** The delivery time in a few words, after "usually delivered": "in 6–8 weeks (10 weeks at the latest)". */
+export const deliveryShort = `in ${weeks} (${delivery.latestWeeks} weeks at the latest)`;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const all = {
   order: { q: 'How do I order?', a: `Choose your bike and color, then pay on Stripe's secure checkout. The price you see includes ${included}.${salesTax.collect ? ` Sales tax, where it applies, is added at checkout.` : ''}` },
   cancel: { q: 'Can I cancel my order?', a: cancelling.text },
   where: { q: 'Where do you deliver?', a: `${shipping.destination} ${shipping.outsideArea}` },
-  howLong: { q: 'How long does delivery take?', a: `${delivery.madeToOrder ? 'Every bike is made to order. ' : ''}${deliveryTimeText} ${deliveryBooking.text} ${shipping.noticeText}` },
+  howLong: { q: 'How long does delivery take?', a: `${deliveryTimeText} ${deliveryBooking.text} ${shipping.noticeText}` },
   booking: { q: 'How is delivery booked?', a: deliveryBooking.text },
   arrives: { q: 'How does the bike arrive?', a: `${shipping.assembly} Every bike comes with ${includedWithEveryBike.map(lower).join(' and ')}.` },
   firstDay: { q: 'What should I do when it arrives?', a: battery.text },

@@ -1,7 +1,7 @@
 ---
 // Who runs the shop. Words from policies.ts (the owner's), never typed here.
 import Page from '../layouts/Page.astro';
-import { about, contact, delivery, deliveryTimeText } from '../data/policies.ts';
+import { about, contact, deliveryTimeText } from '../data/policies.ts';
 ---
 <Page heading={`About ${contact.businessName}`}>
   <div class="prose">
@@ -9,7 +9,6 @@ import { about, contact, delivery, deliveryTimeText } from '../data/policies.ts'
     <p>{about.independentText}</p>
 
     <h2>How it works</h2>
-    {delivery.madeToOrder && <p>{delivery.madeToOrderText}</p>}
     <p>{deliveryTimeText} See <a href="/shipping">Shipping and delivery</a> and <a href="/returns">Returns and warranty</a>.</p>
 
     <h2>Get in touch</h2>

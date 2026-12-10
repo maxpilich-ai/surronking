@@ -59,7 +59,7 @@ describe('titles and descriptions', () => {
 describe('structured data', () => {
   const origin = 'https://example.test';
 
-  test('each bike: name, price and currency from products.ts, back order (never in stock), 6 to 8 weeks to delivery, free shipping to our states only, no ratings', () => {
+  test('each bike: name, price and currency from products.ts, back order (never in stock), 6 to 10 weeks to delivery (usually 6-8, 10 promised at the latest), free shipping to our states only, no ratings', () => {
     for (const b of products) {
       const d = productData(b, origin);
       assert.equal(d.name, b.name);
@@ -70,7 +70,7 @@ describe('structured data', () => {
       assert.doesNotMatch(JSON.stringify(d), /InStock|MadeToOrder|aggregateRating|"review"/);
       const time = d.offers.shippingDetails.deliveryTime;
       assert.equal(time.handlingTime.minValue + time.transitTime.minValue, delivery.minWeeks * 7);
-      assert.equal(time.handlingTime.maxValue + time.transitTime.maxValue, delivery.maxWeeks * 7);
+      assert.equal(time.handlingTime.maxValue + time.transitTime.maxValue, delivery.latestWeeks * 7);
       assert.equal(time.handlingTime.unitCode, 'DAY');
       assert.equal(d.offers.shippingDetails.shippingRate.value, 0);
       assert.deepEqual(d.offers.shippingDetails.shippingDestination.map((r) => r.addressRegion), [...shipping.states]);

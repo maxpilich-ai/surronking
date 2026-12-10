@@ -4,9 +4,9 @@
 // src/data/: nothing here is typed by hand that a page also shows.
 // Google's rules as read on 2026-12-08: notes/2026-12-08-seo/README.md.
 import { brand, products, type Product } from '../data/products.ts';
-import { about, contact, delivery, returns, shipping, warranty } from '../data/policies.ts';
+import { about, contact, delivery, deliveryTimeText, returns, shipping, warranty } from '../data/policies.ts';
 import { PUBLIC_HOSTS } from './request-guard.ts';
-import { included, includedNote, type Question } from './help.ts';
+import { deliveryShort, included, includedNote, weeks, type Question } from './help.ts';
 import { formatUsd } from './format.ts';
 import { shortName } from './specs.ts';
 
@@ -26,7 +26,6 @@ const withStore = (what: string) => `${what} | ${store}`;
 const names = products.map((p) => shortName(p, brand));
 const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join('');
 const years = [...new Set(products.map((p) => p.modelYear))].join(' and ');
-const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const how = [shipping.tracked && 'tracked', shipping.insured && 'insured'].filter(Boolean).join(' and ');
 
 /** The share card of one bike (made by notes/2026-12-08-seo/share-cards.mjs). */
@@ -52,12 +51,12 @@ const page = (path: string, what: string, description: string): PageMeta => ({ p
 /** Every public page, in sitemap order. Pages take their title and description from here. */
 export const publicPages: PageMeta[] = [
   page('/', `${brand} Electric Bikes, Delivered to Your Door`,
-    `Shop ${years} ${brand} electric bikes: ${list}. ${delivery.madeToOrder ? 'Made to order, delivered' : 'Delivered'} in ${weeks}. ${includedNote}.`),
+    `Shop ${years} ${brand} electric bikes: ${list}. ${delivery.madeToOrder ? 'Made to order, usually delivered' : 'Usually delivered'} in ${weeks}. ${includedNote}.`),
   ...products.map(bikeMeta),
   page('/compare', 'Compare the bikes',
     `The ${products.length} ${brand} bikes we sell side by side: price, top speed, range, weight, motor, battery and charging time.`),
   page('/shipping', 'Shipping and delivery',
-    `${delivery.madeToOrder ? 'Made to order and delivered' : 'Delivered'} in ${weeks}${how ? `, ${how}` : ''}. ${shipping.areaShort}. Prices include ${included}.`),
+    `${delivery.madeToOrder ? 'Made to order, usually delivered' : 'Usually delivered'} ${deliveryShort}${how ? `, ${how}` : ''}. ${shipping.areaShort}. ${includedNote}.`),
   page('/returns', 'Returns and warranty',
     `Returns within ${returns.withinDays} days of delivery, a ${warranty.months}-month warranty on the main parts, damage in shipping and cancelling an order.`),
   page('/help', 'Help',
@@ -108,8 +107,8 @@ export function organizationData(origin: string) {
   ];
 }
 
-/** Days from the order to delivery, from policies.ts (6 to 8 weeks). */
-export const deliveryDays = { min: delivery.minWeeks * 7, max: delivery.maxWeeks * 7 } as const;
+/** Days from the order to delivery, from policies.ts: usually 6 to 8 weeks, at most 10 (the promise). */
+export const deliveryDays = { min: delivery.minWeeks * 7, max: delivery.latestWeeks * 7 } as const;
 
 /**
  * One bike (owner, 2026-12-09, after Google's Rich Results Test):
@@ -244,7 +243,7 @@ export function llmsTxt(): string {
     '',
     `> ${store} sells ${years} ${brand} electric bikes online in the United States: ${list}. ${about.independentText}`,
     '',
-    `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}Delivery takes ${weeks} from the order, to the ${area}. ${shipping.outsideArea} Prices include ${included}. You pay on Stripe's secure checkout. Contact: ${contact.email}.`,
+    `${deliveryTimeText} We deliver to the ${area}. ${shipping.outsideArea} Prices include ${included}. You pay on Stripe's secure checkout. Contact: ${contact.email}.`,
     '',
     '## Bikes',
     '',

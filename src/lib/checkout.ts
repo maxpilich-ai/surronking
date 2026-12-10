@@ -14,7 +14,7 @@ import { cancelling, contact, delivery, deliveryBooking, deliveryTimeText, sales
 import { products, type Product } from '../data/products.ts';
 import { createRateLimiter, type RateLimiter } from './contact.ts';
 import { formatCents, formatUsd } from './format.ts';
-import { includedNote, weeks } from './help.ts';
+import { deliveryShort, includedNote } from './help.ts';
 import { OWNER_MAILBOX, type MailMessage } from './mail.ts';
 import { countEvent, safely } from './visits.ts';
 import { attachSession, getOrder, markClosed, markPaid, paidCents, startOrder, type Order } from './orders.ts';
@@ -70,7 +70,7 @@ export function sessionParams(order: Order, key: string, bike: Product, siteUrl:
         product_data: {
           name: `${bike.name}, ${order.colour}`,
           ...(collectTax ? { tax_code: salesTax.stripeTaxCode } : {}),
-          description: `${includedNote}. ${delivery.madeToOrder ? 'Made to order, delivered' : 'Delivered'} in ${weeks}. ${shipping.areaShort}.`,
+          description: `${includedNote}. ${delivery.madeToOrder ? 'Made to order, usually delivered' : 'Usually delivered'} ${deliveryShort}. ${shipping.areaShort}.`,
         },
       },
     }],
@@ -131,7 +131,6 @@ const address = (o: Order) =>
 export function nextSteps(o: Pick<Order, 'outside_area'>): string[] {
   if (o.outside_area === 1) return [shipping.outsideAreaOrder];
   return [
-    ...(delivery.madeToOrder ? [delivery.madeToOrderText] : []),
     deliveryTimeText, deliveryBooking.text, shipping.noticeText, cancelling.shortText, battery.text,
   ];
 }

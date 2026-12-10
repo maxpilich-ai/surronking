@@ -7,7 +7,7 @@
 // Each change is one UPDATE that only matches the expected earlier step, so two
 // tabs (or a double click) can never move an order twice.
 import type { DatabaseSync } from 'node:sqlite';
-import { battery, cancelling, contact, damage, deliveryBooking, returns, warranty, wearParts } from '../data/policies.ts';
+import { battery, cancelling, contact, damage, delivery, deliveryBooking, returns, warranty, wearParts } from '../data/policies.ts';
 import { isoTime, logAction } from './auth.ts';
 import { formatCents } from './format.ts';
 import type { MailMessage } from './mail.ts';
@@ -237,6 +237,10 @@ export function cancelStage(o: Order, now = new Date()): string {
   const ordered = Date.parse(o.paid_at ?? o.created_at);
   // The Terms promise a full refund when the supplier can't fill it (policies.ts supplierCantFill).
   const supplier = ` If the supplier can't fill it and the buyer doesn't want a different bike: refund in full (${formatCents(paid)}).`;
+  // The 10-week promise (policies.ts lateDelivery): past it, the buyer may cancel with no fee.
+  if (now.getTime() - ordered > delivery.latestWeeks * 7 * 86_400_000) {
+    return `Past the ${delivery.latestWeeks}-week promise and not shipped: tell the buyer, give a new date; if they cancel, refund in full with no fee (${formatCents(paid)}).`;
+  }
   if (now.getTime() - ordered < cancelling.windowHours * 3_600_000) {
     return `Within ${cancelling.windowHours} hours of ordering: refund ${what} minus $${cancelling.earlyFeeUsd} (${formatCents(paid - cancelling.earlyFeeUsd * 100)}).${supplier}`;
   }

@@ -16,7 +16,7 @@ import {
   damage, delivery, includedWithEveryBike, offRoad, returns, shipping, specsNotice,
 } from '../../data/policies.ts';
 import { keyNumbers, specRows } from '../../lib/specs.ts';
-import { questions } from '../../lib/help.ts';
+import { deliveryShort, questions } from '../../lib/help.ts';
 import { loadConfig } from '../../lib/config.ts';
 import { bikeMeta, breadcrumbData, productData } from '../../lib/seo.ts';
 import { checkoutProblemText } from '../../lib/checkout.ts';
@@ -28,7 +28,6 @@ if (!bike) return Astro.rewrite('/404');
 // After /api/checkout couldn't open Stripe's page (src/pages/api/checkout.ts).
 const checkoutProblem = checkoutProblemText(Astro.url.searchParams.get('checkout'));
 
-const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const defaultIndex = Math.max(0, bike.colours.findIndex((c) => c.name === bike.defaultColour));
 const inTheBox = [...includedWithEveryBike, ...(bike.inTheBox ?? [])];
 
@@ -41,7 +40,7 @@ const swatchStyle = (swatch: string[]) =>
 const pickerCss = bike.colours.map((_, i) => `.bike-page:has(#colour-${i}:checked) .shot[data-i="${i}"] { visibility: visible; }`).join('\n');
 
 const honest = [
-  { icon: 'truck' as const, text: `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${weeks}${shipping.tracked ? ', tracked,' : ''} to your door.` },
+  { icon: 'truck' as const, text: `${delivery.madeToOrder ? 'Made to order. ' : ''}Usually delivered ${deliveryShort}${shipping.tracked ? ', tracked,' : ''} to your door.` },
   { icon: 'check' as const, text: `${shipping.destination} ${shipping.outsideArea}` },
   { icon: 'box' as const, text: returns.text },
   { icon: 'check' as const, text: damage.text },
