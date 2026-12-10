@@ -23,6 +23,10 @@ export default defineConfig({
       styles: ['normal'],
       subsets: ['latin'],
       fallbacks: ['system-ui', 'sans-serif'],
+      // No swap after the page shows (real-world audit, 2026-12-10): on a slow first visit the
+      // fallback stays for that page, so a heading never rewraps and the page never jumps. The
+      // font is preloaded, so on a normal connection Inter is there from the start.
+      display: 'optional',
     },
   ],
   // Every script goes to the browser as its own file in /_astro/, never written into

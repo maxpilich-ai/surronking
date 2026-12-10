@@ -71,7 +71,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
             <figure class:list={['shot', 'stage', { 'is-default': i === defaultIndex }]} data-i={i}>
               {c.photo ? (
                 <BikePhoto photo={c.photo} alt={`${bike.name} in ${c.photo.shows}`} sizes="(min-width: 64rem) 44rem, 100vw"
-                  loading="eager" fetchpriority={i === defaultIndex ? 'high' : undefined} decoding={i === defaultIndex ? 'async' : 'sync'} />
+                  loading="eager" fetchpriority={i === defaultIndex ? 'high' : 'low'} decoding={i === defaultIndex ? 'async' : 'sync'} />
               ) : (
                 <div class="no-photo" role="img" aria-label={`Photo of the ${bike.name} in ${c.name} coming soon`}>Photo coming soon</div>
               )}
@@ -145,7 +145,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
             <p class="buy-name text-small">{bike.name}</p>
             <div class="buy-price"><Price amount={bike.priceUsd} size="bar" /></div>
           </div>
-          <button class="button-main" type="submit">Buy</button>
+          <button class="button-main" type="submit" data-sending-text="Opening checkout…">Buy</button>
         </div>
       </div>
     </form>
@@ -154,7 +154,58 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
   <SiteFooter />
 </Base>
 
+<script>
+  // Optional help on slow connections (real-world audit, 2026-12-10); without it the page works
+  // the same, with CSS alone.
+  //
+  // 1. A colour tapped before its photo has arrived: keep showing the photo that is on screen
+  //    until the new one is ready, then switch, so the spot is never empty.
+  const shots = [...document.querySelectorAll<HTMLElement>('.gallery .shot')];
+  const inputs = [...document.querySelectorAll<HTMLInputElement>('.colours input[name="colour"]')];
+  const ready = (shot: HTMLElement) => {
+    const img = shot.querySelector('img');
+    return !img || (img.complete && img.naturalWidth > 0);
+  };
+  let onScreen = shots.find((s) => getComputedStyle(s).visibility === 'visible');
+  let waitingFor: HTMLElement | undefined;
+  const clear = () => { for (const s of shots) s.style.removeProperty('visibility'); waitingFor = undefined; };
+  for (const input of inputs) {
+    input.addEventListener('change', () => {
+      const next = shots[inputs.indexOf(input)];
+      clear();
+      // The picked colour's photo goes first if it is still downloading.
+      const nextImg = next?.querySelector('img');
+      if (nextImg) nextImg.fetchPriority = 'high';
+      if (!next || !onScreen || next === onScreen || ready(next) || !ready(onScreen)) { onScreen = next; return; }
+      onScreen.style.visibility = 'visible';
+      next.style.visibility = 'hidden';
+      waitingFor = next;
+      const img = next.querySelector('img')!;
+      const done = () => { if (waitingFor === next) { clear(); onScreen = next; } };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  }
+
+  // 2. Buy: say at once that checkout is opening, and ignore more taps. The server also limits
+  //    repeats. Coming back with the Back button, the button works again.
+  const form = document.querySelector<HTMLFormElement>('form.bike-page');
+  form?.addEventListener('submit', (event) => {
+    const button = event.submitter instanceof HTMLButtonElement ? event.submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!button) return;
+    if (button.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
+    button.setAttribute('aria-disabled', 'true');
+    button.dataset.label = button.textContent ?? '';
+    button.textContent = button.dataset.sendingText ?? button.textContent;
+  });
+  window.addEventListener('pageshow', () => {
+    const button = form?.querySelector<HTMLButtonElement>('button[aria-disabled="true"]');
+    if (button) { button.removeAttribute('aria-disabled'); button.textContent = button.dataset.label ?? button.textContent; }
+  });
+</script>
+
 <style>
+  .buy-bar .button-main[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
   .layout { display: grid; gap: var(--space-5); padding-top: var(--space-4); }
   @media (min-width: 64rem) {
     .layout { grid-template-columns: 3fr 2fr; gap: var(--space-6); padding-top: var(--space-6); align-items: start; }

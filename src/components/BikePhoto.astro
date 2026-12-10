@@ -9,7 +9,7 @@ interface Props {
   /** How wide the photo is shown, for the browser's choice of file (CSS sizes syntax). */
   sizes: string;
   loading?: 'eager' | 'lazy';
-  fetchpriority?: 'high';
+  fetchpriority?: 'high' | 'low';
   /** 'sync' draws the photo in the same moment it is shown (the bike page's other colours). */
   decoding?: 'async' | 'sync';
 }
