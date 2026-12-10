@@ -96,7 +96,9 @@ export function runJob(args: string[], options: { cwd: string; env: NodeJS.Proce
       clearTimeout(timer);
       resolve({ code: timedOut ? 1 : code, output, timedOut });
     };
-    child.on('exit', (code) => finish(code ?? 1));
+    // 'close', not 'exit': it comes after the job's output is fully read, so its last line
+    // ("OK: ..." or "FAILED: ...") is never lost from the note.
+    child.on('close', (code) => finish(code ?? 1));
     child.on('error', (error) => {
       output += error.message;
       finish(1);

@@ -137,3 +137,12 @@ describe('a failed backup leaves nothing behind (pre-launch audit, 2026-12-10)',
     }
   });
 });
+
+describe('a job result keeps its last line (second pre-launch audit, 2026-12-10)', () => {
+  test('a big output ending in "OK:" is read to the end', async () => {
+    for (let i = 0; i < 5; i++) {
+      const run = await runJob(['-e', "process.stdout.write('x'.repeat(200000) + String.fromCharCode(10) + 'OK: last line'); process.exit(0)"], { cwd: os.tmpdir(), env: process.env });
+      assert.match(run.output, /OK: last line/);
+    }
+  });
+});
