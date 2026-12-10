@@ -5,7 +5,7 @@
 import Page from '../layouts/Page.astro';
 import Icon from '../components/Icon.astro';
 import { contact } from '../data/policies.ts';
-import { LIMITS, MESSAGES, TRAP_FIELD, handleContact, sharedLimiter, type ContactErrors, type ContactValues } from '../lib/contact.ts';
+import { LIMITS, MESSAGES, TRAP_FIELD, handleContact, sharedLimiter, sharedRepeats, type ContactErrors, type ContactValues } from '../lib/contact.ts';
 import { getDatabase } from '../lib/db.ts';
 import { sendMail } from '../lib/mail.ts';
 import { saveMessage } from '../lib/messages.ts';
@@ -26,10 +26,11 @@ if (Astro.request.method === 'POST') {
     const outcome = await handleContact(await Astro.request.formData(), Astro.locals.visitorIp, {
       send: (message) => sendMail(message),
       limiter: sharedLimiter,
+      repeats: sharedRepeats,
       save: (v) => saveMessage(getDatabase(), v),
     });
     values = outcome.values;
-    if (outcome.status === 'sent' || outcome.status === 'trapped') {
+    if (outcome.status === 'sent' || outcome.status === 'trapped' || outcome.status === 'repeat') {
       // Show the result on a fresh page, so reloading cannot send it twice.
       return Astro.redirect('/contact?sent=1#result', 303);
     }
@@ -85,14 +86,34 @@ Astro.response.headers.set('Cache-Control', 'no-store');
         <input id={TRAP_FIELD} name={TRAP_FIELD} type="text" tabindex="-1" autocomplete="off" />
       </div>
 
-      <button class="button-main send" type="submit">Send message</button>
+      <button class="button-main send" type="submit" data-sending-text="Sending…">Send message</button>
     </form>
 
     <p class="other text-muted">Or email <a href={`mailto:${contact.email}`}>{contact.email}</a>. Many answers are already on the <a href="/help">Help</a> page.</p>
   </div>
 </Page>
 
+<script>
+  // Optional help (the form works without it): after the first click the button
+  // says "Sending…" and ignores more clicks. The server also drops repeats.
+  const form = document.querySelector<HTMLFormElement>('form[action="/contact"]');
+  form?.addEventListener('submit', (event) => {
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!button) return;
+    if (button.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
+    button.setAttribute('aria-disabled', 'true');
+    button.dataset.label = button.textContent ?? '';
+    button.textContent = button.dataset.sendingText ?? button.textContent;
+  });
+  // Coming back with the Back button: the button works again.
+  window.addEventListener('pageshow', () => {
+    const button = form?.querySelector<HTMLButtonElement>('button[aria-disabled="true"]');
+    if (button) { button.removeAttribute('aria-disabled'); button.textContent = button.dataset.label ?? button.textContent; }
+  });
+</script>
+
 <style>
+  .send[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
   .notice { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); margin-bottom: var(--space-5); border: var(--border); border-radius: var(--radius-card); }
   .notice.ok { background: var(--color-stage); }
   .notice.problem { border-color: var(--color-error); color: var(--color-error); }

@@ -2,7 +2,7 @@
 // send function records what would be emailed.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { LIMITS, TRAP_FIELD, contactEmail, createRateLimiter, handleContact, readContactForm } from '../src/lib/contact.ts';
+import { LIMITS, REPEAT_MINUTES, TRAP_FIELD, contactEmail, createRateLimiter, createRepeatGuard, handleContact, readContactForm } from '../src/lib/contact.ts';
 import { OWNER_MAILBOX, type MailMessage, type MailResult } from '../src/lib/mail.ts';
 
 const form = (fields: Record<string, string>) => {
@@ -106,5 +106,41 @@ describe('handleContact', () => {
     const failing = await handleContact(form(good), 'A', { send: fakeSend(false).send, limiter });
     assert.equal(failing.status, 'failed');
     assert.equal((await handleContact(form(good), 'A', { send: fakeSend().send, limiter })).status, 'sent');
+  });
+});
+
+describe('one click, one email (live mail log, 2026-12-07: two emails a second apart)', () => {
+  test('a second submit while the first is still sending sends nothing, and the visitor sees "sent"', async () => {
+    const sent: MailMessage[] = [];
+    let finish!: () => void;
+    const slow = (m: MailMessage) => new Promise<MailResult>((resolve) => { sent.push(m); finish = () => resolve({ ok: true, mode: 'send', attempts: 1, ms: 1875 }); });
+    const deps = { send: slow, limiter: createRateLimiter(), repeats: createRepeatGuard() };
+    const first = handleContact(form(good), '203.0.113.7', deps);
+    const second = await handleContact(form(good), '203.0.113.7', deps);
+    finish();
+    assert.equal((await first).status, 'sent');
+    assert.equal(second.status, 'repeat');
+    assert.equal(sent.length, 1);
+  });
+
+  test('a different message, or another visitor, still goes', async () => {
+    const mail = fakeSend();
+    const deps = { send: mail.send, limiter: createRateLimiter(), repeats: createRepeatGuard() };
+    await handleContact(form(good), '203.0.113.7', deps);
+    assert.equal((await handleContact(form({ ...good, message: 'And one more question, please.' }), '203.0.113.7', deps)).status, 'sent');
+    assert.equal((await handleContact(form(good), '198.51.100.9', deps)).status, 'sent');
+    assert.equal(mail.sent.length, 3);
+  });
+
+  test('after a failed send the visitor can try again; the same message is allowed again after the window', async () => {
+    let clock = 0;
+    const repeats = createRepeatGuard(REPEAT_MINUTES, () => clock);
+    const failing = fakeSend(false);
+    assert.equal((await handleContact(form(good), 'v', { send: failing.send, limiter: createRateLimiter(), repeats })).status, 'failed');
+    const working = fakeSend();
+    assert.equal((await handleContact(form(good), 'v', { send: working.send, limiter: createRateLimiter(), repeats })).status, 'sent');
+    assert.equal((await handleContact(form(good), 'v', { send: working.send, limiter: createRateLimiter(), repeats })).status, 'repeat');
+    clock += REPEAT_MINUTES * 60_000;
+    assert.equal((await handleContact(form(good), 'v', { send: working.send, limiter: createRateLimiter(), repeats })).status, 'sent');
   });
 });

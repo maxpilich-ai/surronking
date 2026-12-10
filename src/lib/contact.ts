@@ -2,6 +2,7 @@
 // bots and floods, saves the message for the team pages, and emails it straight to the business mailbox
 // (OWNER_MAILBOX, not hello@: see mail.ts) with Reply-To set to the visitor. Kept free of Astro so it can be tested on its own;
 // src/pages/contact.astro shows the form and the result.
+import { createHash } from 'node:crypto';
 import { OWNER_MAILBOX, isValidAddress, type MailMessage, type MailResult } from './mail.ts';
 
 export const LIMITS = {
@@ -31,7 +32,9 @@ export type ContactOutcome =
   | { status: 'limited'; values: ContactValues }
   | { status: 'failed'; values: ContactValues }
   /** A bot filled the trap: dropped silently, the visitor sees "sent". */
-  | { status: 'trapped'; values: ContactValues };
+  | { status: 'trapped'; values: ContactValues }
+  /** The same message again within REPEAT_MINUTES: not sent twice, the visitor sees "sent". */
+  | { status: 'repeat'; values: ContactValues };
 
 /** What the visitor sees for each outcome. */
 export const MESSAGES = {
@@ -87,6 +90,37 @@ export function createRateLimiter(perHour: number = LIMITS.perHour, now: () => n
 
 export type RateLimiter = ReturnType<typeof createRateLimiter>;
 
+/** How long the same message from the same visitor counts as a repeat. */
+export const REPEAT_MINUTES = 10;
+
+/**
+ * Stops one message being sent twice (live mail log, 2026-12-07: two emails a
+ * second apart from a second click while the first was still sending). A message
+ * is claimed BEFORE it is sent, so a click that arrives mid-send is caught too.
+ * A failed send releases it, so the visitor can try again. Kept in memory.
+ */
+export function createRepeatGuard(minutes: number = REPEAT_MINUTES, now: () => number = Date.now) {
+  const window = minutes * 60 * 1000;
+  const seen = new Map<string, number>();
+  const key = (visitor: string, v: ContactValues) =>
+    createHash('sha256').update(JSON.stringify([visitor, v.email.toLowerCase(), v.message])).digest('hex');
+  return {
+    /** True if this is new (and now claimed); false if it is a repeat. */
+    claim(visitor: string, v: ContactValues): boolean {
+      for (const [k, t] of seen) if (now() - t >= window) seen.delete(k);
+      const k = key(visitor, v);
+      if (seen.has(k)) return false;
+      seen.set(k, now());
+      return true;
+    },
+    release(visitor: string, v: ContactValues): void {
+      seen.delete(key(visitor, v));
+    },
+  };
+}
+
+export type RepeatGuard = ReturnType<typeof createRepeatGuard>;
+
 /** The email the owner receives, straight in the business mailbox. */
 export function contactEmail(values: ContactValues): MailMessage {
   return {
@@ -100,6 +134,8 @@ export function contactEmail(values: ContactValues): MailMessage {
 export interface ContactDeps {
   send: (message: MailMessage) => Promise<MailResult>;
   limiter: RateLimiter;
+  /** Drops a second copy of the same message (double click). */
+  repeats?: RepeatGuard;
   /** Keeps the message for the team pages (src/lib/messages.ts), before the email goes. */
   save?: (values: ContactValues) => void;
 }
@@ -110,6 +146,7 @@ export async function handleContact(form: FormData, visitor: string, deps: Conta
   if (field(form, TRAP_FIELD) !== '') return { status: 'trapped', values };
   if (Object.keys(errors).length) return { status: 'invalid', values, errors };
   if (!deps.limiter.allowed(visitor)) return { status: 'limited', values };
+  if (deps.repeats && !deps.repeats.claim(visitor, values)) return { status: 'repeat', values };
   try {
     deps.save?.(values);
   } catch (error) {
@@ -117,10 +154,15 @@ export async function handleContact(form: FormData, visitor: string, deps: Conta
     console.error(`contact: could not save the message: ${(error as Error).message}`);
   }
   const result = await deps.send(contactEmail(values));
-  if (!result.ok) return { status: 'failed', values };
+  if (!result.ok) {
+    deps.repeats?.release(visitor, values);
+    return { status: 'failed', values };
+  }
   deps.limiter.record(visitor);
   return { status: 'sent', values };
 }
 
 /** The site's one limiter (the contact page uses it). Resets when the server restarts. */
 export const sharedLimiter = createRateLimiter();
+/** The site's one repeat guard (the contact page uses it). */
+export const sharedRepeats = createRepeatGuard();
