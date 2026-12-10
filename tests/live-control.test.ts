@@ -1,6 +1,6 @@
 // How `npm run live` and the live service find each other (Module 13).
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -35,5 +35,17 @@ describe('live service control files', () => {
     writeFileSync(p.lock, '999999999');
     assert.equal(runningService(dataDir), undefined);
     assert.equal(isAlive(undefined), false);
+  });
+
+  test('a lock from before the computer last started never counts, even if its number is in use (power cut)', () => {
+    const p = servicePaths(dataDir);
+    mkdirSync(p.dir, { recursive: true });
+    writeFileSync(p.lock, String(process.pid)); // a number that is certainly in use now
+    const anHourAgo = new Date(Date.now() - 3_600_000);
+    utimesSync(p.lock, anHourAgo, anHourAgo);
+    assert.equal(runningService(dataDir, Date.now() - 60_000), undefined, 'written an hour ago, computer started a minute ago');
+    assert.equal(runningService(dataDir, Date.now() - 7_200_000), process.pid, 'written after the computer started');
+    writeFileSync(p.lock, String(process.pid));
+    assert.equal(runningService(dataDir), process.pid, 'a fresh lock with the real start time');
   });
 });

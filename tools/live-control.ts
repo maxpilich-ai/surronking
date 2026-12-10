@@ -6,7 +6,8 @@
 //   service.lock  the service's own process id (only one service at a time)
 //   start-log.txt one line each time the service or the server starts or stops
 //   logs\server-YYYY-MM-DD.txt   what the server prints (kept 30 days)
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export type ServiceState = 'starting' | 'running' | 'stopping' | 'stopped' | 'waiting-to-retry';
@@ -58,10 +59,22 @@ export function isAlive(pid: number | undefined): boolean {
   }
 }
 
-/** The running service's process id, or undefined if no service is running. */
-export function runningService(dataDir: string): number | undefined {
+/** When the computer last started, in milliseconds (the same on every system). */
+export function bootTime(): number {
+  return Date.now() - os.uptime() * 1000;
+}
+
+/**
+ * The running service's process id, or undefined if no service is running.
+ * A lock written before the computer last started is old, whatever its number:
+ * after a power cut the system may give that number to another program, and the
+ * new service would then wrongly think one is running and never start the site
+ * (pre-launch audit, 2026-12-10). Two seconds' leeway for the rounding of uptime.
+ */
+export function runningService(dataDir: string, startedAt = bootTime()): number | undefined {
   const lock = servicePaths(dataDir).lock;
   if (!existsSync(lock)) return undefined;
+  if (statSync(lock).mtimeMs + 2000 < startedAt) return undefined;
   const pid = Number(readFileSync(lock, 'utf8').trim());
   return isAlive(pid) ? pid : undefined;
 }
