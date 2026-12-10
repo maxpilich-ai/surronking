@@ -141,3 +141,25 @@ variables into the account's (never shown), and restarts.
   is added or changed in the owner's variables (the live Stripe keys at go-live), run
   `setup-site-user.ps1` again in an administrator window (it reuses the account, asks its
   password once and copies the keys), which also restarts the site.
+
+## Second PC restart, now as surronking-site (owner, 2026-12-10)
+
+Boot 01:55:29. The owner's first try on the phone showed Cloudflare error 1033 ("tunnel not
+connected"); a few minutes later the site loaded. Read-only check of the logs and of Cloudflare's
+API (tunnel connections):
+
+| Time | What |
+| --- | --- |
+| 01:55:29 | boot finished |
+| 01:55:45 | `cloudflared` service starts; ends a second later (System log 7031: "terminated unexpectedly") because the network is not up yet |
+| 01:55:48 / 53 | network connected (NetworkProfile log) |
+| 01:56:06 | Windows restarts `cloudflared` (its recovery setting: restart after 20 s) |
+| 01:56:07 | tunnel connected (Cloudflare API: 4 connections, ord12 and msp01, opened 07:56:07Z to 07:56:09Z), status healthy |
+| 01:56:13 | site started as `surronking-site`, "rights: normal (medium integrity, not administrator)", SK_MATON_KEY set |
+
+So the site was reachable about 44 s after boot. Error 1033 means Cloudflare had no tunnel
+connection: any visit in the first ~40 s after boot gets it (between 01:56:07 and 01:56:13 it
+would have been a 502). Nothing to fix. Optional, a few seconds each (owner's choice, admin
+window): `cloudflared` recovery delay 20 s to 5 s (`sc.exe failure cloudflared reset= 86400
+actions= restart/5000`), and the task's 30 s start delay. The uptime monitor (go-live) should
+alert only after two failed checks in a row, so a restart does not count as an outage.
