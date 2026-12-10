@@ -75,3 +75,19 @@ clean, all browser walk steps ok.
   at every start (Windows' `whoami /groups`: medium integrity = normal rights). Tried on stage:
   "as user Max, rights: normal (medium integrity, not administrator)". The live line appears at the
   next start (the PC-restart test).
+
+## The real PC-restart test (owner, 2026-12-10)
+
+- The owner restarted the PC twice (Windows shutdown events at 01:16 and 01:19); boot at 01:19:56.
+- Start log: "service started for the live copy (process 12304)" at 01:20:40, 44 s after boot
+  (the task's 30 s delay), without a login, then "server started (service start)" with
+  `SK_MATON_KEY set`. `npm run live -- status`: running. The site opened on the owner's phone.
+- `npm run live-check`: all passed, counts unchanged. `cloudflared`: Running, Automatic.
+- **Found: the service runs with administrator rights.** Start log: "rights: ADMINISTRATOR (high
+  integrity; should never be)". The task is set to `RunLevel=Limited` (LogonType Password, user
+  Max), and UAC is on (`EnableLUA=1`), yet the processes it starts get the full administrator
+  token: the owner's Windows account is in the Administrators group, and Windows does not give a
+  stored-password task of an administrator the reduced token. The handbook box "The server process
+  is not running as administrator" is therefore not ticked. Not fixed yet: the fix (a separate
+  standard Windows user for the site) needs the owner's decision.
+- The nightly jobs loaded with this start (code from f269f8d onward); the first run is due at 3 AM.
