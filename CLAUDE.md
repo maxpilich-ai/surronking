@@ -40,9 +40,11 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 - **Module 13** (keep it running), before go-live, in this order: 1 start by itself (built
   2026-12-10, `notes/2026-12-09-start-by-itself/`: clean stop in `src/start.ts`,
   `scripts/live-service.mjs`, `npm run live`, Windows task `surronking-live` installed by the owner
-  with `scripts/windows/install-live-task.ps1`; then the real PC-restart test), 2 nightly backups
-  + restore test + weekly off-PC copy (owner: keep pre-deploy backups forever, nightly 14 days; off-PC
-  to a private Google Drive folder via Google Drive for desktop), 3 no inline scripts + a strict
+  with `scripts/windows/install-live-task.ps1`; then the real PC-restart test, still to do), 2
+  nightly backups + monthly restore test + weekly off-PC copy, run by the live service
+  (`tools/jobs.ts`, `notes/2026-12-10-nightly-backups/`; owner: keep pre-deploy backups forever,
+  nightly 14 days; off-PC to a private Google Drive folder via Google Drive for desktop, not
+  installed yet, then `OFFSITE_DIR` in `.env.live`), 3 no inline scripts + a strict
   content security policy, 4 Cloudflare cache rules (owner's yes), 5 Linux-ready report. The uptime
   monitor waits for go-live.
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
@@ -103,6 +105,8 @@ npm run check        check-code + build scan + browser walk on stage (needs a fr
                      Run before every commit. Screenshots in check-shots/ (git-ignored)
 npm run backup -- <name>        back up live data into BACKUP_DIR (--stage: the stage copy)
 npm run restore -- <folder> --stage|--live   put a backup back (copy must be stopped; owner's yes for live)
+npm run backup -- --nightly / npm run offsite-copy / npm run restore-test   the live service's jobs
+                     (run by hand too; restore-test uses a temp folder and port 8082, never a data folder)
 npm run live-check   read-only checks of the running live copy, counts vs the last backup
                      (-- --outside after go-live: through https://surronking.com)
 npm run live -- status|stop|start|restart [--stage]   the live service (scripts/live-service.mjs):
@@ -146,7 +150,7 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
 - `tests/products.test.ts` enforces the content rules. Never weaken a test to make it pass: ask.
 - The secret scan checks every file Git would publish plus the `.env.*` files, which may contain
   only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE`, `ALLOWED_HOSTS`,
-  `BEHIND_CLOUDFLARE` and `BACKUP_DIR` (`ALLOWED_SETTINGS` in
+  `BEHIND_CLOUDFLARE`, `BACKUP_DIR` and `OFFSITE_DIR` (`ALLOWED_SETTINGS` in
   `tools/secrets.ts`). It also looks for the values of environment variables with secret-looking
   names, and prints place and kind, never the value. A test needing a fake key must glue it together
   at runtime (see `tests/secrets.test.ts`).

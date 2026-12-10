@@ -11,7 +11,10 @@
 //   - stops the server CLEANLY when asked (`npm run live -- stop`, `restart`):
 //     it sends the server the message "stop" and the server finishes requests in
 //     progress first (src/start.ts). Between stop and start it waits, so a release
-//     can run `npm run build` while nothing is running.
+//     can run `npm run build` while nothing is running;
+//   - live copy only: runs the scheduled jobs (tools/jobs.ts): the 3 AM backup
+//     (nightly ones kept 14 days), the weekly off-PC copy and the monthly restore
+//     test, one at a time; results in DATA_DIR\service\jobs.json (Health page).
 // Reads only names of key variables to report them (never their values).
 //
 // node scripts/live-service.mjs stage   runs the same service for the STAGE copy
@@ -23,6 +26,8 @@ import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { LOG_KEEP_DAYS, REQUESTS, runningService, servicePaths } from '../tools/live-control.ts';
 import { stageEnvironment } from '../tools/stage-env.ts';
+import { JOB_COMMAND, dueJobs } from '../tools/jobs.ts';
+import { readJobs, recordJob } from '../src/lib/backup.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const copy = process.argv[2] === 'stage' ? 'stage' : 'live';
@@ -145,6 +150,47 @@ setInterval(() => {
 
 setInterval(removeOldLogs, 6 * 3600 * 1000).unref();
 removeOldLogs();
+
+// Scheduled jobs (live only), checked every minute, one at a time.
+const JOB_LABEL = { nightly: 'nightly backup', offsite: 'off-PC copy', restoreTest: 'restore test' };
+// Test mode (stage only, SERVICE_TEST_JOBS=1): the same jobs on stage backups, as if it were 4 AM.
+const testJobs = copy === 'stage' && process.env.SERVICE_TEST_JOBS === '1';
+const testOffsite = path.join(paths.dir, 'offsite-test');
+const STAGE_TEST_COMMAND = {
+  nightly: ['tools/backup.ts', 'service-test', '--stage'],
+  offsite: ['tools/offsite-copy.ts', '--stage', '--to', testOffsite],
+  restoreTest: ['tools/restore-test.ts', '--stage'],
+};
+if (testJobs) mkdirSync(testOffsite, { recursive: true });
+let jobRunning = false;
+function runDueJob() {
+  if ((copy !== 'live' && !testJobs) || jobRunning) return;
+  const when = testJobs ? new Date(`${chicago().day}T10:00:00Z`) : new Date();
+  const job = dueJobs(readJobs(dataDir), when)[0];
+  if (!job) return;
+  jobRunning = true;
+  const started = new Date();
+  startLog(`${JOB_LABEL[job]} started${testJobs ? ' (test mode, stage backups)' : ''}`);
+  const child = spawn(process.execPath, testJobs ? STAGE_TEST_COMMAND[job] : JOB_COMMAND[job], { cwd: root, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  const save = (chunk) => { output += chunk; appendFileSync(logFile(), chunk); };
+  child.stdout.on('data', save);
+  child.stderr.on('data', save);
+  const finish = (code) => {
+    const lines = output.split('\n').map((l) => l.trim()).filter(Boolean);
+    const failure = lines.find((l) => l.startsWith('FAILED:'));
+    const notSetUp = job === 'offsite' && code === 2;
+    const note = notSetUp ? 'not set up yet: OFFSITE_DIR is not set in .env.live'
+      : code === 0 ? (lines.find((l) => l.startsWith('OK:')) ?? 'done') : (failure ?? `stopped with code ${code}`);
+    recordJob(dataDir, job, { at: started.toISOString(), ok: code === 0, note });
+    startLog(`${JOB_LABEL[job]} ${code === 0 ? 'ok' : notSetUp ? 'not set up' : 'FAILED'}: ${note}`);
+    jobRunning = false;
+  };
+  child.on('exit', (code) => finish(code ?? 1));
+  child.on('error', (error) => { output += error.message; finish(1); });
+}
+setInterval(runDueJob, 60_000);
+setTimeout(runDueJob, 15_000);
 
 /** Whether this process runs with normal or administrator rights (Windows: its integrity level). */
 function rights() {

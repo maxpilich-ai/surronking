@@ -23,7 +23,9 @@
     "backup": "node tools/backup.ts",
     "restore": "node tools/restore.ts",
     "live-check": "node tools/live-check.ts",
-    "live": "node tools/live.ts"
+    "live": "node tools/live.ts",
+    "offsite-copy": "node tools/offsite-copy.ts",
+    "restore-test": "node tools/restore-test.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",

@@ -273,6 +273,21 @@ describe('team pages', () => {
     assert.equal(level('Backup'), 'ok', 'stage makes no backups of its own');
   });
 
+  test('health: nightly backup, off-PC copy and restore test on live', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    const live = (backup: HealthInfo['backup']): HealthInfo => ({ ...info, siteCopy: 'live', backup: { dir: '/backups', ...backup } });
+    const at = (iso: string, ok = true) => ({ at: iso, ok, note: ok ? 'OK' : 'FAILED: disk full' });
+    let lines = healthChecks(db, live({}), now);
+    assert.equal(level('Nightly backup', lines), 'check');
+    assert.equal(level('Off-PC copy', lines), 'check', 'not set up yet needs checking, never shown as fine');
+    assert.equal(level('Restore test', lines), 'check');
+    lines = healthChecks(db, live({ offsiteDir: '/drive', jobs: { nightly: at('2026-12-20T09:00:00Z'), offsite: at('2026-12-18T09:00:00Z'), restoreTest: at('2026-12-01T09:00:00Z') } }), now);
+    assert.deepEqual(['Nightly backup', 'Off-PC copy', 'Restore test'].map((n) => level(n, lines)), ['ok', 'ok', 'ok']);
+    lines = healthChecks(db, live({ offsiteDir: '/drive', jobs: { nightly: at('2026-12-20T09:00:00Z', false), offsite: at('2026-12-01T09:00:00Z'), restoreTest: at('2026-12-20T09:00:00Z', false) } }), now);
+    assert.deepEqual(['Nightly backup', 'Off-PC copy', 'Restore test'].map((n) => level(n, lines)), ['problem', 'check', 'problem']);
+    assert.equal(level('Restore test'), undefined, 'stage shows no job lines');
+  });
+
   test('health: emails only printed on the live copy needs checking', () => {
     assert.equal(level('Email sending', healthChecks(db, { ...info, siteCopy: 'live' })), 'check');
     assert.equal(level('Email sending'), 'ok');

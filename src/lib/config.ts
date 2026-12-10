@@ -22,6 +22,8 @@ export interface Config {
   behindCloudflare: boolean;
   /** Where `npm run backup` puts copies of the live data (live copy only; Module 12). */
   backupDir?: string;
+  /** A folder a cloud drive syncs off this PC; the weekly backup copy goes there (live only; Module 13). */
+  offsiteDir?: string;
 }
 
 /** Used when ALLOWED_HOSTS is not set: this computer only. */
@@ -105,6 +107,14 @@ export function loadConfig(env: Env = process.env): Config {
     problems.push(`BACKUP_DIR (${backupDir}) must not be inside DATA_DIR (${dataDir}).`);
   }
 
+  // Optional: the off-PC folder (for example the Google Drive for desktop folder). A full path.
+  const offsiteDir = env.OFFSITE_DIR?.trim() || undefined;
+  if (offsiteDir && !path.isAbsolute(offsiteDir)) {
+    problems.push(`OFFSITE_DIR must be a full path, like C:\\Users\\Max\\My Drive\\surronking-backups (got "${offsiteDir}").`);
+  } else if (offsiteDir && ((dataDir && path.isAbsolute(dataDir) && isInside(offsiteDir, dataDir)) || (backupDir && path.isAbsolute(backupDir) && isInside(offsiteDir, backupDir)))) {
+    problems.push(`OFFSITE_DIR (${offsiteDir}) must be its own folder, not inside DATA_DIR or BACKUP_DIR.`);
+  }
+
   if (problems.length > 0) {
     throw new ConfigError(
       problems.map((p) => `  - ${p}`).join('\n') +
@@ -112,7 +122,7 @@ export function loadConfig(env: Env = process.env): Config {
     );
   }
 
-  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare, backupDir };
+  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare, backupDir, offsiteDir };
 }
 
 /** True if `folder` is `parent` itself or anywhere inside it. */

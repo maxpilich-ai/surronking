@@ -4,6 +4,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { checkDatabase } from './db.ts';
 import type { Order } from './orders.ts';
+import type { JobResults } from './backup.ts';
 import { SLOW_MS, dayOf, daysBefore, totals } from './visits.ts';
 
 /** The owner's time zone (Minnesota, policies.ts business.state): every time on the team pages. */
@@ -80,11 +81,15 @@ export interface HealthInfo {
   /** Problems with the Stripe keys (variable names only), empty when fine. */
   stripeProblems: string[];
   /** Live copy: BACKUP_DIR and the newest backup in it (npm run backup). */
-  backup?: { dir?: string; last?: { madeAt: string; name: string } };
+  backup?: { dir?: string; last?: { madeAt: string; name: string }; offsiteDir?: string; jobs?: JobResults };
 }
 
-/** A live backup older than this many days needs checking (before Module 13 makes them daily). */
+/** A live backup older than this many days needs checking (owner, 2026-12-09). */
 export const BACKUP_CHECK_DAYS = 7;
+/** The weekly off-PC copy needs checking after this many days without a good one. */
+export const OFFSITE_CHECK_DAYS = 8;
+/** The monthly restore test needs checking after this many days without a good one. */
+export const RESTORE_TEST_CHECK_DAYS = 35;
 
 export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date()): HealthLine[] {
   const lines: HealthLine[] = [];
@@ -163,6 +168,40 @@ export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date(
       level: days > BACKUP_CHECK_DAYS ? 'check' : 'ok',
       text: `Last one ${teamTime(last.madeAt)} ("${last.name}")${days > BACKUP_CHECK_DAYS ? `, more than ${BACKUP_CHECK_DAYS} days ago` : ''}.`,
     });
+  }
+  if (info.siteCopy === 'live') lines.push(...jobLines(info.backup ?? {}, now));
+  return lines;
+}
+
+/** The 3 AM backup, the weekly off-PC copy and the monthly restore test (live service, Module 13). */
+function jobLines(backup: NonNullable<HealthInfo['backup']>, now: Date): HealthLine[] {
+  const jobs = backup.jobs ?? {};
+  const days = (at: string) => (now.getTime() - Date.parse(at)) / 86_400_000;
+  const lines: HealthLine[] = [];
+  if (jobs.nightly && !jobs.nightly.ok) {
+    lines.push({ name: 'Nightly backup', level: 'problem', text: `The last one failed ${teamTime(jobs.nightly.at)}: ${jobs.nightly.note}` });
+  } else {
+    lines.push(jobs.nightly
+      ? { name: 'Nightly backup', level: 'ok', text: `Last one ${teamTime(jobs.nightly.at)}. Nightly backups are kept 14 days, release backups forever.` }
+      : { name: 'Nightly backup', level: 'check', text: 'None yet: the live service makes one every night from 3 AM.' });
+  }
+  const off = jobs.offsite;
+  if (!backup.offsiteDir) {
+    lines.push({ name: 'Off-PC copy', level: 'check', text: 'Not set up yet: install Google Drive for desktop, then set OFFSITE_DIR in .env.live.' });
+  } else if (!off || off.note.startsWith('not set up')) {
+    lines.push({ name: 'Off-PC copy', level: 'check', text: 'None yet: the live service copies the newest backup weekly, after the 3 AM backup.' });
+  } else if (!off.ok) {
+    lines.push({ name: 'Off-PC copy', level: 'problem', text: `The last try failed ${teamTime(off.at)}: ${off.note}` });
+  } else {
+    lines.push({ name: 'Off-PC copy', level: days(off.at) > OFFSITE_CHECK_DAYS ? 'check' : 'ok', text: `Last one ${teamTime(off.at)}.` });
+  }
+  const test = jobs.restoreTest;
+  if (!test) {
+    lines.push({ name: 'Restore test', level: 'check', text: 'Not run yet: the live service runs one after the next 3 AM backup, then monthly.' });
+  } else if (!test.ok) {
+    lines.push({ name: 'Restore test', level: 'problem', text: `The last one failed ${teamTime(test.at)}: ${test.note}` });
+  } else {
+    lines.push({ name: 'Restore test', level: days(test.at) > RESTORE_TEST_CHECK_DAYS ? 'check' : 'ok', text: `Last one passed ${teamTime(test.at)}: the newest backup restored and the site opened on it.` });
   }
   return lines;
 }

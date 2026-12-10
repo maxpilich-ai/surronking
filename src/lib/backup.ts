@@ -2,12 +2,15 @@
 // `npm run restore`, `npm run live-check` and the team Health page.
 //
 // A backup is one folder in BACKUP_DIR:
-//   pre-deploy-2026-12-10-1530-<name>/   (stage-... for the stage copy)
+//   pre-deploy-2026-12-10-1530-<name>/   before a release (kept forever)
+//   nightly-2026-12-10-0300/             the 3 AM backup (deleted after 14 days)
+//   stage-2026-12-10-1530-<name>/        the stage copy (practice)
 //     surronking.db    the whole database, made with SQLite's online backup
-//     backup.json      when, which copy, version and row counts (no customer data)
-// Nothing here ever deletes a file: a restore moves the data it replaces into a
-// "replaced-..." folder next to the backups.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+//     backup.json      when, which copy and kind, version and row counts (no customer data)
+// The only thing ever deleted is a nightly backup older than NIGHTLY_KEEP_DAYS
+// (owner, 2026-12-09). A restore moves the data it replaces into a "replaced-..."
+// folder next to the backups.
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   DATABASE_FILE, SCHEMA_VERSION, backupDatabase, integrityCheck, openReadOnly, rowCounts, schemaVersion, type RowCounts,
@@ -15,10 +18,14 @@ import {
 
 export const MANIFEST_FILE = 'backup.json';
 export type BackupCopy = 'live' | 'stage';
-const PREFIX: Record<BackupCopy, string> = { live: 'pre-deploy', stage: 'stage' };
+export type BackupKind = 'pre-deploy' | 'nightly' | 'stage';
+/** Nightly backups older than this are deleted; pre-deploy backups never are (owner, 2026-12-09). */
+export const NIGHTLY_KEEP_DAYS = 14;
 
 export interface Manifest {
   copy: BackupCopy;
+  /** Missing in backups made before nightly backups existed: those are pre-deploy. */
+  kind?: BackupKind;
   name: string;
   madeAt: string;
   schemaVersion: number;
@@ -67,15 +74,17 @@ export function verifyBackupFile(file: string): { version: number; counts: RowCo
  * the copy: SQLite's page check, the same row counts as the source, exactly two
  * files, and a size above zero. Throws BackupError if any check fails.
  */
-export async function makeBackup(options: { copy: BackupCopy; name: string; dataDir: string; backupDir: string; now?: Date }): Promise<{ folder: string; manifest: Manifest }> {
+export async function makeBackup(options: { copy: BackupCopy; name: string; dataDir: string; backupDir: string; nightly?: boolean; now?: Date }): Promise<{ folder: string; manifest: Manifest }> {
   const { copy, dataDir, backupDir, now = new Date() } = options;
-  const name = checkName(options.name);
+  const kind: BackupKind = copy === 'stage' ? 'stage' : options.nightly ? 'nightly' : 'pre-deploy';
+  const name = kind === 'nightly' ? 'nightly' : checkName(options.name);
   const source = path.join(dataDir, DATABASE_FILE);
   if (!existsSync(source)) throw new BackupError(`There is no database at ${source}.`);
 
   mkdirSync(backupDir, { recursive: true });
-  let folder = path.join(backupDir, `${PREFIX[copy]}-${stamp(now)}-${name}`);
-  for (let n = 2; existsSync(folder); n++) folder = path.join(backupDir, `${PREFIX[copy]}-${stamp(now)}-${name}-${n}`);
+  const base = kind === 'nightly' ? `nightly-${stamp(now)}` : `${kind}-${stamp(now)}-${name}`;
+  let folder = path.join(backupDir, base);
+  for (let n = 2; existsSync(folder); n++) folder = path.join(backupDir, `${base}-${n}`);
   mkdirSync(folder);
   const target = path.join(folder, DATABASE_FILE);
 
@@ -96,7 +105,7 @@ export async function makeBackup(options: { copy: BackupCopy; name: string; data
     );
   }
 
-  const manifest: Manifest = { copy, name, madeAt: now.toISOString(), schemaVersion: checked.version, counts: checked.counts, bytes: statSync(target).size };
+  const manifest: Manifest = { copy, kind, name, madeAt: now.toISOString(), schemaVersion: checked.version, counts: checked.counts, bytes: statSync(target).size };
   writeFileSync(path.join(folder, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
   const files = readdirSync(folder).sort();
   if (files.join(',') !== [DATABASE_FILE, MANIFEST_FILE].sort().join(',')) throw new BackupError(`Expected 2 files in ${folder}, found: ${files.join(', ')}.`);
@@ -104,12 +113,15 @@ export async function makeBackup(options: { copy: BackupCopy; name: string; data
   return { folder, manifest };
 }
 
-/** The backups of one copy, newest first (folders with a readable backup.json). */
+const kindOf = (m: Manifest): BackupKind => m.kind ?? (m.copy === 'stage' ? 'stage' : 'pre-deploy');
+
+/** The backups of one copy (live: pre-deploy and nightly), newest first; folders with a readable backup.json. */
 export function listBackups(backupDir: string, copy: BackupCopy): { folder: string; manifest: Manifest }[] {
   if (!existsSync(backupDir)) return [];
+  const prefixes = copy === 'stage' ? ['stage-'] : ['pre-deploy-', 'nightly-'];
   const found: { folder: string; manifest: Manifest }[] = [];
   for (const entry of readdirSync(backupDir, { withFileTypes: true })) {
-    if (!entry.isDirectory() || !entry.name.startsWith(`${PREFIX[copy]}-`)) continue;
+    if (!entry.isDirectory() || !prefixes.some((p) => entry.name.startsWith(p))) continue;
     const folder = path.join(backupDir, entry.name);
     try {
       const manifest = JSON.parse(readFileSync(path.join(folder, MANIFEST_FILE), 'utf8')) as Manifest;
@@ -119,6 +131,74 @@ export function listBackups(backupDir: string, copy: BackupCopy): { folder: stri
     }
   }
   return found.sort((a, b) => b.manifest.madeAt.localeCompare(a.manifest.madeAt));
+}
+
+/**
+ * Deletes nightly backups older than NIGHTLY_KEEP_DAYS. Only folders named
+ * nightly-... whose backup.json says kind "nightly"; pre-deploy and stage
+ * backups are never touched. Returns the folders removed.
+ */
+export function pruneNightly(backupDir: string, now = new Date()): string[] {
+  const cutoff = now.getTime() - NIGHTLY_KEEP_DAYS * 86_400_000;
+  const removed: string[] = [];
+  for (const { folder, manifest } of listBackups(backupDir, 'live')) {
+    if (kindOf(manifest) !== 'nightly' || !path.basename(folder).startsWith('nightly-')) continue;
+    if (Date.parse(manifest.madeAt) < cutoff) {
+      rmSync(folder, { recursive: true, force: true });
+      removed.push(folder);
+    }
+  }
+  return removed;
+}
+
+/**
+ * The weekly copy off this PC (Module 13): copies the newest live backup folder
+ * into offsiteDir (a folder a cloud drive syncs, like Google Drive), then checks
+ * the copy opens and has the same size. Skips a backup already copied. Never deletes.
+ */
+export function copyOffsite(backupDir: string, offsiteDir: string, copy: BackupCopy = 'live'): { folder: string; copied: boolean } {
+  const newest = listBackups(backupDir, copy)[0];
+  if (!newest) throw new BackupError(`There is no ${copy} backup in ${backupDir} to copy.`);
+  if (!existsSync(offsiteDir)) throw new BackupError(`The off-PC folder ${offsiteDir} does not exist (is Google Drive for desktop installed and signed in?).`);
+  const target = path.join(offsiteDir, path.basename(newest.folder));
+  if (existsSync(path.join(target, MANIFEST_FILE))) return { folder: target, copied: false };
+  cpSync(newest.folder, target, { recursive: true });
+  const db = path.join(target, DATABASE_FILE);
+  verifyBackupFile(db);
+  if (statSync(db).size !== statSync(path.join(newest.folder, DATABASE_FILE)).size) throw new BackupError(`The copy in ${target} has a different size from the backup.`);
+  return { folder: target, copied: true };
+}
+
+// ---- Scheduled jobs: their last results, for the Health page (DATA_DIR/service/jobs.json) ----
+
+export interface JobResult {
+  /** When it last ran. */
+  at: string;
+  ok: boolean;
+  /** Plain words: what happened, or what went wrong. */
+  note: string;
+}
+export interface JobResults {
+  nightly?: JobResult;
+  offsite?: JobResult;
+  restoreTest?: JobResult;
+}
+
+export const jobsFile = (dataDir: string) => path.join(dataDir, 'service', 'jobs.json');
+
+export function readJobs(dataDir: string): JobResults {
+  try {
+    return JSON.parse(readFileSync(jobsFile(dataDir), 'utf8')) as JobResults;
+  } catch {
+    return {};
+  }
+}
+
+export function recordJob(dataDir: string, job: keyof JobResults, result: JobResult): void {
+  const jobs = readJobs(dataDir);
+  jobs[job] = result;
+  mkdirSync(path.dirname(jobsFile(dataDir)), { recursive: true });
+  writeFileSync(jobsFile(dataDir), `${JSON.stringify(jobs, null, 2)}\n`);
 }
 
 /**
