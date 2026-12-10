@@ -32,6 +32,14 @@ export interface Order {
   ship_postal_code: string | null;
   ship_country: string | null;
   outside_area: number | null;
+  /** What the team has done with a paid order (db.ts version 5; src/lib/fulfilment.ts). */
+  progress: 'sent_to_supplier' | 'shipped' | 'delivered' | 'cancelled' | null;
+  tracking_number: string | null;
+  tracking_url: string | null;
+  supplier_at: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  cancelled_at: string | null;
 }
 
 // Order numbers people can read out: no 0/O or 1/I/L.

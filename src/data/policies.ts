@@ -144,6 +144,8 @@ export const cancelling = {
 
 export const deliveryBooking = {
   text: 'The carrier will contact you by phone or email to book your delivery time, so please give us a correct phone number and email.',
+  /** For the shipping notice email, owner's wording (2026-12-09). */
+  shippedText: 'The carrier will contact you by phone or email to book your delivery time, so keep an eye on your phone and inbox.',
 } as const;
 
 /** Supplier's rule, owner's wording word for word (2026-12-06). */

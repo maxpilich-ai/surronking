@@ -103,6 +103,26 @@ const migrations: string[] = [
      detail TEXT
    ) STRICT;
    CREATE INDEX action_log_at ON action_log (at);`,
+  // Version 5: the team pages (Module 11 step 2). orders.progress is what the
+  // team has done with a paid order (src/lib/fulfilment.ts): NULL = nothing yet,
+  // then sent_to_supplier, shipped, delivered, or cancelled. The status column
+  // above stays Stripe's (its CHECK cannot change). messages: contact-form
+  // messages (src/lib/messages.ts), deleted after retention.messageYears.
+  `ALTER TABLE orders ADD COLUMN progress TEXT CHECK (progress IN ('sent_to_supplier', 'shipped', 'delivered', 'cancelled'));
+   ALTER TABLE orders ADD COLUMN tracking_number TEXT;
+   ALTER TABLE orders ADD COLUMN tracking_url TEXT;
+   ALTER TABLE orders ADD COLUMN supplier_at TEXT;
+   ALTER TABLE orders ADD COLUMN shipped_at TEXT;
+   ALTER TABLE orders ADD COLUMN delivered_at TEXT;
+   ALTER TABLE orders ADD COLUMN cancelled_at TEXT;
+   CREATE TABLE messages (
+     id          INTEGER PRIMARY KEY,
+     received_at TEXT NOT NULL,
+     name        TEXT NOT NULL,
+     email       TEXT NOT NULL,
+     message     TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX messages_received_at ON messages (received_at);`,
 ];
 
 /** The version this code expects the database to be at. */

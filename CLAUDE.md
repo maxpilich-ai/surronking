@@ -27,6 +27,10 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   (`src/lib/seo.ts`). No Google Analytics (owner): visits are counted in Module 11. **At go-live:**
   Cloudflare's AI crawler settings and Bot Fight Mode, then a read-only crawler check
   (`notes/2026-12-09-ai-search/README.md`).
+- **Module 11** (team area): step 1 login (`src/lib/auth.ts`, accounts only via `npm run
+  team-account`), step 2 team pages (`/team`, orders/messages/mail/health; order steps and buyer
+  emails in `src/lib/fulfilment.ts`; stage test data `npm run stage-seed`;
+  `notes/2026-12-09-team-pages/`). Step 3 (visit counting, Funnel, Privacy wording) not yet.
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 

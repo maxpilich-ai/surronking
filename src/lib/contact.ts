@@ -1,5 +1,5 @@
 // The contact form (handbook, Module 7): checks the fields on the server, stops
-// bots and floods, and emails the message straight to the business mailbox
+// bots and floods, saves the message for the team pages, and emails it straight to the business mailbox
 // (OWNER_MAILBOX, not hello@: see mail.ts) with Reply-To set to the visitor. Kept free of Astro so it can be tested on its own;
 // src/pages/contact.astro shows the form and the result.
 import { OWNER_MAILBOX, isValidAddress, type MailMessage, type MailResult } from './mail.ts';
@@ -100,6 +100,8 @@ export function contactEmail(values: ContactValues): MailMessage {
 export interface ContactDeps {
   send: (message: MailMessage) => Promise<MailResult>;
   limiter: RateLimiter;
+  /** Keeps the message for the team pages (src/lib/messages.ts), before the email goes. */
+  save?: (values: ContactValues) => void;
 }
 
 /** Handles one submitted form. The visitor key is locals.visitorIp. */
@@ -108,6 +110,12 @@ export async function handleContact(form: FormData, visitor: string, deps: Conta
   if (field(form, TRAP_FIELD) !== '') return { status: 'trapped', values };
   if (Object.keys(errors).length) return { status: 'invalid', values, errors };
   if (!deps.limiter.allowed(visitor)) return { status: 'limited', values };
+  try {
+    deps.save?.(values);
+  } catch (error) {
+    // The email still goes; the owner reads it there.
+    console.error(`contact: could not save the message: ${(error as Error).message}`);
+  }
   const result = await deps.send(contactEmail(values));
   if (!result.ok) return { status: 'failed', values };
   deps.limiter.record(visitor);

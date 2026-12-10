@@ -1,0 +1,46 @@
+/*
+ * Shared pieces of the team pages (Module 11 step 2), built only from
+ * tokens.css: notices, state labels, lists of records, the email preview.
+ */
+.notice { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: var(--border); border-radius: var(--radius-card); }
+.notice.ok { background: var(--color-stage); }
+.notice.problem { border-color: var(--color-error); color: var(--color-error); }
+
+/* A short state word in a thin frame. The word carries the meaning; the colour only helps. */
+.state { display: inline-block; padding: 0 var(--space-2); border: var(--border); border-radius: var(--radius-control); font-size: var(--text-small); font-weight: var(--weight-medium); white-space: nowrap; }
+.state.ok { color: var(--color-ok); border-color: currentColor; }
+.state.check { color: var(--color-check); border-color: currentColor; }
+.state.problem { color: var(--color-error); border-color: currentColor; }
+
+/* Records (orders, messages, emails): cards on the phone, more per row on wide screens. */
+.records { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+@media (min-width: 48rem) { .records.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 72rem) { .records.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.records > li { border: var(--border); border-radius: var(--radius-card); padding: var(--space-3); min-width: 0; }
+.records > li > * + * { margin-top: var(--space-1); }
+.record-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.record-top a { font-weight: var(--weight-semibold); }
+.records details summary { cursor: pointer; color: var(--color-ink-soft); }
+.wrap { overflow-wrap: anywhere; }
+
+.team-section + .team-section { margin-top: var(--space-6); }
+.team-section > h2 { font-size: var(--text-lead); margin-bottom: var(--space-3); }
+
+/* Label and value pairs. */
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; }
+.facts dt { color: var(--color-muted); font-size: var(--text-small); }
+.facts dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+@media (min-width: 48rem) {
+  .facts { grid-template-columns: 12rem minmax(0, 1fr); }
+  .facts dd { margin-bottom: 0; }
+}
+
+/* An email exactly as the buyer will read it. */
+.email-preview { border: var(--border); border-radius: var(--radius-card); background: var(--color-stage); padding: var(--space-3); }
+.email-preview pre { margin: var(--space-2) 0 0; font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.choices { border: 0; margin: 0; padding: 0; }
+.choices legend { font-weight: var(--weight-medium); margin-bottom: var(--space-2); }
+.choice { display: flex; gap: var(--space-2); align-items: center; min-height: var(--control-height); }
+.choice input { width: auto; min-height: 0; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }

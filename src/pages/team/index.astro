@@ -1,17 +1,71 @@
 ---
-// The team area's first page (Module 11 step 1). The middleware has already
-// checked the login; this page checks again, so it can never show by mistake.
-import Page from '../../layouts/Page.astro';
+// Orders (Module 11 step 2): paid orders first, newest first, each with where it
+// is now; checkouts that were started but never paid below. The buyer's email
+// is partly hidden until tapped. The middleware has checked the login; this
+// page checks again, so it can never show by mistake.
+import Team from '../../layouts/Team.astro';
+import { getDatabase } from '../../lib/db.ts';
+import { formatUsd } from '../../lib/format.ts';
+import { STEP_LABEL, stepOf, type Step } from '../../lib/fulfilment.ts';
+import { maskEmail, paidOrders, teamTime, unpaidOrders } from '../../lib/team.ts';
 
 const account = Astro.locals.account;
 if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+
+const db = getDatabase();
+const paid = paidOrders(db);
+const unpaid = unpaidOrders(db);
+const UNPAID_LABEL = { started: 'Not finished', failed: 'Payment failed', expired: 'Left unpaid' } as const;
+// Paid but not yet sent to the supplier needs the team: shown as "Check".
+const level = (s: Step, outside: boolean) => (outside && s !== 'cancelled' ? 'problem' : s === 'paid' ? 'check' : s === 'cancelled' ? '' : 'ok');
 ---
-<Page heading="Team" description="Private team area." noindex>
-  <div class="measure stack">
-    <p>You're logged in as {account.name} ({account.email}).</p>
-    <p class="text-muted">Orders, messages, the mail log and the visit numbers come here next.</p>
-    <form method="post" action="/team/logout">
-      <button class="button-second" type="submit">Log out</button>
-    </form>
-  </div>
-</Page>
+<Team heading="Orders" current="orders">
+  <section class="team-section">
+    <h2>Paid orders ({paid.length})</h2>
+    {paid.length === 0 ? <p class="text-muted">No paid orders yet.</p> : (
+      <ul class="records wide">
+        {paid.map((o) => {
+          const step = stepOf(o);
+          const outside = o.outside_area === 1;
+          return (
+            <li>
+              <div class="record-top">
+                <a href={`/team/orders/${o.id}`}>{o.id}</a>
+                <span class:list={['state', level(step, outside)]}>{outside && step !== 'cancelled' ? 'Outside area' : STEP_LABEL[step]}</span>
+              </div>
+              <p>{o.bike_name}, {o.colour} · {formatUsd(o.amount_cents / 100)}</p>
+              <p class="text-small text-muted">Paid {teamTime(o.paid_at)}</p>
+              <details class="text-small">
+                <summary>{o.customer_name ?? '(no name)'}, {maskEmail(o.customer_email)}</summary>
+                <p class="wrap">{o.customer_email ?? '(no email)'}</p>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+
+  <section class="team-section">
+    <h2>Started but not paid, last 30 days ({unpaid.length})</h2>
+    <p class="text-small text-muted measure">Someone pressed Buy but didn't pay. Nothing to do; Stripe never took money for these.</p>
+    {unpaid.length > 0 && (
+      <ul class="records wide">
+        {unpaid.map((o) => (
+          <li>
+            <div class="record-top">
+              <span class="text-small">{o.id}</span>
+              <span class="state">{UNPAID_LABEL[o.status as keyof typeof UNPAID_LABEL]}</span>
+            </div>
+            <p>{o.bike_name}, {o.colour} · {formatUsd(o.amount_cents / 100)}</p>
+            <p class="text-small text-muted">Started {teamTime(o.created_at)}</p>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Team>
+
+<style>
+  .team-section > p.measure { margin-bottom: var(--space-3); }
+</style>

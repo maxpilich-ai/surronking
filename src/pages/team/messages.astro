@@ -1,0 +1,37 @@
+---
+// Contact-form messages (Module 11 step 2), newest first. Each also went to the
+// business mailbox by email; answer from there. Kept retention.messageYears
+// (src/lib/messages.ts), as the Privacy page says.
+import Team from '../../layouts/Team.astro';
+import { retention } from '../../data/policies.ts';
+import { getDatabase } from '../../lib/db.ts';
+import { listMessages } from '../../lib/messages.ts';
+import { teamTime } from '../../lib/team.ts';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+const messages = listMessages(getDatabase());
+---
+<Team heading="Messages" current="messages">
+  <p class="text-small text-muted measure intro">From the contact form, newest first. Each one also came to the business mailbox; reply from there. Kept {retention.messageYears} years.</p>
+  {messages.length === 0 ? <p class="text-muted">No messages yet.</p> : (
+    <ul class="records">
+      {messages.map((m) => (
+        <li class="message">
+          <div class="record-top">
+            <strong>{m.name}</strong>
+            <span class="text-small text-muted">{teamTime(m.received_at)}</span>
+          </div>
+          <p class="text-small wrap"><a href={`mailto:${m.email}`}>{m.email}</a></p>
+          <p class="body">{m.message}</p>
+        </li>
+      ))}
+    </ul>
+  )}
+</Team>
+
+<style>
+  .intro { margin-bottom: var(--space-4); }
+  .message { max-width: var(--width-text); }
+  .body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: var(--space-2); }
+</style>

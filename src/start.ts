@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { ConfigError, assertDataDirOutside, loadConfig } from './lib/config.ts';
 import { DATABASE_FILE, DatabaseError, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
 import { retention } from './data/policies.ts';
+import { pruneMessages } from './lib/messages.ts';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const serverEntry = path.join(projectRoot, 'dist', 'server', 'entry.mjs');
@@ -23,22 +24,24 @@ try {
   const db = openDatabase(config.dataDir);
   const version = schemaVersion(db);
   const pruned = pruneMailLog(db, retention.messageYears);
+  const prunedMessages = pruneMessages(db, retention.messageYears);
   db.close();
   console.log(
     `surronking: starting the ${config.siteCopy.toUpperCase()} copy at http://${config.host}:${config.port}  mail: ${config.mailMode}\n` +
       `surronking: database ${path.join(config.dataDir, DATABASE_FILE)} (version ${version})` +
-      `, email log: ${pruned} entr${pruned === 1 ? 'y' : 'ies'} older than ${retention.messageYears} years removed`,
+      `, email log: ${pruned} entr${pruned === 1 ? 'y' : 'ies'} and ${prunedMessages} message${prunedMessages === 1 ? '' : 's'} older than ${retention.messageYears} years removed`,
   );
-  // Keep removing old email-log entries once a day while the site runs.
+  // Keep removing old email-log entries and messages once a day while the site runs.
   const dataDir = config.dataDir;
   setInterval(() => {
     try {
       const daily = openDatabase(dataDir);
       const n = pruneMailLog(daily, retention.messageYears);
+      const m = pruneMessages(daily, retention.messageYears);
       daily.close();
-      if (n) console.log(`surronking: email log: ${n} entr${n === 1 ? 'y' : 'ies'} older than ${retention.messageYears} years removed`);
+      if (n || m) console.log(`surronking: ${n} email-log entr${n === 1 ? 'y' : 'ies'} and ${m} message${m === 1 ? '' : 's'} older than ${retention.messageYears} years removed`);
     } catch (error) {
-      console.error(`surronking: could not prune the email log: ${(error as Error).message}`);
+      console.error(`surronking: could not prune the email log or messages: ${(error as Error).message}`);
     }
   }, 24 * 60 * 60 * 1000).unref();
 } catch (error) {

@@ -1,0 +1,62 @@
+---
+// The frame of every team page (Module 11 step 2): the team menu, who is
+// logged in, Log out, then the page. Private: no search engines, never cached
+// (src/middleware.ts adds the headers too). Phone width first.
+import Base from './Base.astro';
+import { contact } from '../data/policies.ts';
+import '../styles/team.css';
+
+interface Props {
+  heading: string;
+  /** Which menu item is this page. */
+  current?: 'orders' | 'messages' | 'mail' | 'health';
+}
+const { heading, current } = Astro.props;
+const account = Astro.locals.account;
+const links = [
+  { key: 'orders', href: '/team', text: 'Orders' },
+  { key: 'messages', href: '/team/messages', text: 'Messages' },
+  { key: 'mail', href: '/team/mail', text: 'Mail log' },
+  { key: 'health', href: '/team/health', text: 'Health' },
+] as const;
+---
+<Base title={`${heading} | Team | ${contact.businessName}`} noindex>
+  <header class="team-header">
+    <div class="container bar">
+      <a class="wordmark" href="/team">{contact.businessName} team</a>
+      <form method="post" action="/team/logout" class="who">
+        {account && <span class="text-small text-muted">{account.name}</span>}
+        <button class="link-button text-small" type="submit">Log out</button>
+      </form>
+    </div>
+    <nav class="container" aria-label="Team">
+      <ul>
+        {links.map((l) => (
+          <li><a href={l.href} aria-current={current === l.key ? 'page' : undefined}>{l.text}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </header>
+  <main>
+    <div class="container section-team">
+      <h1 class="team-title">{heading}</h1>
+      <slot />
+    </div>
+  </main>
+</Base>
+
+<style>
+  .team-header { border-bottom: var(--border); background: var(--color-page); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--space-7); }
+  .wordmark { color: var(--color-ink); text-decoration: none; font-weight: var(--weight-semibold); }
+  .wordmark:hover { color: var(--color-ink); }
+  .who { display: flex; align-items: center; gap: var(--space-2); }
+  .link-button { background: none; border: 0; padding: 0 var(--space-2); min-height: var(--control-height); font: inherit; color: var(--color-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+  .link-button:hover { color: var(--color-accent-hover); }
+  ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); list-style: none; margin: 0; padding: 0; }
+  nav a { display: inline-flex; align-items: center; min-height: var(--control-height); color: var(--color-ink-soft); text-decoration: none; border-bottom: var(--border); border-bottom-color: transparent; }
+  nav a:hover { color: var(--color-ink); }
+  nav a[aria-current='page'] { color: var(--color-ink); font-weight: var(--weight-semibold); border-bottom-color: var(--color-ink); }
+  .section-team { padding-block: var(--space-5) var(--space-7); }
+  .team-title { font-size: var(--text-section); margin-bottom: var(--space-4); }
+</style>

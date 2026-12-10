@@ -1,0 +1,39 @@
+---
+// Health (Module 11 step 2): is everything working, in one list (src/lib/team.ts).
+// Failed and slow requests come with the visit counting (step 3).
+import Team from '../../layouts/Team.astro';
+import { loadConfig } from '../../lib/config.ts';
+import { getDatabase } from '../../lib/db.ts';
+import { stripeKeys } from '../../lib/stripe-keys.ts';
+import { LEVEL_LABEL, healthChecks } from '../../lib/team.ts';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+const config = loadConfig();
+const keys = stripeKeys(config.siteCopy);
+const lines = healthChecks(getDatabase(), {
+  siteCopy: config.siteCopy,
+  mailMode: config.mailMode,
+  startedAt: new Date(Date.now() - process.uptime() * 1000),
+  stripeProblems: keys.ok ? [] : keys.problems,
+});
+---
+<Team heading="Health" current="health">
+  <ul class="records">
+    {lines.map((l) => (
+      <li class="line">
+        <div class="record-top">
+          <strong>{l.name}</strong>
+          <span class:list={['state', l.level]}>{LEVEL_LABEL[l.level]}</span>
+        </div>
+        <p class="text-small wrap">{l.text}</p>
+      </li>
+    ))}
+  </ul>
+  <p class="text-small text-muted later measure">Failed and slow page requests will show here once visits are counted (the next step).</p>
+</Team>
+
+<style>
+  .line { max-width: var(--width-text); }
+  .later { margin-top: var(--space-4); }
+</style>

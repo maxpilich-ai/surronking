@@ -1,0 +1,39 @@
+---
+// The mail log (Module 11 step 2): every email the site sent, printed (log
+// mode) or failed to send, newest first, with the reason for a failure.
+// "(business mailbox)" means the owner's own mailbox (src/lib/mail.ts).
+import Team from '../../layouts/Team.astro';
+import { getDatabase } from '../../lib/db.ts';
+import { mailLog, teamTime } from '../../lib/team.ts';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+const failedOnly = Astro.url.searchParams.get('failed') === '1';
+const rows = mailLog(getDatabase(), failedOnly);
+const MODE = { log: 'Printed only', send: 'Sent' } as const;
+---
+<Team heading="Mail log" current="mail">
+  <p class="filter text-small">
+    {failedOnly ? <>Showing failed emails only. <a href="/team/mail">Show all</a></> : <>Showing the newest 200. <a href="/team/mail?failed=1">Show failed only</a></>}
+  </p>
+  {rows.length === 0 ? <p class="text-muted">{failedOnly ? 'No failed emails.' : 'No emails yet.'}</p> : (
+    <ul class="records">
+      {rows.map((r) => (
+        <li>
+          <div class="record-top">
+            <span class="text-small text-muted">{teamTime(r.sent_at)}</span>
+            <span class:list={['state', r.ok ? 'ok' : 'problem']}>{r.ok ? MODE[r.mode] : 'Failed'}</span>
+          </div>
+          <p class="wrap">{r.subject}</p>
+          <p class="text-small text-muted wrap">To {r.to_address}</p>
+          {!r.ok && <p class="text-small error wrap">{r.error ?? 'No reason recorded.'} {r.attempts > 1 ? `(${r.attempts} tries)` : ''}</p>}
+        </li>
+      ))}
+    </ul>
+  )}
+</Team>
+
+<style>
+  .filter { margin-bottom: var(--space-4); }
+  .error { color: var(--color-error); }
+</style>

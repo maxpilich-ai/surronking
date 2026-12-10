@@ -1,0 +1,128 @@
+// What the team pages read (Module 11 step 2): the order lists, the mail log,
+// the health checks, and how times and email addresses are shown. Pages under
+// src/pages/team/ only show what these return.
+import type { DatabaseSync } from 'node:sqlite';
+import { checkDatabase } from './db.ts';
+import type { Order } from './orders.ts';
+
+/** The owner's time zone (Minnesota, policies.ts business.state): every time on the team pages. */
+export const TEAM_TIME_ZONE = 'America/Chicago';
+const stamp = new Intl.DateTimeFormat('en-US', {
+  timeZone: TEAM_TIME_ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+});
+/** "Dec 9, 2026, 6:07 PM CST" in the owner's time zone. */
+export const teamTime = (iso: string | null | undefined): string => (iso ? stamp.format(new Date(iso)) : '');
+
+/** "ma…@gmail.com": enough to recognise, not enough for someone looking over a shoulder. */
+export function maskEmail(email: string | null | undefined): string {
+  if (!email) return '(no email)';
+  const at = email.lastIndexOf('@');
+  if (at < 1) return '…';
+  return `${email.slice(0, Math.min(2, at))}…${email.slice(at)}`;
+}
+
+/** Paid orders, newest first. */
+export function paidOrders(db: DatabaseSync, limit = 200): Order[] {
+  return db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY paid_at DESC, created_at DESC LIMIT ?")
+    .all(limit).map((r) => ({ ...r }) as unknown as Order);
+}
+
+/** Checkouts that were started but never paid, in the last `days` days, newest first. */
+export function unpaidOrders(db: DatabaseSync, days = 30, now = new Date(), limit = 100): Order[] {
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return db.prepare("SELECT * FROM orders WHERE status != 'paid' AND created_at >= ? ORDER BY created_at DESC LIMIT ?")
+    .all(since, limit).map((r) => ({ ...r }) as unknown as Order);
+}
+
+/** What the team did with one order, oldest first (action_log). */
+export function orderHistory(db: DatabaseSync, id: string): { at: string; actor: string; action: string; detail: string | null }[] {
+  return db.prepare("SELECT at, actor, action, detail FROM action_log WHERE detail = ? OR detail LIKE ? ORDER BY at, id")
+    .all(id, `${id}:%`).map((r) => ({ ...r }) as { at: string; actor: string; action: string; detail: string | null });
+}
+
+export interface MailRow {
+  id: number;
+  sent_at: string;
+  to_address: string;
+  subject: string;
+  mode: 'log' | 'send';
+  ok: number;
+  error: string | null;
+  attempts: number;
+}
+
+/** The newest emails first; only failed ones if `failedOnly`. */
+export function mailLog(db: DatabaseSync, failedOnly = false, limit = 200): MailRow[] {
+  return db.prepare(`SELECT id, sent_at, to_address, subject, mode, ok, error, attempts FROM mail_log
+                     ${failedOnly ? 'WHERE ok = 0' : ''} ORDER BY sent_at DESC, id DESC LIMIT ?`)
+    .all(limit).map((r) => ({ ...r }) as unknown as MailRow);
+}
+
+// ---- Health ---------------------------------------------------------------------
+
+export type Level = 'ok' | 'check' | 'problem';
+export interface HealthLine {
+  name: string;
+  level: Level;
+  text: string;
+}
+export const LEVEL_LABEL: Record<Level, string> = { ok: 'OK', check: 'Check', problem: 'Problem' };
+
+/** Paid orders older than this, still not sent to the supplier, are flagged. */
+export const SUPPLIER_DAYS = 2;
+
+export interface HealthInfo {
+  siteCopy: 'live' | 'stage' | 'dev';
+  mailMode: 'log' | 'send';
+  /** When this server process started. */
+  startedAt: Date;
+  /** Problems with the Stripe keys (variable names only), empty when fine. */
+  stripeProblems: string[];
+}
+
+export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date()): HealthLine[] {
+  const lines: HealthLine[] = [];
+  const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const count = (sql: string, ...args: (string | number)[]) => (db.prepare(sql).get(...args) as { n: number }).n;
+
+  try {
+    checkDatabase(db);
+    lines.push({ name: 'Database', level: 'ok', text: 'Reads and is at the right version.' });
+  } catch (error) {
+    lines.push({ name: 'Database', level: 'problem', text: (error as Error).message });
+    return lines;
+  }
+
+  lines.push({ name: 'Site started', level: 'ok', text: teamTime(iso(info.startedAt)) });
+
+  const failed = count("SELECT COUNT(*) AS n FROM mail_log WHERE ok = 0 AND sent_at >= ?", iso(new Date(now.getTime() - 7 * 86_400_000)));
+  lines.push(failed
+    ? { name: 'Emails', level: 'problem', text: `${failed} failed in the last 7 days. See the mail log.` }
+    : { name: 'Emails', level: 'ok', text: 'None failed in the last 7 days.' });
+
+  if (info.mailMode === 'log') {
+    lines.push(info.siteCopy === 'live'
+      ? { name: 'Email sending', level: 'check', text: 'Off: emails are only printed in the server window, not sent.' }
+      : { name: 'Email sending', level: 'ok', text: `Off on the ${info.siteCopy} copy, as it should be: emails are only printed.` });
+  } else {
+    lines.push({ name: 'Email sending', level: 'ok', text: 'On.' });
+  }
+
+  const waiting = count(
+    "SELECT COUNT(*) AS n FROM orders WHERE status = 'paid' AND progress IS NULL AND (outside_area IS NULL OR outside_area = 0) AND paid_at < ?",
+    iso(new Date(now.getTime() - SUPPLIER_DAYS * 86_400_000)),
+  );
+  lines.push(waiting
+    ? { name: 'Orders', level: 'check', text: `${waiting} paid order${waiting === 1 ? '' : 's'} not sent to the supplier after ${SUPPLIER_DAYS} days.` }
+    : { name: 'Orders', level: 'ok', text: `No paid order waiting more than ${SUPPLIER_DAYS} days for the supplier.` });
+
+  const outside = count("SELECT COUNT(*) AS n FROM orders WHERE status = 'paid' AND outside_area = 1 AND progress IS NOT 'cancelled'");
+  if (outside) lines.push({ name: 'Outside the delivery area', level: 'problem', text: `${outside} paid order${outside === 1 ? '' : 's'} to cancel and refund in full.` });
+
+  lines.push(info.stripeProblems.length
+    ? { name: 'Checkout', level: info.siteCopy === 'live' ? 'check' : 'problem', text: `Stripe keys missing, so Buy shows the temporary page. ${info.stripeProblems.join(' ')}` }
+    : { name: 'Checkout', level: 'ok', text: 'Stripe keys are set.' });
+
+  lines.push({ name: 'Backup', level: 'problem', text: 'Not set up yet: npm run backup does not exist.' });
+  return lines;
+}

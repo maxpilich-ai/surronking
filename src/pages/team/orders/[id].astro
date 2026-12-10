@@ -1,0 +1,299 @@
+---
+// One order (Module 11 step 2). Shows everything about it and moves it one step
+// on (src/lib/fulfilment.ts). Nothing is saved straight away: "Preview" shows
+// exactly what will change and the email the buyer will get, and only "Save and
+// send" saves it. Works without JavaScript: every form posts back to this page.
+import Team from '../../../layouts/Team.astro';
+import { logAction } from '../../../lib/auth.ts';
+import { getDatabase } from '../../../lib/db.ts';
+import { formatUsd } from '../../../lib/format.ts';
+import {
+  MAIN_STEPS, STEP_LABEL, STEP_TIME, TRACKING_LIMITS, cancelStage, currentEmail, emailFor, nextSteps, readTracking, saveStep, stepOf,
+  type Step, type Tracking,
+} from '../../../lib/fulfilment.ts';
+import { sendMail, type MailMessage } from '../../../lib/mail.ts';
+import { getOrder, type Order } from '../../../lib/orders.ts';
+import { orderHistory, teamTime } from '../../../lib/team.ts';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+
+const BODY_MAX = 8192;
+const db = getDatabase();
+const id = Astro.params.id ?? '';
+let order = getOrder(db, id);
+if (!order || order.status !== 'paid') {
+  Astro.response.status = 404;
+}
+
+const isStep = (v: unknown): v is Step => typeof v === 'string' && Object.hasOwn(STEP_LABEL, v);
+const send = async (message: MailMessage | undefined): Promise<'ok' | 'failed' | 'none'> => {
+  if (!message) return 'none';
+  try {
+    return (await sendMail(message)).ok ? 'ok' : 'failed';
+  } catch (error) {
+    console.error(`team: email for ${id} not sent: ${(error as Error).message}`);
+    return 'failed';
+  }
+};
+
+// What the page shows: the form, or the preview of a checked choice.
+let mode: 'form' | 'preview' = 'form';
+let chosen: Step | undefined;
+let tracking: Tracking = { number: '', url: '' };
+let refunded = false;
+let errors: { step?: string; number?: string; url?: string; refunded?: string } = {};
+let problem: string | undefined;
+
+if (order && order.status === 'paid' && Astro.request.method === 'POST') {
+  const type = Astro.request.headers.get('content-type') ?? '';
+  const length = Number(Astro.request.headers.get('content-length') ?? NaN);
+  if (!/^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(type) || !(length <= BODY_MAX)) {
+    Astro.response.status = 413;
+    problem = 'That form was too large. Please try again.';
+  } else {
+    const form = await Astro.request.formData();
+    const get = (name: string) => String(form.get(name) ?? '');
+    const intent = get('intent');
+    const from = get('from');
+    chosen = isStep(get('to')) ? (get('to') as Step) : undefined;
+    tracking = { number: get('tracking_number').slice(0, 200), url: get('tracking_url').slice(0, 1000) };
+    refunded = get('refunded') === 'yes';
+
+    if (intent === 'resend') {
+      const result = await send(currentEmail(order));
+      logAction(db, account.email, 'order-email-again', `${order.id}: ${result}`);
+      return Astro.redirect(`/team/orders/${order.id}?resent=${result}`, 303);
+    }
+
+    if (from !== stepOf(order)) {
+      Astro.response.status = 409;
+      problem = 'Someone changed this order in the meantime. Here it is as it is now.';
+      chosen = undefined;
+    } else if (!chosen || !nextSteps(order).includes(chosen)) {
+      Astro.response.status = 400;
+      errors.step = 'Choose the next step.';
+    } else {
+      if (chosen === 'shipped') {
+        const checked = readTracking(tracking.number, tracking.url);
+        tracking = checked.tracking;
+        errors = { ...errors, ...checked.errors };
+      }
+      if (chosen === 'cancelled' && !refunded) errors.refunded = 'Refund the order in Stripe first, then tick this box.';
+      if (Object.keys(errors).length) {
+        Astro.response.status = 400;
+      } else if (intent === 'preview') {
+        mode = 'preview';
+      } else if (intent === 'save') {
+        const result = saveStep(db, {
+          id: order.id, from: stepOf(order), to: chosen, actor: account.email,
+          ...(chosen === 'shipped' ? { tracking } : {}), refunded,
+        });
+        if (!result.ok) {
+          Astro.response.status = 409;
+          problem = result.reason;
+        } else {
+          const mail = await send(emailFor(result.order, chosen, chosen === 'shipped' ? tracking : undefined));
+          return Astro.redirect(`/team/orders/${order.id}?done=${chosen}&mail=${mail}`, 303);
+        }
+      }
+      // intent "edit" (or anything else): show the form again with the values.
+    }
+    order = getOrder(db, id)!;
+  }
+}
+
+// Notices after a redirect.
+const q = Astro.url.searchParams;
+const done = q.get('done');
+const mailResult = q.get('mail') ?? q.get('resent');
+let notice: { kind: 'ok' | 'problem'; text: string } | undefined;
+if (!problem && done && isStep(done)) {
+  const base = `Saved: ${STEP_LABEL[done]}.`;
+  notice = mailResult === 'failed'
+    ? { kind: 'problem', text: `${base} But the email to the buyer failed. Check the mail log, then use "Send it again" below.` }
+    : { kind: 'ok', text: mailResult === 'ok' ? `${base} The email to the buyer went out.` : base };
+} else if (!problem && q.has('resent')) {
+  notice = mailResult === 'ok'
+    ? { kind: 'ok', text: 'The email went out again.' }
+    : { kind: 'problem', text: 'The email failed again. Check the mail log.' };
+}
+
+const o = order as Order;
+const valid = order && order.status === 'paid';
+const step = valid ? stepOf(o) : 'paid';
+const options = valid ? nextSteps(o) : [];
+const preview = mode === 'preview' && chosen ? emailFor(o, chosen, chosen === 'shipped' ? tracking : undefined) : undefined;
+const sentEmail = valid ? currentEmail(o) : undefined;
+const history = valid ? orderHistory(db, o.id) : [];
+const address = valid
+  ? [o.ship_name, o.ship_line1, o.ship_line2, [o.ship_city, o.ship_state, o.ship_postal_code].filter(Boolean).join(' '), o.ship_country].filter(Boolean)
+  : [];
+const ACTION_LABEL: Record<string, string> = {
+  'order-sent-to-supplier': 'Marked Sent to supplier', 'order-shipped': 'Marked Shipped', 'order-delivered': 'Marked Delivered',
+  'order-cancelled': 'Marked Cancelled', 'order-email-again': 'Sent the email again',
+};
+---
+<Team heading={valid ? `Order ${o.id}` : 'Order not found'} current="orders">
+  <p class="back text-small"><a href="/team">All orders</a></p>
+  {!valid ? <p>There is no paid order with that number.</p> : (
+    <>
+      {problem && <p class="notice problem" role="alert">{problem}</p>}
+      {notice && <p class:list={['notice', notice.kind]} role={notice.kind === 'ok' ? 'status' : 'alert'}>{notice.text}</p>}
+      {o.outside_area === 1 && step !== 'cancelled' && (
+        <p class="notice problem">This address is outside the delivery area. Refund the order in full in Stripe, then mark it Cancelled.</p>
+      )}
+
+      <section class="team-section" aria-label="Progress">
+        <ol class="steps">
+          {MAIN_STEPS.map((s) => {
+            const at = s === 'paid' ? o.paid_at : (o[STEP_TIME[s as Exclude<Step, 'paid'>]] as string | null);
+            return (
+              <li class:list={{ now: s === step, done: Boolean(at) }}>
+                <span>{STEP_LABEL[s]}</span>
+                <span class="text-small text-muted">{at ? teamTime(at) : ''}</span>
+              </li>
+            );
+          })}
+          {step === 'cancelled' && (
+            <li class="now done"><span>Cancelled</span><span class="text-small text-muted">{teamTime(o.cancelled_at)}</span></li>
+          )}
+        </ol>
+      </section>
+
+      {options.length > 0 && (
+        <section class="team-section next">
+          <h2>Next step</h2>
+          {mode === 'preview' && chosen ? (
+            <form method="post" action={`/team/orders/${o.id}`}>
+              <input type="hidden" name="from" value={step} />
+              <input type="hidden" name="to" value={chosen} />
+              <input type="hidden" name="tracking_number" value={tracking.number} />
+              <input type="hidden" name="tracking_url" value={tracking.url} />
+              {refunded && <input type="hidden" name="refunded" value="yes" />}
+              <p>You're about to mark this order <strong>{STEP_LABEL[chosen]}</strong>.</p>
+              {chosen === 'shipped' && <p class="text-small wrap">Tracking: {tracking.number}, {tracking.url}</p>}
+              {preview ? (
+                <div class="email-preview">
+                  <p class="text-small text-muted">This email goes to {preview.to}:</p>
+                  <p><strong>{preview.subject}</strong></p>
+                  <pre>{preview.text}</pre>
+                </div>
+              ) : (
+                <p class="text-muted">{o.customer_email || chosen === 'sent_to_supplier' || chosen === 'cancelled' ? 'No email goes to the buyer for this step.' : 'This order has no email address, so no email goes out.'}</p>
+              )}
+              <div class="actions">
+                <button class="button-main" type="submit" name="intent" value="save">{preview ? 'Save and send' : 'Save'}</button>
+                <button class="button-second" type="submit" name="intent" value="edit">Change</button>
+              </div>
+            </form>
+          ) : (
+            <form method="post" action={`/team/orders/${o.id}`} novalidate>
+              <input type="hidden" name="from" value={step} />
+              <fieldset class="choices">
+                <legend>Move this order to</legend>
+                {options.map((s, i) => (
+                  <label class="choice">
+                    <input type="radio" name="to" value={s} checked={chosen ? chosen === s : i === 0} />
+                    {STEP_LABEL[s]}
+                  </label>
+                ))}
+                {errors.step && <p class="field-error">{errors.step}</p>}
+              </fieldset>
+              {options.includes('shipped') && (
+                <div class="group">
+                  <p class="text-small text-muted">For Shipped:</p>
+                  <div class="field">
+                    <label for="tracking_number">Tracking number</label>
+                    <input id="tracking_number" name="tracking_number" type="text" autocomplete="off" maxlength={TRACKING_LIMITS.numberMax} value={tracking.number}
+                      aria-invalid={errors.number ? 'true' : undefined} aria-describedby={errors.number ? 'number-error' : undefined} />
+                    {errors.number && <p id="number-error" class="field-error">{errors.number}</p>}
+                  </div>
+                  <div class="field">
+                    <label for="tracking_url">Tracking website</label>
+                    <input id="tracking_url" name="tracking_url" type="url" inputmode="url" autocomplete="off" maxlength={TRACKING_LIMITS.urlMax} value={tracking.url}
+                      placeholder="https://" aria-invalid={errors.url ? 'true' : undefined} aria-describedby={errors.url ? 'url-error' : 'url-hint'} />
+                    {errors.url ? <p id="url-error" class="field-error">{errors.url}</p> : <p id="url-hint" class="field-hint">The page where the buyer can follow the bike.</p>}
+                  </div>
+                </div>
+              )}
+              {options.includes('cancelled') && (
+                <div class="group">
+                  <p class="text-small text-muted">For Cancelled: {cancelStage(o)}</p>
+                  <label class="choice">
+                    <input type="checkbox" name="refunded" value="yes" checked={refunded}
+                      aria-invalid={errors.refunded ? 'true' : undefined} />
+                    I have refunded this order in Stripe
+                  </label>
+                  {errors.refunded && <p class="field-error">{errors.refunded}</p>}
+                </div>
+              )}
+              <div class="actions">
+                <button class="button-main" type="submit" name="intent" value="preview">Preview</button>
+              </div>
+              <p class="text-small text-muted hint">Nothing is saved until you press Save on the next screen.</p>
+            </form>
+          )}
+        </section>
+      )}
+
+      <section class="team-section">
+        <h2>Order</h2>
+        <dl class="facts">
+          <dt>Bike</dt><dd>{o.bike_name}, {o.colour}</dd>
+          <dt>Paid</dt><dd>{formatUsd(o.amount_cents / 100)}, {teamTime(o.paid_at)}</dd>
+          <dt>Cancelling</dt><dd>{cancelStage(o)}</dd>
+          {o.tracking_number && <><dt>Tracking</dt><dd>{o.tracking_number}, <a href={o.tracking_url ?? undefined} rel="noreferrer noopener" target="_blank">{o.tracking_url}</a></dd></>}
+        </dl>
+      </section>
+
+      <section class="team-section">
+        <h2>Buyer</h2>
+        <dl class="facts">
+          <dt>Name</dt><dd>{o.customer_name ?? '(none)'}</dd>
+          <dt>Email</dt><dd>{o.customer_email ? <a href={`mailto:${o.customer_email}`}>{o.customer_email}</a> : '(none)'}</dd>
+          <dt>Phone</dt><dd>{o.customer_phone ? <a href={`tel:${o.customer_phone}`}>{o.customer_phone}</a> : '(none)'}</dd>
+          <dt>Deliver to</dt><dd>{address.map((line) => <>{line}<br /></>)}</dd>
+        </dl>
+      </section>
+
+      {sentEmail && (step === 'shipped' || step === 'delivered') && (
+        <section class="team-section">
+          <h2>Email for this step</h2>
+          <details class="email-preview">
+            <summary>{sentEmail.subject}</summary>
+            <pre>{sentEmail.text}</pre>
+          </details>
+          <form method="post" action={`/team/orders/${o.id}`} class="actions">
+            <button class="button-second" type="submit" name="intent" value="resend">Send it again</button>
+          </form>
+        </section>
+      )}
+
+      <section class="team-section">
+        <h2>History</h2>
+        <ul class="history text-small">
+          <li>{teamTime(o.created_at)}: Buy pressed</li>
+          <li>{teamTime(o.paid_at)}: Paid on Stripe</li>
+          {history.map((h) => <li>{teamTime(h.at)}: {ACTION_LABEL[h.action] ?? h.action}{h.action === 'order-email-again' && h.detail?.endsWith('failed') ? ' (failed)' : ''}, by {h.actor}</li>)}
+        </ul>
+      </section>
+    </>
+  )}
+</Team>
+
+<style>
+  .back { margin-bottom: var(--space-4); }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  @media (min-width: 48rem) { .steps { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
+  .steps li { display: flex; flex-direction: column; padding: var(--space-2) var(--space-3); border: var(--border); border-radius: var(--radius-control); color: var(--color-muted); }
+  .steps li.done { color: var(--color-ink); }
+  .steps li.now { border-color: var(--color-ink); font-weight: var(--weight-semibold); }
+  .next { max-width: var(--width-text); }
+  .group { margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--border); }
+  .group > .text-small { margin-bottom: var(--space-2); }
+  .hint { margin-top: var(--space-2); }
+  .history { margin: 0; padding-left: var(--space-4); }
+  .history li + li { margin-top: var(--space-1); }
+  .email-preview summary { cursor: pointer; font-weight: var(--weight-medium); }
+</style>

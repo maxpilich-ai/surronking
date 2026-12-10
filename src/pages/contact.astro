@@ -6,7 +6,9 @@ import Page from '../layouts/Page.astro';
 import Icon from '../components/Icon.astro';
 import { contact } from '../data/policies.ts';
 import { LIMITS, MESSAGES, TRAP_FIELD, handleContact, sharedLimiter, type ContactErrors, type ContactValues } from '../lib/contact.ts';
+import { getDatabase } from '../lib/db.ts';
 import { sendMail } from '../lib/mail.ts';
+import { saveMessage } from '../lib/messages.ts';
 
 let values: ContactValues = { name: '', email: '', message: '' };
 let errors: ContactErrors = {};
@@ -24,6 +26,7 @@ if (Astro.request.method === 'POST') {
     const outcome = await handleContact(await Astro.request.formData(), Astro.locals.visitorIp, {
       send: (message) => sendMail(message),
       limiter: sharedLimiter,
+      save: (v) => saveMessage(getDatabase(), v),
     });
     values = outcome.values;
     if (outcome.status === 'sent' || outcome.status === 'trapped') {

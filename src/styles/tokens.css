@@ -16,6 +16,9 @@
   --color-accent-hover: #6a0dad; /* (9.2:1) */
   --color-on-accent: #ffffff;    /* text on the accent (7.0:1) */
   --color-error: #b00020;        /* form errors only (7.0:1) */
+  /* Team pages only (Module 11): health and order states, always next to a word. */
+  --color-ok: #1d6b34;           /* (6.6:1; 6.0:1 on stage) */
+  --color-check: #8a4b00;        /* (6.8:1; 6.3:1 on stage) */
 
   /* What every bike photo stands on: the Ultra Bee photo's own fade, measured
      from the supplier's file (notes/2026-12-07-photo-cutouts/), tan at the top

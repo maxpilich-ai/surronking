@@ -1,0 +1,265 @@
+// The team pages' rules (Module 11 step 2): order steps, the two buyer emails,
+// cancelling numbers, saved contact messages and the health checks. Each test
+// fails if its rule is broken. Runs on a throwaway database in the temp folder.
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, beforeEach, describe, test } from 'node:test';
+import {
+  battery, cancelling, contact, deliveryBooking, retention, returns, warranty, wearParts,
+} from '../src/data/policies.ts';
+import { products } from '../src/data/products.ts';
+import { isTeamPath } from '../src/lib/auth.ts';
+import { createRateLimiter, handleContact, type ContactValues } from '../src/lib/contact.ts';
+import { openDatabase } from '../src/lib/db.ts';
+import {
+  cancelStage, currentEmail, deliveredEmail, emailFor, nextSteps, readTracking, saveStep, shippedEmail, stepOf, type Step,
+} from '../src/lib/fulfilment.ts';
+import { listMessages, pruneMessages, saveMessage } from '../src/lib/messages.ts';
+import { attachSession, getOrder, markPaid, startOrder, type Order } from '../src/lib/orders.ts';
+import { healthChecks, maskEmail, orderHistory, paidOrders, unpaidOrders, type HealthInfo } from '../src/lib/team.ts';
+
+const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-team-test-'));
+const db = openDatabase(scratch);
+after(() => { db.close(); rmSync(scratch, { recursive: true, force: true }); });
+beforeEach(() => { db.exec('DELETE FROM orders; DELETE FROM action_log; DELETE FROM messages; DELETE FROM mail_log'); });
+
+const bike = products.find((p) => p.slug === 'hyper-bee-2026')!;
+const ACTOR = 'owner@example.com';
+const TRACK = { number: '1Z 999 AA1 0123456784', url: 'https://www.ups.com/track?tracknum=1Z999AA10123456784' };
+let n = 0;
+
+/** A paid order, as the Stripe webhook leaves it. */
+function paidOrder(state = 'MN', email: string | null = 'buyer@example.com'): Order {
+  const { order } = startOrder(db, bike, 'Blue');
+  const session = `cs_test_team_${n++}`;
+  attachSession(db, order.id, session);
+  assert.ok(markPaid(db, order.id, session, {
+    customerName: 'Test Buyer', customerEmail: email, customerPhone: '+16125550100',
+    ship: { name: 'Test Buyer', line1: '1 Test St', line2: null, city: 'Minneapolis', state, postalCode: '55401', country: 'US' },
+  }));
+  return getOrder(db, order.id)!;
+}
+const move = (o: Order, from: Step, to: Step, extra: { tracking?: typeof TRACK; refunded?: boolean } = {}) =>
+  saveStep(db, { id: o.id, from, to, actor: ACTOR, ...extra });
+
+describe('order steps', () => {
+  test('a new paid order is at Paid, and goes to Sent to supplier or Cancelled only', () => {
+    const o = paidOrder();
+    assert.equal(stepOf(o), 'paid');
+    assert.deepEqual(nextSteps(o), ['sent_to_supplier', 'cancelled']);
+  });
+
+  test('one step at a time: Paid -> Sent to supplier -> Shipped -> Delivered, then nothing', () => {
+    const o = paidOrder();
+    assert.equal(move(o, 'paid', 'shipped', { tracking: TRACK }).ok, false, 'cannot skip Sent to supplier');
+    assert.ok(move(o, 'paid', 'sent_to_supplier').ok);
+    assert.deepEqual(nextSteps(getOrder(db, o.id)!), ['shipped', 'cancelled']);
+    assert.ok(move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK }).ok);
+    assert.deepEqual(nextSteps(getOrder(db, o.id)!), ['delivered'], 'no cancelling after the shipping notice');
+    assert.ok(move(o, 'shipped', 'delivered').ok);
+    const done = getOrder(db, o.id)!;
+    assert.equal(done.progress, 'delivered');
+    assert.deepEqual(nextSteps(done), []);
+    for (const col of ['supplier_at', 'shipped_at', 'delivered_at'] as const) assert.match(done[col] ?? '', /^\d{4}-\d\d-\d\dT/);
+  });
+
+  test('a step saves once: the same change sent twice (two tabs, a double click) is refused the second time', () => {
+    const o = paidOrder();
+    assert.ok(move(o, 'paid', 'sent_to_supplier').ok);
+    const again = move(o, 'paid', 'sent_to_supplier');
+    assert.equal(again.ok, false);
+    assert.equal(orderHistory(db, o.id).length, 1);
+  });
+
+  test('Shipped needs a valid tracking number and https website, and stores them', () => {
+    const o = paidOrder();
+    move(o, 'paid', 'sent_to_supplier');
+    assert.equal(move(o, 'sent_to_supplier', 'shipped').ok, false);
+    assert.equal(move(o, 'sent_to_supplier', 'shipped', { tracking: { number: TRACK.number, url: 'http://ups.com/x' } }).ok, false);
+    assert.equal(getOrder(db, o.id)!.progress, 'sent_to_supplier');
+    assert.ok(move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK }).ok);
+    const shipped = getOrder(db, o.id)!;
+    assert.equal(shipped.tracking_number, TRACK.number);
+    assert.equal(shipped.tracking_url, TRACK.url);
+  });
+
+  test('readTracking explains each problem', () => {
+    assert.deepEqual(readTracking(' 1Z  999 ', ' https://ups.com/t ').errors, {});
+    assert.equal(readTracking(' 1Z  999 ', 'https://ups.com/t').tracking.number, '1Z 999');
+    assert.ok(readTracking('', '').errors.number && readTracking('', '').errors.url);
+    for (const url of ['ups.com/track', 'javascript:alert(1)', 'http://ups.com', 'https://user:pw@ups.com/', 'https://localhost/']) {
+      assert.ok(readTracking('123', url).errors.url, url);
+    }
+    assert.ok(readTracking('12<script>', 'https://ups.com').errors.number);
+  });
+
+  test('Cancelled only before shipping, and only after the refund box is ticked', () => {
+    const o = paidOrder();
+    assert.equal(move(o, 'paid', 'cancelled').ok, false);
+    assert.ok(move(o, 'paid', 'cancelled', { refunded: true }).ok);
+    assert.deepEqual(nextSteps(getOrder(db, o.id)!), []);
+    const s = paidOrder();
+    move(s, 'paid', 'sent_to_supplier');
+    move(s, 'sent_to_supplier', 'shipped', { tracking: TRACK });
+    assert.equal(move(s, 'shipped', 'cancelled', { refunded: true }).ok, false);
+  });
+
+  test('an address outside the delivery area can only be cancelled', () => {
+    const o = paidOrder('AK');
+    assert.deepEqual(nextSteps(o), ['cancelled']);
+    assert.equal(move(o, 'paid', 'sent_to_supplier').ok, false);
+    assert.match(cancelStage(o), /refund in full/);
+  });
+
+  test('unpaid checkouts have no steps and cannot be changed', () => {
+    const { order } = startOrder(db, bike, 'Blue');
+    assert.deepEqual(nextSteps(order), []);
+    assert.equal(move(order, 'paid', 'sent_to_supplier').ok, false);
+    assert.equal(paidOrders(db).length, 0);
+    assert.equal(unpaidOrders(db).length, 1);
+  });
+
+  test('every change is in the action log, with who did it', () => {
+    const o = paidOrder();
+    move(o, 'paid', 'sent_to_supplier');
+    move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK });
+    const h = orderHistory(db, o.id);
+    assert.deepEqual(h.map((x) => x.action), ['order-sent-to-supplier', 'order-shipped']);
+    assert.ok(h.every((x) => x.actor === ACTOR));
+    assert.ok(h[1]!.detail!.includes(TRACK.number));
+  });
+});
+
+describe('emails to the buyer (owner wording, 2026-12-09)', () => {
+  test('the shipping notice has the tracking number, website and carrier line', () => {
+    const m = shippedEmail(paidOrder(), TRACK);
+    assert.equal(m.to, 'buyer@example.com');
+    assert.match(m.subject, new RegExp(`^Your ${contact.businessName} order SK-\\w+ has shipped$`));
+    assert.match(m.text, /^Hi Test, your .+ in Blue is on its way\./, 'first name only');
+    assert.ok(m.text.includes(`Tracking number: ${TRACK.number}`));
+    assert.ok(m.text.includes(`Track it here: ${TRACK.url}`));
+    assert.ok(m.text.includes(deliveryBooking.shippedText));
+    assert.ok(m.text.includes('Questions? Reply to this email.'));
+  });
+
+  test('the delivered email has the battery, return and warranty rules from policies.ts', () => {
+    const m = deliveredEmail(paidOrder());
+    assert.match(m.subject, /^Your .+ order SK-\w+ was delivered$/);
+    assert.match(m.text, /^Hi Test, your /, 'first name only');
+    assert.ok(m.text.includes(battery.text));
+    assert.ok(m.text.includes(returns.text));
+    assert.ok(m.text.includes(`${warranty.months} months on the main parts, ${wearParts.withinDays} days on wear parts`));
+  });
+
+  test('an order without a name is greeted with just "Hi"', () => {
+    const o = { ...paidOrder(), customer_name: null };
+    assert.match(deliveredEmail(o).text, /^Hi, your /);
+  });
+
+  test('Sent to supplier and Cancelled send nothing; nor does an order without an email', () => {
+    const o = paidOrder();
+    assert.equal(emailFor(o, 'sent_to_supplier'), undefined);
+    assert.equal(emailFor(o, 'cancelled'), undefined);
+    assert.ok(emailFor(o, 'shipped', TRACK));
+    assert.equal(emailFor(paidOrder('MN', null), 'delivered'), undefined);
+  });
+
+  test('"Send it again" sends the email of the step the order is at', () => {
+    const o = paidOrder();
+    assert.equal(currentEmail(o), undefined);
+    move(o, 'paid', 'sent_to_supplier');
+    move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK });
+    assert.match(currentEmail(getOrder(db, o.id)!)!.subject, /has shipped$/);
+  });
+});
+
+describe('cancelling numbers (policies.ts cancelling)', () => {
+  test('within the window: minus the early fee; after it: minus the late fee; shipped: none', () => {
+    const o = paidOrder();
+    const paidAt = Date.parse(o.paid_at!);
+    const price = bike.priceUsd;
+    const money = (usd: number) => `$${usd.toLocaleString('en-US')}`;
+    const early = cancelStage(o, new Date(paidAt + 60_000));
+    assert.ok(early.includes(`minus $${cancelling.earlyFeeUsd}`) && early.includes(money(price - cancelling.earlyFeeUsd)), early);
+    const late = cancelStage(o, new Date(paidAt + (cancelling.windowHours * 3600 + 60) * 1000));
+    assert.ok(late.includes(`minus $${cancelling.lateFeeUsd}`) && late.includes(money(price - cancelling.lateFeeUsd)), late);
+    move(o, 'paid', 'sent_to_supplier');
+    move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK });
+    assert.match(cancelStage(getOrder(db, o.id)!), /can't be cancelled/);
+  });
+});
+
+describe('contact messages', () => {
+  const values: ContactValues = { name: 'Sam Rider', email: 'sam@example.com', message: 'Is the Ultra Bee available in blue?' };
+  const form = (fields: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v); return f; };
+  const send = async () => ({ ok: true, mode: 'log' as const, attempts: 0, ms: 0 });
+
+  test('an accepted message is saved; a bot message or an invalid one is not', async () => {
+    const save = (v: ContactValues) => saveMessage(db, v);
+    await handleContact(form({ ...values }), '203.0.113.7', { send, limiter: createRateLimiter(), save });
+    await handleContact(form({ ...values, website: 'http://spam.example' }), '203.0.113.7', { send, limiter: createRateLimiter(), save });
+    await handleContact(form({ ...values, email: 'nope' }), '203.0.113.7', { send, limiter: createRateLimiter(), save });
+    const saved = listMessages(db);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0]!.message, values.message);
+  });
+
+  test('the email still goes if saving fails', async () => {
+    let sent = 0;
+    const out = await handleContact(form({ ...values }), '203.0.113.7', {
+      send: async () => { sent++; return send(); }, limiter: createRateLimiter(), save: () => { throw new Error('disk full'); },
+    });
+    assert.equal(out.status, 'sent');
+    assert.equal(sent, 1);
+  });
+
+  test(`messages older than ${retention.messageYears} years are deleted`, () => {
+    const now = new Date('2026-12-09T12:00:00Z');
+    saveMessage(db, values, new Date('2024-12-09T11:00:00Z'));
+    saveMessage(db, values, new Date('2024-12-09T13:00:00Z'));
+    assert.equal(pruneMessages(db, retention.messageYears, now), 1);
+    assert.equal(listMessages(db).length, 1);
+    assert.throws(() => pruneMessages(db, 0, now));
+  });
+});
+
+describe('team pages', () => {
+  test('every team page is behind the login', () => {
+    for (const p of ['/team', '/team/orders/SK-ABC', '/team/messages', '/team/mail', '/team/health', '/TEAM//Health']) assert.ok(isTeamPath(p), p);
+  });
+
+  test('emails are partly hidden in lists', () => {
+    assert.equal(maskEmail('maria@gmail.com'), 'ma…@gmail.com');
+    assert.equal(maskEmail('a@b.co'), 'a…@b.co');
+    assert.equal(maskEmail(null), '(no email)');
+  });
+
+  const info: HealthInfo = { siteCopy: 'stage', mailMode: 'log', startedAt: new Date(), stripeProblems: [] };
+  const level = (name: string, lines = healthChecks(db, info)) => lines.find((l) => l.name === name)?.level;
+
+  test('health: a failed email in the last week is a problem', () => {
+    assert.equal(level('Emails'), 'ok');
+    db.prepare("INSERT INTO mail_log (to_address, subject, mode, ok, error, attempts, ms) VALUES ('a@b.co', 'x', 'send', 0, 'HTTP 503', 2, 5)").run();
+    assert.equal(level('Emails'), 'problem');
+  });
+
+  test('health: a paid order not sent to the supplier after 2 days needs checking; outside the area is a problem', () => {
+    const o = paidOrder();
+    assert.equal(level('Orders'), 'ok');
+    const later = new Date(Date.parse(o.paid_at!) + 3 * 86_400_000);
+    assert.equal(level('Orders', healthChecks(db, info, later)), 'check');
+    paidOrder('HI');
+    assert.equal(level('Outside the delivery area'), 'problem');
+  });
+
+  test('health: no backup yet is shown as a problem, never as fine', () => {
+    assert.equal(level('Backup'), 'problem');
+  });
+
+  test('health: emails only printed on the live copy needs checking', () => {
+    assert.equal(level('Email sending', healthChecks(db, { ...info, siteCopy: 'live' })), 'check');
+    assert.equal(level('Email sending'), 'ok');
+  });
+});
