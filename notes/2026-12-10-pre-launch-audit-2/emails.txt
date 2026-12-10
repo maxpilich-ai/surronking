@@ -1,0 +1,138 @@
+
+===== PAID, to the buyer =====
+To: check.buyer@example.com
+Reply-To: (default: contact.email)
+Subject: Your Surron King order SK-5287HQBRZ6
+
+Thank you, Check BuyerCheck Buyer. We have your order and your payment.
+
+Order: SK-5287HQBRZ6
+Bike: 2026 Surron Hyper Bee, Yellow
+Paid: $3,100 (tax and shipping included)
+
+Delivery to:
+Check BuyerCheck Buyer
+1 Test Street
+Minneapolis MN 55401
+US
+
+What happens next
+Every bike is made to order: we order it from our supplier after you buy.
+Delivery takes 6 to 8 weeks from your order.
+The carrier will contact you by phone or email to book your delivery time, so please give us a correct phone number and email.
+When your bike ships, we'll email you a shipping notice with its tracking number and the tracking website.
+Changed your mind? You can cancel within 24 hours of ordering for a refund of the price minus a $50 fee. See Returns and warranty for the full rule.
+Your battery arrives with a low charge for safe shipping. Charge it fully as soon as it arrives.
+
+Questions? Reply to this email or write to hello@surronking.com.
+Surron King, https://surronking.com
+
+===== PAID, to the owner =====
+To: (the owner mailbox)
+Reply-To: check.buyer@example.com
+Subject: New order SK-5287HQBRZ6: 2026 Surron Hyper Bee, Yellow
+
+Order: SK-5287HQBRZ6
+Bike: 2026 Surron Hyper Bee, Yellow
+Paid: $3,100 (tax and shipping included)
+
+Customer: Check BuyerCheck Buyer
+Email: check.buyer@example.com
+Phone: +16125550100
+
+Deliver to:
+Check BuyerCheck Buyer
+1 Test Street
+Minneapolis MN 55401
+US
+
+Stripe Checkout Session: cs_test_a0HjvlZ4qzG297CT1C5E1oLFlBzbZt709c2jgDcMA3CipRUHACONewgdHu
+
+===== PAID OUTSIDE AREA, to the buyer =====
+To: jamie@example.com
+Reply-To: (default: contact.email)
+Subject: Your Surron King order SK-QDPMJ8HGP6
+
+Thank you, Jamie Fox. We have your order and your payment.
+
+Order: SK-QDPMJ8HGP6
+Bike: 2026 Surron Light Bee X, Black
+Paid: $4,500 (tax and shipping included)
+
+Delivery to:
+Jamie Fox
+105 Example Street
+Apt 2
+Anchorage AK 55401
+US
+
+What happens next
+Your address is outside our delivery area. We only deliver to the lower 48 US states and Washington DC, so we'll cancel your order and refund you in full.
+
+Questions? Reply to this email or write to hello@surronking.com.
+Surron King, https://surronking.com
+
+===== PAID OUTSIDE AREA, to the owner =====
+To: (the owner mailbox)
+Reply-To: jamie@example.com
+Subject: CHECK: outside delivery area. New order SK-QDPMJ8HGP6: 2026 Surron Light Bee X, Black
+
+This address is outside the delivery area (Lower 48 US states and Washington DC only).
+Cancel this order and refund it in full in the Stripe Dashboard.
+
+Order: SK-QDPMJ8HGP6
+Bike: 2026 Surron Light Bee X, Black
+Paid: $4,500 (tax and shipping included)
+
+Customer: Jamie Fox
+Email: jamie@example.com
+Phone: +16125550105
+
+Deliver to:
+Jamie Fox
+105 Example Street
+Apt 2
+Anchorage AK 55401
+US
+
+Stripe Checkout Session: cs_test_seed_5
+
+===== SHIPPED, to the buyer =====
+To: check.buyer@example.com
+Reply-To: (default: contact.email)
+Subject: Your Surron King order SK-5287HQBRZ6 has shipped
+
+Hi Check, your 2026 Surron Hyper Bee in Yellow is on its way.
+
+Carrier: UPS
+Tracking number: 1Z999AA10123456784
+Track it here: https://www.ups.com/track?tracknum=1Z999AA10123456784
+
+The carrier will contact you by phone or email to book your delivery time, so keep an eye on your phone and inbox.
+
+Questions? Reply to this email.
+
+===== DELIVERED, to the buyer =====
+To: check.buyer@example.com
+Reply-To: (default: contact.email)
+Subject: Your Surron King order SK-5287HQBRZ6 was delivered
+
+Hi Check, your 2026 Surron Hyper Bee was delivered. Your battery arrives with a low charge for safe shipping. Charge it fully as soon as it arrives.
+
+Shipping is insured. If your bike arrives damaged in shipping, send us photos or a video within 7 days of delivery and we'll send the matching replacement parts free of charge. Damage caused after delivery isn't covered.
+
+Returns are accepted within 7 days of delivery, only if the bike is unopened and in its original sealed packaging. You pay the return shipping. Your warranty counts from delivery: 12 months on the main parts, 30 days on wear parts.
+
+Questions? Reply to this email or write to hello@surronking.com.
+Surron King
+
+===== CONTACT FORM, to the owner =====
+To: (the owner mailbox)
+Reply-To: visitor@example.com
+Subject: Contact form: Test Visitor
+
+From: Test Visitor <visitor@example.com>
+Reply to this email to answer them.
+
+Hello, is the Ultra Bee street legal in Minnesota?
+
