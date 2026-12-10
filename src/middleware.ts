@@ -1,7 +1,9 @@
 // Runs before every page and endpoint (not before the static files in
 // dist/client, which the Node adapter serves first). See src/lib/request-guard.ts.
 import { defineMiddleware } from 'astro:middleware';
+import { LOGIN_PATH, SESSION_COOKIE, accountForToken, isTeamApi, isTeamPath } from './lib/auth.ts';
 import { loadConfig } from './lib/config.ts';
+import { getDatabase } from './lib/db.ts';
 import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
 
 // Read on the first request, not at import: Astro also loads this file at build
@@ -39,11 +41,29 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   context.locals.visitorIp = result.visitorIp;
   context.locals.secure = result.secure;
+  // Team addresses: checked here, on the server, on every request (Module 11).
+  // Hiding a link is not security. The login page itself is the one exception.
+  const team = isTeamPath(context.url.pathname);
+  if (team) {
+    const account = accountForToken(getDatabase(), context.cookies.get(SESSION_COOKIE)?.value);
+    if (!account || account.role !== 'team') {
+      const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+      const denied = isTeamApi(context.url.pathname)
+        ? new Response('{"error":"Log in as team first."}\n', { status: 401, headers: { ...headers, 'Content-Type': 'application/json' } })
+        : new Response(null, { status: 303, headers: { ...headers, Location: LOGIN_PATH } });
+      addSecurityHeaders(denied.headers);
+      return denied;
+    }
+    context.locals.account = account;
+  }
   let response = await next();
   // A redirect made with Response.redirect() has locked headers: copy it first.
   try { response.headers.set('X-Probe', '1'); response.headers.delete('X-Probe'); }
   catch { response = new Response(response.body, response); }
-  if (result.noindex) response.headers.set('X-Robots-Tag', 'noindex');
+  if (result.noindex || team || context.url.pathname.toLowerCase().startsWith(LOGIN_PATH)) {
+    response.headers.set('X-Robots-Tag', 'noindex');
+  }
+  if (team) response.headers.set('Cache-Control', 'no-store');
   addSecurityHeaders(response.headers);
   return response;
 });

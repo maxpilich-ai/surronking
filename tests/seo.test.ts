@@ -106,7 +106,7 @@ describe('sitemap and robots.txt', () => {
     const txt = robotsTxt();
     assert.equal(PUBLIC_ORIGIN, 'https://surronking.com');
     assert.match(txt, /^Sitemap: https:\/\/surronking\.com\/sitemap\.xml$/m);
-    for (const p of ['/api/', '/order/', '/checkout', '/styleguide']) assert.match(txt, new RegExp(`^Disallow: ${p}$`, 'm'));
+    for (const p of ['/api/', '/order/', '/checkout', '/styleguide', '/team']) assert.match(txt, new RegExp(`^Disallow: ${p}$`, 'm'));
     assert.doesNotMatch(txt, /^Disallow: \/$/m, 'the whole site must not be blocked');
   });
 
@@ -114,7 +114,7 @@ describe('sitemap and robots.txt', () => {
     const xml = sitemapXml(publicPages.map((p, i) => ({ path: p.path, lastmod: i === 0 ? '2026-12-08' : undefined })));
     for (const p of publicPages) assert.ok(xml.includes(`<loc>https://surronking.com${p.path}</loc>`), p.path);
     assert.match(xml, /<loc>https:\/\/surronking\.com\/<\/loc><lastmod>2026-12-08<\/lastmod>/);
-    assert.doesNotMatch(xml, /\/order\/|\/api\/|\/checkout|\/styleguide/);
+    assert.doesNotMatch(xml, /\/order\/|\/api\/|\/checkout|\/styleguide|\/team/);
   });
 });
 

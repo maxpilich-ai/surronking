@@ -181,7 +181,7 @@ export const jsonLdText = (data: unknown) => JSON.stringify(data).replace(/</g, 
 // ---- Sitemap and robots.txt -------------------------------------------------
 
 /** Addresses crawlers should stay out of: private, or not pages at all. */
-export const DISALLOWED = ['/api/', '/order/', '/checkout', '/styleguide'];
+export const DISALLOWED = ['/api/', '/order/', '/checkout', '/styleguide', '/team'];
 
 /**
  * Crawlers named in robots.txt and let in (Module 10; names from each company's docs,

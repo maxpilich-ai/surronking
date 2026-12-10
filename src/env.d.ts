@@ -5,5 +5,7 @@ declare namespace App {
     visitorIp: string;
     /** true when the visitor reached Cloudflare over https. */
     secure: boolean;
+    /** The logged-in team account, set by the middleware on /team and /api/team addresses only. */
+    account?: import('./lib/auth.ts').Account;
   }
 }

@@ -1,0 +1,17 @@
+---
+// The team area's first page (Module 11 step 1). The middleware has already
+// checked the login; this page checks again, so it can never show by mistake.
+import Page from '../../layouts/Page.astro';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+---
+<Page heading="Team" description="Private team area." noindex>
+  <div class="measure stack">
+    <p>You're logged in as {account.name} ({account.email}).</p>
+    <p class="text-muted">Orders, messages, the mail log and the visit numbers come here next.</p>
+    <form method="post" action="/team/logout">
+      <button class="button-second" type="submit">Log out</button>
+    </form>
+  </div>
+</Page>

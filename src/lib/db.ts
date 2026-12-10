@@ -67,6 +67,42 @@ const migrations: string[] = [
      updated_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
    ) STRICT;
    CREATE INDEX orders_created_at ON orders (created_at);`,
+  // Version 4: team logins (Module 11 step 1; src/lib/auth.ts). accounts:
+  // password_hash is a salted scrypt hash, never the password. sessions:
+  // token_hash is the SHA-256 of the key in the login cookie, never the key.
+  // login_failures: wrong tries, with the visitor's address only as a keyed
+  // hash; deleted after a day. action_log: who did what, and when.
+  `CREATE TABLE accounts (
+     id                  INTEGER PRIMARY KEY,
+     email               TEXT NOT NULL UNIQUE,
+     name                TEXT NOT NULL,
+     role                TEXT NOT NULL CHECK (role IN ('team', 'customer')),
+     password_hash       TEXT NOT NULL,
+     created_at          TEXT NOT NULL,
+     password_changed_at TEXT NOT NULL
+   ) STRICT;
+   CREATE TABLE sessions (
+     token_hash TEXT PRIMARY KEY,
+     account_id INTEGER NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX sessions_account ON sessions (account_id);
+   CREATE TABLE login_failures (
+     id           INTEGER PRIMARY KEY,
+     at           TEXT NOT NULL,
+     visitor_hash TEXT NOT NULL,
+     email        TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX login_failures_at ON login_failures (at);
+   CREATE TABLE action_log (
+     id     INTEGER PRIMARY KEY,
+     at     TEXT NOT NULL,
+     actor  TEXT NOT NULL,
+     action TEXT NOT NULL,
+     detail TEXT
+   ) STRICT;
+   CREATE INDEX action_log_at ON action_log (at);`,
 ];
 
 /** The version this code expects the database to be at. */
