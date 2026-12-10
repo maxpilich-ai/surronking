@@ -26,7 +26,7 @@ import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { LOG_KEEP_DAYS, REQUESTS, runningService, servicePaths } from '../tools/live-control.ts';
 import { stageEnvironment } from '../tools/stage-env.ts';
-import { JOB_COMMAND, dueJobs } from '../tools/jobs.ts';
+import { JOB_COMMAND, dueJobs, runJob, timedOutNote } from '../tools/jobs.ts';
 import { readJobs, recordJob } from '../src/lib/backup.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -162,6 +162,8 @@ const STAGE_TEST_COMMAND = {
   restoreTest: ['tools/restore-test.ts', '--stage'],
 };
 if (testJobs) mkdirSync(testOffsite, { recursive: true });
+// Test mode can shorten the time limit (SERVICE_TEST_JOB_LIMIT_MS) to practise a stuck job on stage.
+const jobTimeLimitMs = testJobs && Number(process.env.SERVICE_TEST_JOB_LIMIT_MS) > 0 ? Number(process.env.SERVICE_TEST_JOB_LIMIT_MS) : undefined;
 let jobRunning = false;
 function runDueJob() {
   if ((copy !== 'live' && !testJobs) || jobRunning) return;
@@ -171,23 +173,19 @@ function runDueJob() {
   jobRunning = true;
   const started = new Date();
   startLog(`${JOB_LABEL[job]} started${testJobs ? ' (test mode, stage backups)' : ''}`);
-  const child = spawn(process.execPath, testJobs ? STAGE_TEST_COMMAND[job] : JOB_COMMAND[job], { cwd: root, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = '';
-  const save = (chunk) => { output += chunk; appendFileSync(logFile(), chunk); };
-  child.stdout.on('data', save);
-  child.stderr.on('data', save);
-  const finish = (code) => {
-    const lines = output.split('\n').map((l) => l.trim()).filter(Boolean);
-    const failure = lines.find((l) => l.startsWith('FAILED:'));
-    const notSetUp = job === 'offsite' && code === 2;
-    const note = notSetUp ? 'not set up yet: OFFSITE_DIR is not set in .env.live'
-      : code === 0 ? (lines.find((l) => l.startsWith('OK:')) ?? 'done') : (failure ?? `stopped with code ${code}`);
-    recordJob(dataDir, job, { at: started.toISOString(), ok: code === 0, note });
-    startLog(`${JOB_LABEL[job]} ${code === 0 ? 'ok' : notSetUp ? 'not set up' : 'FAILED'}: ${note}`);
-    jobRunning = false;
-  };
-  child.on('exit', (code) => finish(code ?? 1));
-  child.on('error', (error) => { output += error.message; finish(1); });
+  // Ended after JOB_TIME_LIMIT_MINUTES (tools/jobs.ts) if it gets stuck, so later jobs still run.
+  runJob(testJobs ? STAGE_TEST_COMMAND[job] : JOB_COMMAND[job], { cwd: root, env: process.env, timeLimitMs: jobTimeLimitMs, onOutput: (chunk) => appendFileSync(logFile(), chunk) })
+    .then(({ code, output, timedOut }) => {
+      const lines = output.split('\n').map((l) => l.trim()).filter(Boolean);
+      const failure = lines.find((l) => l.startsWith('FAILED:'));
+      const notSetUp = job === 'offsite' && code === 2;
+      const note = timedOut ? timedOutNote(jobTimeLimitMs)
+        : notSetUp ? 'not set up yet: OFFSITE_DIR is not set in .env.live'
+        : code === 0 ? (lines.find((l) => l.startsWith('OK:')) ?? 'done') : (failure ?? `stopped with code ${code}`);
+      recordJob(dataDir, job, { at: started.toISOString(), ok: code === 0, note });
+      startLog(`${JOB_LABEL[job]} ${code === 0 ? 'ok' : notSetUp ? 'not set up' : 'FAILED'}: ${note}`);
+    })
+    .finally(() => { jobRunning = false; });
 }
 setInterval(runDueJob, 60_000);
 setTimeout(runDueJob, 15_000);

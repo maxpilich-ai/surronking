@@ -5,7 +5,11 @@
 //                (or never made); tried at most once a day while it fails or is not set up
 //   restoreTest  after a good nightly backup, when the last good test is 28+ days old;
 //                tried at most once a day while it fails
-// One job at a time, in this order.
+// One job at a time, in this order. A job that runs longer than JOB_TIME_LIMIT_MINUTES
+// is ended and recorded as failed, so one stuck job can't block every later one.
+import { spawn } from 'node:child_process';
+import { readdirSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
 import type { JobResults } from '../src/lib/backup.ts';
 
 export type JobName = 'nightly' | 'offsite' | 'restoreTest';
@@ -49,3 +53,83 @@ export const JOB_COMMAND: Record<JobName, string[]> = {
   offsite: ['tools/offsite-copy.ts'],
   restoreTest: ['tools/restore-test.ts'],
 };
+
+/**
+ * A job that hasn't finished after this long is stuck (a normal one takes seconds:
+ * the restore test about 10 s). It is ended and recorded as failed, and the next
+ * one can run (pre-launch audit, 2026-12-10: a stuck job blocked all later jobs
+ * until the service restarted).
+ */
+export const JOB_TIME_LIMIT_MINUTES = 30;
+
+export interface JobRun {
+  /** The exit code (1 if the job could not start or was ended). */
+  code: number;
+  /** Everything the job printed. */
+  output: string;
+  /** True if the job was ended for taking longer than the time limit. */
+  timedOut: boolean;
+}
+
+/** Runs one job with Node and waits for it, ending it after timeLimitMs. */
+export function runJob(args: string[], options: { cwd: string; env: NodeJS.ProcessEnv; timeLimitMs?: number; onOutput?: (chunk: string) => void }): Promise<JobRun> {
+  const { timeLimitMs = JOB_TIME_LIMIT_MINUTES * 60_000 } = options;
+  return new Promise((resolve) => {
+    let output = '';
+    let timedOut = false;
+    let done = false;
+    const child = spawn(process.execPath, args, { cwd: options.cwd, env: options.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const save = (chunk: Buffer) => {
+      const text = chunk.toString();
+      output += text;
+      options.onOutput?.(text);
+    };
+    child.stdout.on('data', save);
+    child.stderr.on('data', save);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, timeLimitMs);
+    const finish = (code: number) => {
+      if (done) return; // 'error' and 'exit' can both arrive
+      done = true;
+      clearTimeout(timer);
+      resolve({ code: timedOut ? 1 : code, output, timedOut });
+    };
+    child.on('exit', (code) => finish(code ?? 1));
+    child.on('error', (error) => {
+      output += error.message;
+      finish(1);
+    });
+  });
+}
+
+/** The line recorded for a job that was ended for taking too long. */
+export function timedOutNote(limitMs = JOB_TIME_LIMIT_MINUTES * 60_000): string {
+  const limit = limitMs >= 60_000 ? `${Math.round(limitMs / 60_000)} minutes` : `${Math.round(limitMs / 1000)} seconds`;
+  return `FAILED: took longer than ${limit} and was stopped; it is tried again later`;
+}
+
+/** The restore test's temporary folders start with this (in the system's temp folder). */
+export const RESTORE_TEST_PREFIX = 'surronking-restore-test-';
+
+/**
+ * Deletes restore-test folders left by a test that was ended part way (stuck, or the
+ * PC stopped). Each holds a copy of the live data, so it shouldn't stay behind. Only
+ * folders older than an hour: a test running now is never touched. Returns the names.
+ */
+export function removeLeftoverRestoreTests(tempDir: string, now = Date.now()): string[] {
+  const removed: string[] = [];
+  for (const name of readdirSync(tempDir)) {
+    if (!name.startsWith(RESTORE_TEST_PREFIX)) continue;
+    const folder = path.join(tempDir, name);
+    try {
+      if (!statSync(folder).isDirectory() || now - statSync(folder).mtimeMs < 3_600_000) continue;
+      rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 300 });
+      removed.push(name);
+    } catch {
+      // In use or already gone: try again next time.
+    }
+  }
+  return removed;
+}

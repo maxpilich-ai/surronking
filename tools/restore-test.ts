@@ -17,17 +17,21 @@ import { DATABASE_FILE, openReadOnly, rowCounts } from '../src/lib/db.ts';
 import { products } from '../src/data/products.ts';
 import { backupFolder, fail, isAnswering, root } from './copies.ts';
 import { stageEnvironment } from './stage-env.ts';
+import { RESTORE_TEST_PREFIX, removeLeftoverRestoreTests } from './jobs.ts';
 
 const copy = process.argv.includes('--stage') ? 'stage' : 'live';
 const PORT = 8082;
 const base = `http://127.0.0.1:${PORT}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Every request gives up after 5 s, so a test server that never answers can't hold the job.
+const get = (url: string) => fetch(url, { signal: AbortSignal.timeout(5000) });
 
 const newest = listBackups(backupFolder(), copy)[0];
 if (!newest) fail(`there is no ${copy} backup to test.`);
 if (await isAnswering('127.0.0.1', PORT)) fail(`port ${PORT} is in use; a restore test may already be running.`);
 
-const temp = mkdtempSync(path.join(os.tmpdir(), 'surronking-restore-test-'));
+for (const name of removeLeftoverRestoreTests(os.tmpdir())) console.log(`removed a temporary copy left by an earlier, interrupted test: ${name}`);
+const temp = mkdtempSync(path.join(os.tmpdir(), RESTORE_TEST_PREFIX));
 copyFileSync(path.join(newest.folder, DATABASE_FILE), path.join(temp, DATABASE_FILE));
 
 const settings = {
@@ -49,12 +53,12 @@ try {
   let health = '';
   for (let i = 0; i < 60 && health !== 'ok' && !exited; i++) {
     await sleep(500);
-    health = await fetch(`${base}/healthz`).then((r) => r.text()).then((t) => t.trim()).catch(() => '');
+    health = await get(`${base}/healthz`).then((r) => r.text()).then((t) => t.trim()).catch(() => '');
   }
   check(health === 'ok', `the site starts on the restored data and /healthz says ok${health === 'ok' ? '' : ` (got "${health}"; server said: ${output.trim().split('\n').slice(-3).join(' / ')})`}`);
   if (health === 'ok') {
     for (const page of ['/', `/bikes/${products[0]?.slug}`]) {
-      const status = await fetch(base + page).then((r) => r.status).catch(() => 0);
+      const status = await get(base + page).then((r) => r.status).catch(() => 0);
       check(status === 200, `${page} answers ${status}`);
     }
     const db = openReadOnly(path.join(temp, DATABASE_FILE));

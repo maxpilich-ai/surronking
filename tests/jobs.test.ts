@@ -1,12 +1,12 @@
 // The live service's schedule (Module 13): nightly backup, off-PC copy, restore test.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
 import { listBackups, makeBackup, pruneNightly, copyOffsite, readJobs, recordJob } from '../src/lib/backup.ts';
 import { openDatabase } from '../src/lib/db.ts';
-import { chicago, dueJobs } from '../tools/jobs.ts';
+import { RESTORE_TEST_PREFIX, chicago, dueJobs, removeLeftoverRestoreTests, runJob, timedOutNote } from '../tools/jobs.ts';
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-jobs-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -77,5 +77,47 @@ describe('nightly backups, retention and the off-PC copy', () => {
     recordJob(dataDir, 'offsite', bad('2026-12-10T09:02:00Z'));
     assert.equal(readJobs(dataDir).nightly?.ok, true);
     assert.equal(readJobs(dataDir).offsite?.ok, false);
+  });
+});
+
+describe('a stuck job is ended (pre-launch audit, 2026-12-10)', () => {
+  const cwd = os.tmpdir();
+  test('a job that never finishes is stopped after the time limit and counts as failed', async () => {
+    const started = Date.now();
+    const run = await runJob(['-e', "console.log('working'); setInterval(() => {}, 1000)"], { cwd, env: process.env, timeLimitMs: 1500 });
+    assert.equal(run.timedOut, true);
+    assert.notEqual(run.code, 0);
+    assert.match(run.output, /working/);
+    assert.ok(Date.now() - started < 10_000, 'ended soon after the limit');
+    assert.match(timedOutNote(30 * 60_000), /^FAILED: took longer than 30 minutes and was stopped/);
+  });
+
+  test('a normal job keeps its own exit code and output', async () => {
+    const seen: string[] = [];
+    const ok = await runJob(['-e', "console.log('OK: done')"], { cwd, env: process.env, onOutput: (c) => seen.push(c) });
+    assert.deepEqual([ok.code, ok.timedOut], [0, false]);
+    assert.match(ok.output, /OK: done/);
+    assert.match(seen.join(''), /OK: done/);
+    const failed = await runJob(['-e', "console.log('FAILED: no'); process.exit(3)"], { cwd, env: process.env });
+    assert.deepEqual([failed.code, failed.timedOut], [3, false]);
+  });
+});
+
+describe('restore-test leftovers', () => {
+  test('a temporary copy left by an interrupted restore test is deleted later; a running one and other folders are not', () => {
+    const temp = mkdtempSync(path.join(os.tmpdir(), 'surronking-leftover-'));
+    try {
+      const old = path.join(temp, `${RESTORE_TEST_PREFIX}old`);
+      const running = path.join(temp, `${RESTORE_TEST_PREFIX}now`);
+      const other = path.join(temp, 'someone-else');
+      for (const dir of [old, running, other]) mkdirSync(dir);
+      const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000);
+      utimesSync(old, twoHoursAgo, twoHoursAgo);
+      utimesSync(other, twoHoursAgo, twoHoursAgo);
+      assert.deepEqual(removeLeftoverRestoreTests(temp), [`${RESTORE_TEST_PREFIX}old`]);
+      assert.deepEqual([existsSync(old), existsSync(running), existsSync(other)], [false, true, true]);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
   });
 });
