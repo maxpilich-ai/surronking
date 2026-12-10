@@ -7,7 +7,7 @@
 // Each change is one UPDATE that only matches the expected earlier step, so two
 // tabs (or a double click) can never move an order twice.
 import type { DatabaseSync } from 'node:sqlite';
-import { battery, cancelling, contact, deliveryBooking, returns, warranty, wearParts } from '../data/policies.ts';
+import { battery, cancelling, contact, damage, deliveryBooking, returns, warranty, wearParts } from '../data/policies.ts';
 import { isoTime, logAction } from './auth.ts';
 import { formatUsd } from './format.ts';
 import type { MailMessage } from './mail.ts';
@@ -123,7 +123,11 @@ export function shippedEmail(o: Order, t: Tracking): MailMessage {
   };
 }
 
-/** Sent when the order is marked delivered: returns and warranty count from today. */
+/**
+ * Sent when the order is marked delivered. The warranty counts from delivery, not from
+ * the day the team marks it (owner, 2026-12-10: "runs from today" was wrong when marked
+ * late). Reminds the buyer of the damage rule and signs off like the order confirmation.
+ */
 export function deliveredEmail(o: Order): MailMessage {
   return {
     to: o.customer_email ?? '',
@@ -131,7 +135,12 @@ export function deliveredEmail(o: Order): MailMessage {
     text: [
       `${hi(o)}, your ${o.bike_name} was delivered. ${battery.text}`,
       '',
-      `${returns.text} The warranty runs from today: ${warranty.months} months on the main parts, ${wearParts.withinDays} days on wear parts.`,
+      damage.text,
+      '',
+      `${returns.text} Your warranty counts from delivery: ${warranty.months} months on the main parts, ${wearParts.withinDays} days on wear parts.`,
+      '',
+      `Questions? Reply to this email or write to ${contact.email}.`,
+      contact.businessName,
     ].join('\n'),
   };
 }

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, describe, test } from 'node:test';
 import {
-  battery, cancelling, contact, deliveryBooking, retention, returns, warranty, wearParts,
+  battery, cancelling, contact, damage, deliveryBooking, retention, returns, warranty, wearParts,
 } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
 import { isTeamPath } from '../src/lib/auth.ts';
@@ -158,6 +158,16 @@ describe('emails to the buyer (owner wording, 2026-12-09)', () => {
     assert.ok(m.text.includes(battery.text));
     assert.ok(m.text.includes(returns.text));
     assert.ok(m.text.includes(`${warranty.months} months on the main parts, ${wearParts.withinDays} days on wear parts`));
+  });
+
+  test('the delivered email counts the warranty from delivery, reminds of the 7-day damage rule and signs off (owner, 2026-12-10)', () => {
+    const m = deliveredEmail(paidOrder());
+    assert.doesNotMatch(m.text, /from today/, 'the team may mark it delivered days later');
+    assert.ok(m.text.includes('Your warranty counts from delivery:'));
+    assert.ok(m.text.includes(damage.text));
+    assert.equal(damage.reportWithinDays, 7);
+    assert.match(m.text, /within 7 days of delivery/);
+    assert.ok(m.text.endsWith(`Questions? Reply to this email or write to ${contact.email}.\n${contact.businessName}`));
   });
 
   test('an order without a name is greeted with just "Hi"', () => {
