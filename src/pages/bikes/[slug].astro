@@ -19,16 +19,13 @@ import { keyNumbers, specRows } from '../../lib/specs.ts';
 import { questions } from '../../lib/help.ts';
 import { loadConfig } from '../../lib/config.ts';
 import { bikeMeta, breadcrumbData, productData } from '../../lib/seo.ts';
+import { checkoutProblemText } from '../../lib/checkout.ts';
 
 const bike = products.find((p) => p.slug === Astro.params.slug);
 if (!bike) return new Response('Not found', { status: 404 });
 
 // After /api/checkout couldn't open Stripe's page (src/pages/api/checkout.ts).
-const checkoutProblems: Record<string, string> = {
-  busy: "Too many checkouts were started from here in the last hour. Please try again later, or write to us.",
-  failed: "We couldn't open the payment page just now. Nothing was charged. Please try again in a moment.",
-};
-const checkoutProblem = checkoutProblems[Astro.url.searchParams.get('checkout') ?? ''];
+const checkoutProblem = checkoutProblemText(Astro.url.searchParams.get('checkout'));
 
 const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const defaultIndex = Math.max(0, bike.colours.findIndex((c) => c.name === bike.defaultColour));

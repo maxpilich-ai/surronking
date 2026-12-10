@@ -29,6 +29,20 @@ const text = (form: FormData, name: string) => {
 };
 
 /** The bike and colour from the Buy form, only if both exist in products.ts. */
+/**
+ * The message the bike page shows after /api/checkout sent the buyer back with
+ * ?checkout=<problem>. Only these two words: anything else (e.g. "toString",
+ * "__proto__", from a made-up link) shows nothing (pre-launch audit, 2026-12-10).
+ */
+export const CHECKOUT_PROBLEMS = {
+  busy: "Too many checkouts were started from here in the last hour. Please try again later, or write to us.",
+  failed: "We couldn't open the payment page just now. Nothing was charged. Please try again in a moment.",
+} as const;
+
+export function checkoutProblemText(problem: string | null): string | undefined {
+  return problem && Object.hasOwn(CHECKOUT_PROBLEMS, problem) ? CHECKOUT_PROBLEMS[problem as keyof typeof CHECKOUT_PROBLEMS] : undefined;
+}
+
 export function readBuyForm(form: FormData): { bike: Product; colour: string } | undefined {
   const bike = products.find((p) => p.slug === text(form, 'bike'));
   const colour = bike?.colours.find((c) => c.name === text(form, 'colour'))?.name;

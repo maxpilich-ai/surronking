@@ -2,14 +2,14 @@
 // sessions, and webhook events are signed with Stripe's own test helper, so
 // the real signature check runs.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, describe, test } from 'node:test';
 import Stripe from 'stripe';
 import { battery, cancelling, delivery, shipping } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
-import { handleStripeEvent, orderEmails, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
+import { CHECKOUT_PROBLEMS, checkoutProblemText, handleStripeEvent, orderEmails, readBuyForm, sessionParams, startCheckout } from '../src/lib/checkout.ts';
 import { createRateLimiter } from '../src/lib/contact.ts';
 import { openDatabase } from '../src/lib/db.ts';
 import { OWNER_MAILBOX } from '../src/lib/mail.ts';
@@ -244,5 +244,22 @@ describe('delivery area', () => {
     assert.ok(inDeliveryArea('US', 'DC'));
     for (const state of ['AK', 'HI', 'PR', 'GU', '']) assert.ok(!inDeliveryArea('US', state), state);
     assert.ok(!inDeliveryArea('CA', 'ON'));
+  });
+});
+
+describe('the bike page message after a failed Buy (pre-launch audit, 2026-12-10)', () => {
+  test('only "busy" and "failed" show a message', () => {
+    assert.equal(checkoutProblemText('busy'), CHECKOUT_PROBLEMS.busy);
+    assert.equal(checkoutProblemText('failed'), CHECKOUT_PROBLEMS.failed);
+    for (const made of [null, '', 'toString', 'valueOf', 'constructor', '__proto__', 'hasOwnProperty', 'BUSY']) {
+      assert.equal(checkoutProblemText(made), undefined, String(made));
+    }
+  });
+
+  test('/api/checkout only ever sends the buyer back with one of those words', () => {
+    const source = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'api', 'checkout.ts'), 'utf8');
+    const used = [...source.matchAll(/back\('(\w+)'\)/g)].map((m) => m[1]);
+    assert.ok(used.length > 0, 'found the back(...) calls');
+    for (const word of used) assert.ok(Object.hasOwn(CHECKOUT_PROBLEMS, word!), word);
   });
 });
