@@ -47,7 +47,7 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   nightly backups + monthly restore test + weekly off-PC copy, run by the live service
   (`tools/jobs.ts`, `notes/2026-12-10-nightly-backups/`; owner: keep pre-deploy backups forever,
   nightly 14 days; off-PC via Google Drive for desktop on the business account, syncing
-  `OFFSITE_DIR=C:SiteDatasurronkingoffsite-copy` (set up 2026-12-10; not inside the owner's profile,
+  `OFFSITE_DIR=C:\SiteData\surronking\offsite-copy` (set up 2026-12-10; not inside the owner's profile,
   which the site account cannot write)), 3 no inline scripts + a strict
   content security policy (done 2026-12-10, `notes/2026-12-10-script-rule/`: scripts are files,
   never inlined (`astro.config.mjs`), header `script-src 'self'`; never add an inline script or
