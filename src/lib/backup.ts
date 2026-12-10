@@ -87,8 +87,19 @@ export async function makeBackup(options: { copy: BackupCopy; name: string; data
   let folder = path.join(backupDir, base);
   for (let n = 2; existsSync(folder); n++) folder = path.join(backupDir, `${base}-${n}`);
   mkdirSync(folder);
-  const target = path.join(folder, DATABASE_FILE);
+  try {
+    return await fillBackup(folder, { copy, kind, name, dataDir, source, now });
+  } catch (error) {
+    // Never leave a half-made backup behind: it has no backup.json, so it is never listed or
+    // pruned, and a nightly retry every hour would fill the disk with them (pre-launch audit).
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    throw error;
+  }
+}
 
+async function fillBackup(folder: string, o: { copy: BackupCopy; kind: BackupKind; name: string; dataDir: string; source: string; now: Date }): Promise<{ folder: string; manifest: Manifest }> {
+  const { copy, kind, name, dataDir, source, now } = o;
+  const target = path.join(folder, DATABASE_FILE);
   try {
     await backupDatabase(dataDir, target);
   } catch (error) {

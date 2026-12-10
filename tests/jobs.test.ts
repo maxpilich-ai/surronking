@@ -1,6 +1,6 @@
 // The live service's schedule (Module 13): nightly backup, off-PC copy, restore test.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -116,6 +116,22 @@ describe('restore-test leftovers', () => {
       utimesSync(other, twoHoursAgo, twoHoursAgo);
       assert.deepEqual(removeLeftoverRestoreTests(temp), [`${RESTORE_TEST_PREFIX}old`]);
       assert.deepEqual([existsSync(old), existsSync(running), existsSync(other)], [false, true, true]);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('a failed backup leaves nothing behind (pre-launch audit, 2026-12-10)', () => {
+  test('no half-made folder stays in the backup folder', async () => {
+    const temp = mkdtempSync(path.join(os.tmpdir(), 'surronking-failed-backup-'));
+    try {
+      const dataDir = path.join(temp, 'data');
+      const backupDir = path.join(temp, 'backups');
+      mkdirSync(dataDir);
+      writeFileSync(path.join(dataDir, 'surronking.db'), 'this is not a database, like a damaged file');
+      await assert.rejects(makeBackup({ copy: 'live', name: 'x', dataDir, backupDir, nightly: true }));
+      assert.deepEqual(readdirSync(backupDir), []);
     } finally {
       rmSync(temp, { recursive: true, force: true });
     }
