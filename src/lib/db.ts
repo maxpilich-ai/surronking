@@ -4,7 +4,7 @@
 // It uses Node's built-in SQLite (node:sqlite), so there is nothing to install.
 // `DatabaseSync` is the name the type labels know. Node also calls it
 // `Database`; it is the same class. Rename here once @types/node catches up.
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup } from 'node:sqlite';
 import { assertDataDirOutside, loadConfig } from './config.ts';
@@ -157,7 +157,8 @@ export const CREATE_DATABASE_FLAG = '--create-database';
 export function assertLiveDatabase(siteCopy: string, dataDir: string, args: readonly string[]): void {
   if (siteCopy !== 'live' || args.includes(CREATE_DATABASE_FLAG)) return;
   const file = path.join(dataDir, DATABASE_FILE);
-  if (existsSync(file)) return;
+  // An empty file counts as missing: SQLite would quietly start a new database in it.
+  if (existsSync(file) && statSync(file).size > 0) return;
   throw new DatabaseError(
     `The live database is missing: ${file}. The live copy never starts on a new, empty database by itself, ` +
       'because that would hide every order. To bring the data back: npm run restore -- <backup folder> --live. ' +

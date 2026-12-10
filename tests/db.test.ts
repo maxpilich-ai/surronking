@@ -1,6 +1,6 @@
 // Checks the database setup on a throwaway folder in the system's temp area.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -86,6 +86,10 @@ describe('a missing live database (pre-launch audit, 2026-12-10)', () => {
       assert.doesNotThrow(() => assertLiveDatabase('live', empty, [CREATE_DATABASE_FLAG]));
       assert.doesNotThrow(() => assertLiveDatabase('stage', empty, []));
       assert.doesNotThrow(() => assertLiveDatabase('dev', empty, []));
+      // An empty 0-byte file is not a database (second pre-launch audit, 2026-12-10).
+      writeFileSync(path.join(empty, DATABASE_FILE), '');
+      assert.throws(() => assertLiveDatabase('live', empty, []), DatabaseError, 'an empty file counts as missing');
+      rmSync(path.join(empty, DATABASE_FILE));
       openDatabase(empty).close();
       assert.doesNotThrow(() => assertLiveDatabase('live', empty, []), 'an existing database starts as before');
     } finally {
