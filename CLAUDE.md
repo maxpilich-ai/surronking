@@ -149,11 +149,14 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   alone**; `npm run backup` uses `backup()` from `node:sqlite` (`src/lib/backup.ts`). Backups go in
   `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`). Pre-deploy backups are kept
   forever, nightly ones 14 days (`retention.nightlyBackupDays`, also on the Privacy page); a
-  restore moves the replaced data to `replaced-...` there. Protecting backups from the site's
-  own account is not done yet: a first design (a SYSTEM task changing folder rights) was
-  withdrawn because the site's account could redirect it with folder links
-  (`notes/2026-12-10-pre-launch-audit-2/`). Never let a SYSTEM or administrator task change,
-  delete or follow paths in a folder the site's account can write. The live service process itself (`live-service.mjs`)
+  restore moves the replaced data to `replaced-...` there. **Backup vault** (built 2026-12-10,
+  `notes/2026-12-10-backup-vault/`, installed only when the owner runs
+  `scripts/windows/install-backup-vault.ps1` as administrator): the hourly SYSTEM task
+  `surronking-backup-vault` copies finished live backups into `VAULT_DIR` (default
+  `C:\SiteVault`), which the site's account can't open; Health reads only its `status` folder. A
+  first design (a SYSTEM task changing rights in BACKUP_DIR) was withdrawn because the site's
+  account could redirect it with folder links. Never let a SYSTEM or administrator task change,
+  delete or follow links in a folder the site's account can write. The live service process itself (`live-service.mjs`)
   only loads new code when the `surronking-live` task restarts; `npm run live -- restart`
   restarts the server only.
 
@@ -164,7 +167,7 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
 - `tests/products.test.ts` enforces the content rules. Never weaken a test to make it pass: ask.
 - The secret scan checks every file Git would publish plus the `.env.*` files, which may contain
   only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE`, `ALLOWED_HOSTS`,
-  `BEHIND_CLOUDFLARE`, `BACKUP_DIR` and `OFFSITE_DIR` (`ALLOWED_SETTINGS` in
+  `BEHIND_CLOUDFLARE`, `BACKUP_DIR`, `OFFSITE_DIR` and `VAULT_DIR` (`ALLOWED_SETTINGS` in
   `tools/secrets.ts`). It also looks for the values of environment variables with secret-looking
   names, and prints place and kind, never the value. A test needing a fake key must glue it together
   at runtime (see `tests/secrets.test.ts`).

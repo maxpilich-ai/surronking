@@ -86,6 +86,6 @@ Nothing here has been done yet. Today's fixes were released 2026-12-10 16:00 (th
     no subdomains, no preload. Check https://surronking.com and www open, then raise max-age
     later. Tightening the content security policy beyond scripts comes after launch. Way back:
     turn both off (browsers remember HSTS for its max-age, hence the short start).
-- **Backup protection:** not ready. The first design was withdrawn (see the audit 2 notes); until a
-  new one is approved, the site's account can delete backups, including the off-PC folder; a
-  deletion there syncs to Google Drive, which keeps deleted files in its bin for 30 days.
+- **Backup vault** (built 2026-12-10, `notes/2026-12-10-backup-vault/`): before go-live the owner runs
+  `scripts\windows\install-backup-vault.ps1` as administrator, then `VAULT_DIR=C:\SiteVault` goes in
+  `.env.live` and the live server restarts. Health must show "Backup vault: ok".
