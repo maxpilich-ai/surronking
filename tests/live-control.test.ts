@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
-import { isAlive, readStatus, runningService, servicePaths, writeRequest } from '../tools/live-control.ts';
+import { appendSafely, isAlive, readStatus, runningService, servicePaths, writeRequest, writeSafely } from '../tools/live-control.ts';
 
 const dataDir = mkdtempSync(path.join(os.tmpdir(), 'surronking-service-test-'));
 after(() => rmSync(dataDir, { recursive: true, force: true }));
@@ -47,5 +47,31 @@ describe('live service control files', () => {
     assert.equal(runningService(dataDir, Date.now() - 7_200_000), process.pid, 'written after the computer started');
     writeFileSync(p.lock, String(process.pid));
     assert.equal(runningService(dataDir), process.pid, 'a fresh lock with the real start time');
+  });
+});
+
+describe('the service never stops over a failed log write (pre-launch audit, 2026-12-10)', () => {
+  test('appendSafely and writeSafely report a failure instead of throwing', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'surronking-safe-'));
+    try {
+      const file = path.join(dir, 'log.txt');
+      assert.equal(appendSafely(file, 'one\n'), true);
+      assert.equal(appendSafely(file, 'two\n'), true);
+      assert.equal(readFileSync(file, 'utf8'), 'one\ntwo\n');
+      // Writing to a folder fails on every system, like a full disk or a locked file.
+      assert.equal(appendSafely(dir, 'x'), false);
+      assert.equal(writeSafely(dir, 'x'), false);
+      assert.equal(writeSafely(file, 'new'), true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('scripts/live-service.mjs writes logs and status only through them, and has a last safety net', () => {
+    const service = readFileSync(path.join(import.meta.dirname, '..', 'scripts', 'live-service.mjs'), 'utf8');
+    assert.doesNotMatch(service, /appendFileSync\(/);
+    assert.doesNotMatch(service, /writeFileSync\(paths\.status/);
+    assert.match(service, /process\.on\('uncaughtException'/);
+    assert.match(service, /process\.on\('unhandledRejection'/);
   });
 });

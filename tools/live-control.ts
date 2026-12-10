@@ -6,7 +6,7 @@
 //   service.lock  the service's own process id (only one service at a time)
 //   start-log.txt one line each time the service or the server starts or stops
 //   logs\server-YYYY-MM-DD.txt   what the server prints (kept 30 days)
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -23,6 +23,29 @@ export interface ServiceStatus {
   since: string;
   /** Why it is in this state, in plain words. */
   note?: string;
+}
+
+/**
+ * Adds text to a log file, or writes a whole file, and never throws: false if it
+ * failed. The service keeps the site running, so a full disk or a file Windows has
+ * briefly locked must cost a log line, not stop the site (pre-launch audit,
+ * 2026-12-10: before, any such error ended the service and the site with it).
+ */
+export function appendSafely(file: string, text: string | Uint8Array): boolean {
+  try {
+    appendFileSync(file, text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function writeSafely(file: string, text: string): boolean {
+  try {
+    writeFileSync(file, text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Server log files older than this are deleted by the service. */

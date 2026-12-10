@@ -21,10 +21,10 @@
 // (dist-stage build, live keys removed), to practise and test it (rule 2).
 import { execFileSync, spawn } from 'node:child_process';
 import os from 'node:os';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
-import { LOG_KEEP_DAYS, REQUESTS, runningService, servicePaths } from '../tools/live-control.ts';
+import { LOG_KEEP_DAYS, REQUESTS, appendSafely, runningService, servicePaths, writeSafely } from '../tools/live-control.ts';
 import { stageEnvironment } from '../tools/stage-env.ts';
 import { JOB_COMMAND, dueJobs, runJob, timedOutNote } from '../tools/jobs.ts';
 import { readJobs, recordJob } from '../src/lib/backup.ts';
@@ -52,7 +52,9 @@ const chicago = (date = new Date()) => {
   }).formatToParts(date).map((x) => [x.type, x.value]));
   return { day: `${p.year}-${p.month}-${p.day}`, text: `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second} ${p.timeZoneName}` };
 };
-const startLog = (line) => appendFileSync(paths.startLog, `${chicago().text}  ${line}\n`);
+// Log and status writes never throw (appendSafely, writeSafely): a full disk or a locked
+// file costs a line, never the site.
+const startLog = (line) => appendSafely(paths.startLog, `${chicago().text}  ${line}\n`);
 
 // Only one service at a time.
 const other = runningService(dataDir);
@@ -69,7 +71,7 @@ let retryTimer;
 let startedAt = 0;
 
 function setStatus(state, note) {
-  writeFileSync(paths.status, `${JSON.stringify({ state, pid: server?.pid, servicePid: process.pid, since: now(), note }, null, 2)}\n`);
+  writeSafely(paths.status, `${JSON.stringify({ state, pid: server?.pid, servicePid: process.pid, since: now(), note }, null, 2)}\n`);
 }
 
 function logFile() {
@@ -78,11 +80,13 @@ function logFile() {
 
 function removeOldLogs() {
   const cutoff = Date.now() - LOG_KEEP_DAYS * 86_400_000;
-  for (const name of readdirSync(paths.logs)) {
-    if (!/^server-\d{4}-\d{2}-\d{2}\.txt$/.test(name)) continue;
-    const file = path.join(paths.logs, name);
-    if (statSync(file).mtimeMs < cutoff) rmSync(file);
-  }
+  try {
+    for (const name of readdirSync(paths.logs)) {
+      if (!/^server-\d{4}-\d{2}-\d{2}\.txt$/.test(name)) continue;
+      const file = path.join(paths.logs, name);
+      try { if (statSync(file).mtimeMs < cutoff) rmSync(file); } catch { /* in use: next time */ }
+    }
+  } catch { /* the logs folder can't be read: next time */ }
 }
 
 function startServer(reason) {
@@ -94,7 +98,7 @@ function startServer(reason) {
   server = child;
   startedAt = Date.now();
   startLog(`server started (${reason}), process ${child.pid}; keys: ${keys}`);
-  const save = (chunk) => appendFileSync(logFile(), chunk);
+  const save = (chunk) => appendSafely(logFile(), chunk);
   child.stdout.on('data', save);
   child.stderr.on('data', save);
   child.once('spawn', () => setStatus('running', reason));
@@ -138,9 +142,14 @@ function stopServer(next) {
 
 // Requests from `npm run live`, checked every second.
 setInterval(() => {
-  if (!existsSync(paths.request)) return;
-  const request = readFileSync(paths.request, 'utf8').trim();
-  rmSync(paths.request, { force: true });
+  let request;
+  try {
+    if (!existsSync(paths.request)) return;
+    request = readFileSync(paths.request, 'utf8').trim();
+    rmSync(paths.request, { force: true });
+  } catch {
+    return; // being written or locked: read it next second
+  }
   if (!REQUESTS.includes(request)) return;
   startLog(`asked to ${request}`);
   if (request === 'stop') stopServer('stopped');
@@ -174,7 +183,7 @@ function runDueJob() {
   const started = new Date();
   startLog(`${JOB_LABEL[job]} started${testJobs ? ' (test mode, stage backups)' : ''}`);
   // Ended after JOB_TIME_LIMIT_MINUTES (tools/jobs.ts) if it gets stuck, so later jobs still run.
-  runJob(testJobs ? STAGE_TEST_COMMAND[job] : JOB_COMMAND[job], { cwd: root, env: process.env, timeLimitMs: jobTimeLimitMs, onOutput: (chunk) => appendFileSync(logFile(), chunk) })
+  runJob(testJobs ? STAGE_TEST_COMMAND[job] : JOB_COMMAND[job], { cwd: root, env: process.env, timeLimitMs: jobTimeLimitMs, onOutput: (chunk) => appendSafely(logFile(), chunk) })
     .then(({ code, output, timedOut }) => {
       const lines = output.split('\n').map((l) => l.trim()).filter(Boolean);
       const failure = lines.find((l) => l.startsWith('FAILED:'));
@@ -182,7 +191,7 @@ function runDueJob() {
       const note = timedOut ? timedOutNote(jobTimeLimitMs)
         : notSetUp ? 'not set up yet: OFFSITE_DIR is not set in .env.live'
         : code === 0 ? (lines.find((l) => l.startsWith('OK:')) ?? 'done') : (failure ?? `stopped with code ${code}`);
-      recordJob(dataDir, job, { at: started.toISOString(), ok: code === 0, note });
+      try { recordJob(dataDir, job, { at: started.toISOString(), ok: code === 0, note }); } catch (error) { startLog(`could not save the job result: ${error.message}`); }
       startLog(`${JOB_LABEL[job]} ${code === 0 ? 'ok' : notSetUp ? 'not set up' : 'FAILED'}: ${note}`);
     })
     .finally(() => { jobRunning = false; });
@@ -212,6 +221,10 @@ const quit = () => {
 };
 process.on('SIGINT', quit);
 process.on('SIGTERM', quit);
+// Last safety net: an error nothing else caught is written down and the service keeps
+// running, so the site stays up (before, it ended the service and stopped the site).
+process.on('uncaughtException', (error) => startLog(`service error, kept running: ${error?.message ?? error}`));
+process.on('unhandledRejection', (error) => startLog(`service error, kept running: ${error?.message ?? error}`));
 
 startLog(`service started for the ${copy} copy (process ${process.pid}), as user ${os.userInfo().username}, ${rights()}`);
 if (existsSync(paths.request)) rmSync(paths.request, { force: true });
