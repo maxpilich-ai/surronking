@@ -273,6 +273,17 @@ describe('team pages', () => {
     assert.equal(level('Backup'), 'ok', 'stage makes no backups of its own');
   });
 
+  test('health: low disk space needs checking, very low is a problem (pre-launch audit)', () => {
+    const gb = 1024 ** 3;
+    const disk = (freeBytes?: number) => healthChecks(db, { ...info, freeBytes }).find((l) => l.name === 'Disk space');
+    assert.equal(disk(undefined), undefined, 'no line if the system cannot say');
+    assert.equal(disk(120 * gb)?.level, 'ok');
+    assert.match(disk(120 * gb)!.text, /^120 GB free/);
+    assert.equal(disk(3.2 * gb)?.level, 'check');
+    assert.match(disk(3.2 * gb)!.text, /^3\.2 GB free/);
+    assert.equal(disk(0.4 * gb)?.level, 'problem');
+  });
+
   test('health: nightly backup, off-PC copy and restore test on live', () => {
     const now = new Date('2026-12-20T12:00:00Z');
     const live = (backup: HealthInfo['backup']): HealthInfo => ({ ...info, siteCopy: 'live', backup: { dir: '/backups', ...backup } });

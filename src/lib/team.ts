@@ -82,7 +82,17 @@ export interface HealthInfo {
   stripeProblems: string[];
   /** Live copy: BACKUP_DIR and the newest backup in it (npm run backup). */
   backup?: { dir?: string; last?: { madeAt: string; name: string }; offsiteDir?: string; jobs?: JobResults };
+  /** Free space on the drive that holds the data folder, in bytes (undefined if it couldn't be read). */
+  freeBytes?: number;
 }
+
+/**
+ * Free disk space: below DISK_CHECK_GB needs checking, below DISK_PROBLEM_GB is a problem
+ * (pre-launch audit, 2026-12-10). A full disk stops orders being saved and backups being
+ * made; the database and each backup are small, so these leave plenty of warning.
+ */
+export const DISK_CHECK_GB = 5;
+export const DISK_PROBLEM_GB = 1;
 
 /** A live backup older than this many days needs checking (owner, 2026-12-09). */
 export const BACKUP_CHECK_DAYS = 7;
@@ -160,6 +170,16 @@ export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date(
   lines.push(scriptN
     ? { name: 'Browser errors', level: 'check', text: `${scriptN} page view${scriptN === 1 ? '' : 's'} had a script error in the last 7 days: ${top(scriptErrors)}.` }
     : { name: 'Browser errors', level: 'ok', text: 'No page had a script error in the last 7 days.' });
+
+  if (info.freeBytes !== undefined) {
+    const gb = info.freeBytes / 1024 ** 3;
+    const shown = gb >= 10 ? Math.round(gb).toString() : gb.toFixed(1);
+    lines.push(gb < DISK_PROBLEM_GB
+      ? { name: 'Disk space', level: 'problem', text: `Only ${shown} GB free on the drive with the data folder. Orders and backups stop being saved when it is full: free some space.` }
+      : gb < DISK_CHECK_GB
+        ? { name: 'Disk space', level: 'check', text: `${shown} GB free on the drive with the data folder. Free some space soon.` }
+        : { name: 'Disk space', level: 'ok', text: `${shown} GB free on the drive with the data folder.` });
+  }
 
   const last = info.backup?.last;
   if (info.siteCopy !== 'live') {

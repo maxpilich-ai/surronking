@@ -1,5 +1,6 @@
 ---
 // Health (Module 11 step 2): is everything working, in one list (src/lib/team.ts).
+import { statfsSync } from 'node:fs';
 import Team from '../../layouts/Team.astro';
 import { loadConfig } from '../../lib/config.ts';
 import { getDatabase } from '../../lib/db.ts';
@@ -11,11 +12,21 @@ const account = Astro.locals.account;
 if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
 const config = loadConfig();
 const keys = stripeKeys(config.siteCopy);
+/** Free space on the data folder's drive, or undefined if the system can't say. */
+function freeBytes(dir: string): number | undefined {
+  try {
+    const s = statfsSync(dir);
+    return s.bavail * s.bsize;
+  } catch {
+    return undefined;
+  }
+}
 const lines = healthChecks(getDatabase(), {
   siteCopy: config.siteCopy,
   mailMode: config.mailMode,
   startedAt: new Date(Date.now() - process.uptime() * 1000),
   stripeProblems: keys.ok ? [] : keys.problems,
+  freeBytes: freeBytes(config.dataDir),
   backup: {
     dir: config.backupDir,
     last: config.backupDir ? listBackups(config.backupDir, 'live')[0]?.manifest : undefined,
