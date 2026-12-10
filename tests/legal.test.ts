@@ -2,6 +2,7 @@
 // the other policies.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { NIGHTLY_KEEP_DAYS } from '../src/lib/backup.ts';
 import { about, business, contact, delivery, privacy, retention, shipping, terms } from '../src/data/policies.ts';
 
 const text = (doc: { sections: readonly { heading: string; paragraphs: readonly string[] }[] }) =>
@@ -13,6 +14,14 @@ describe('privacy', () => {
     assert.equal(retention.messageYears, 2);
     assert.match(text(privacy), /Order records: 7 years/);
     assert.match(text(privacy), /Messages you send us: 2 years/);
+  });
+
+  test('names the backups, Google Drive, and what a deletion request can and cannot remove', () => {
+    const t = text(privacy);
+    assert.match(t, /Google Drive, where we keep a private backup copy of our records/);
+    assert.match(t, /Backups made before a website update are kept until we delete them; daily backups are kept 14 days\./);
+    assert.match(t, /We'll delete what we can\. Order records we must keep for tax stay for 7 years/);
+    assert.equal(NIGHTLY_KEEP_DAYS, retention.nightlyBackupDays, 'the backup code deletes nightly backups after the days the page says');
   });
 
   test('says we never sell data and set no cookies', () => {

@@ -15,12 +15,13 @@ import path from 'node:path';
 import {
   DATABASE_FILE, SCHEMA_VERSION, backupDatabase, integrityCheck, openReadOnly, rowCounts, schemaVersion, type RowCounts,
 } from './db.ts';
+import { retention } from '../data/policies.ts';
 
 export const MANIFEST_FILE = 'backup.json';
 export type BackupCopy = 'live' | 'stage';
 export type BackupKind = 'pre-deploy' | 'nightly' | 'stage';
 /** Nightly backups older than this are deleted; pre-deploy backups never are (owner, 2026-12-09). */
-export const NIGHTLY_KEEP_DAYS = 14;
+export const NIGHTLY_KEEP_DAYS: number = retention.nightlyBackupDays;
 
 export interface Manifest {
   copy: BackupCopy;

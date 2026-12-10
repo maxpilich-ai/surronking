@@ -189,6 +189,8 @@ export const retention = {
   messageYears: 2,
   /** Daily visit totals (owner, 2026-12-09). */
   visitYears: 2,
+  /** Nightly backups; backups made before a release are kept until we delete them (owner, 2026-12-09). */
+  nightlyBackupDays: 14,
 } as const;
 
 /** One section of a legal page: a heading, paragraphs, and optional links to our other pages. */
@@ -201,7 +203,7 @@ export interface LegalSection {
 const includedText = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 
 export const privacy = {
-  updated: '2026-12-09',
+  updated: '2026-12-10',
   sections: [
     {
       heading: 'What we collect',
@@ -218,7 +220,8 @@ export const privacy = {
       heading: 'Who sees it',
       paragraphs: [
         'Stripe, to take your payment.',
-        "Google (Gmail), where our email is kept, and Maton, which sends our website's email through Gmail.",
+        "Google: Gmail, where our email is kept, and Google Drive, where we keep a private backup copy of our records.",
+        "Maton, which sends our website's email through Gmail.",
         'Our supplier and the delivery carrier, to deliver your bike.',
         "Cloudflare, which carries our website's traffic and keeps it secure.",
         'We never sell or rent your information.',
@@ -237,11 +240,15 @@ export const privacy = {
       heading: 'How long we keep it',
       paragraphs: [
         `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years. Daily visit totals: ${retention.visitYears} years.`,
+        // Backups and deletion requests: owner's yes 2026-12-10 (notes/2026-12-10-pre-launch-audit-results/09-legal.md, B1 and B2).
+        `We also keep backup copies of our records, on our own computer and in a private Google Drive folder, so we can recover from a fault. Backups made before a website update are kept until we delete them; daily backups are kept ${retention.nightlyBackupDays} days.`,
       ],
     },
     {
       heading: 'Your choices',
-      paragraphs: [`Email ${contact.email} to ask what we hold about you, or to have it corrected or deleted.`],
+      paragraphs: [
+        `Email ${contact.email} to ask what we hold about you, or to have it corrected or deleted. We'll delete what we can. Order records we must keep for tax stay for ${retention.orderYears} years, and copies in our backups are removed when those backups are deleted.`,
+      ],
     },
   ] satisfies LegalSection[],
 } as const;
