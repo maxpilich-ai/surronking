@@ -8,9 +8,9 @@
       powershell -ExecutionPolicy Bypass -File scripts\windows\install-backup-vault.ps1 -Undo
 
   What it does:
-    1. Makes the vault folder (default C:\SiteVault). It is created already locked: only SYSTEM,
-       administrators and you can open it; the site's account (surronking-site) cannot, so it
-       can't read, change or delete anything in it. Only the vault's "status" folder is readable
+    1. Makes the vault folder (default C:\SiteVault). It is created already locked: only SYSTEM and
+       administrators can change it, you can read it, and the site's account (surronking-site)
+       can't open it at all, so it can't read, change or delete anything in it. Only the vault's "status" folder is readable
        by the site's account, so its Health page can show that copies are being made.
     2. Puts a copy of backup-vault.ps1 inside the vault, so no other account can change the
        script that runs with full rights.
@@ -57,8 +57,12 @@ if (-not $Source) {
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) { throw "The backup folder $Source does not exist." }
 $reparse = [IO.FileAttributes]::ReparsePoint
 if (((Get-Item -LiteralPath $Source -Force).Attributes -band $reparse) -ne 0) { throw "The backup folder $Source is a link. Stopped." }
-if ([IO.Path]::GetFullPath($Vault).StartsWith([IO.Path]::GetFullPath($Source).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
-  throw 'The vault must not be inside the backup folder.'
+$Source = [IO.Path]::GetFullPath($Source).TrimEnd('\')
+$Vault = [IO.Path]::GetFullPath($Vault).TrimEnd('\')
+# Directly on a drive (like C:\SiteVault): a folder above it that another account owns could be
+# swapped for a link (review, 2026-12-10).
+if ([IO.Path]::GetDirectoryName($Vault) -ne [IO.Path]::GetPathRoot($Vault)) {
+  throw "The vault must sit directly on a drive, like C:\SiteVault (got $Vault)."
 }
 
 $systemSid = New-Object Security.Principal.SecurityIdentifier('S-1-5-18')
@@ -70,9 +74,12 @@ function New-LockedSecurity {
   $s = New-Object Security.AccessControl.DirectorySecurity
   $s.SetAccessRuleProtection($true, $false) # nothing inherited from above
   $s.SetOwner($adminsSid)
-  foreach ($sid in @($systemSid, $adminsSid, $ownerSid)) {
+  foreach ($sid in @($systemSid, $adminsSid)) {
     $s.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
   }
+  # The owner can read and copy out, but changing anything needs "Run as administrator": a program
+  # the owner runs normally can't edit the script SYSTEM runs or delete copies (review, 2026-12-10).
+  $s.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($ownerSid, 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
   return $s
 }
 
@@ -86,6 +93,10 @@ function Assert-Locked {
   if (-not $acl.AreAccessRulesProtected) { throw "$Vault inherits rights from above. Stopped." }
   foreach ($rule in $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])) {
     if (@($systemSid, $adminsSid, $ownerSid) -notcontains $rule.IdentityReference) { throw "$Vault gives rights to $($rule.IdentityReference). Stopped." }
+    $writeRights = [Security.AccessControl.FileSystemRights]'Write, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+    if ($rule.IdentityReference -eq $ownerSid -and $rule.AccessControlType -eq 'Allow' -and ($rule.FileSystemRights -band $writeRights) -ne 0) {
+      throw "$Vault lets your own account change it; it should only read. Stopped."
+    }
   }
 }
 
@@ -107,9 +118,9 @@ if (Get-Item -LiteralPath $Vault -Force -ErrorAction SilentlyContinue) {
   if (@(Get-ChildItem -LiteralPath $Vault -Force).Count -ne 0) { throw "Something appeared in $Vault while it was made. Stopped; look at it." }
   Set-Content -LiteralPath (Join-Path $Vault $marker) -Encoding ASCII -Value @(
     'surronking.com backup vault. Copies of finished live backups, made every hour by the task',
-    "$taskName (scripts\windows\backup-vault.ps1). Only SYSTEM, administrators and the owner can open it.",
+    "$taskName (scripts\windows\backup-vault.ps1). Only SYSTEM and administrators can change it; the owner can read it.",
     'To put a copy back: copy its folder into BACKUP_DIR, then npm run restore -- <folder> --live.')
-  Write-Host "Made the vault $Vault (only SYSTEM, administrators and you can open it)."
+  Write-Host "Made the vault $Vault (only SYSTEM and administrators can change it; you can read it)."
 }
 
 foreach ($sub in @('backups', 'status', 'tools')) {
@@ -130,10 +141,11 @@ Write-Host "Copied backup-vault.ps1 into $Vault\tools (run from there)."
 
 # ---- 3. The task -------------------------------------------------------------------------
 $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$runScript`" -Source `"$Source`" -Vault `"$Vault`" -KeepNightlyDays $KeepNightlyDays"
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments
+$powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$action = New-ScheduledTaskAction -Execute $powershell -Argument $arguments
 $hourly = New-ScheduledTaskTrigger -Once -At (Get-Date).Date.AddMinutes(30) -RepetitionInterval (New-TimeSpan -Hours 1)
 $atStart = New-ScheduledTaskTrigger -AtStartup
-$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -StartWhenAvailable
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Hours 1) -MultipleInstances IgnoreNew -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 $taskPrincipal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($hourly, $atStart) -Settings $settings -Principal $taskPrincipal -Force | Out-Null
 Write-Host "Made the task $taskName (every hour and at startup, as SYSTEM)."
