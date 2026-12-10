@@ -149,15 +149,22 @@ export function listBackups(backupDir: string, copy: BackupCopy): { folder: stri
  * Deletes nightly backups older than NIGHTLY_KEEP_DAYS. Only folders named
  * nightly-... whose backup.json says kind "nightly"; pre-deploy and stage
  * backups are never touched. Returns the folders removed.
+ * A folder it may not delete is skipped: once backups are protected
+ * (scripts/windows/protect-backups.ps1), the site's account can't delete them and
+ * the protection task removes old nightly backups instead.
  */
-export function pruneNightly(backupDir: string, now = new Date()): string[] {
+export function pruneNightly(backupDir: string, now = new Date(), remove = (folder: string) => rmSync(folder, { recursive: true, force: true })): string[] {
   const cutoff = now.getTime() - NIGHTLY_KEEP_DAYS * 86_400_000;
   const removed: string[] = [];
   for (const { folder, manifest } of listBackups(backupDir, 'live')) {
     if (kindOf(manifest) !== 'nightly' || !path.basename(folder).startsWith('nightly-')) continue;
     if (Date.parse(manifest.madeAt) < cutoff) {
-      rmSync(folder, { recursive: true, force: true });
-      removed.push(folder);
+      try {
+        remove(folder);
+        removed.push(folder);
+      } catch {
+        // Protected (or in use): left for the protection task, or the next night.
+      }
     }
   }
   return removed;
@@ -179,6 +186,31 @@ export function copyOffsite(backupDir: string, offsiteDir: string, copy: BackupC
   verifyBackupFile(db);
   if (statSync(db).size !== statSync(path.join(newest.folder, DATABASE_FILE)).size) throw new BackupError(`The copy in ${target} has a different size from the backup.`);
   return { folder: target, copied: true };
+}
+
+// ---- Backup protection (scripts/windows/seal-backups.ps1 writes BACKUP_DIR/protection.json) ----
+
+export interface Protection {
+  /** When the hourly task last ran. */
+  at: string;
+  sealed: string[];
+  pruned: string[];
+  errors: string[];
+}
+export const PROTECTION_FILE = 'protection.json';
+
+/** The last result of the backup protection task, or undefined if it never ran. */
+export function readProtection(backupDir: string | undefined): Protection | undefined {
+  if (!backupDir) return undefined;
+  try {
+    const raw = JSON.parse(readFileSync(path.join(backupDir, PROTECTION_FILE), 'utf8').replace(/^\uFEFF/, '')) as Partial<Protection>;
+    if (typeof raw.at !== 'string') return undefined;
+    // PowerShell writes a one-item list as a plain value, and an empty one as null.
+    const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : v === undefined || v === null ? [] : [String(v)]);
+    return { at: raw.at, sealed: list(raw.sealed), pruned: list(raw.pruned), errors: list(raw.errors) };
+  } catch {
+    return undefined;
+  }
 }
 
 // ---- Scheduled jobs: their last results, for the Health page (DATA_DIR/service/jobs.json) ----

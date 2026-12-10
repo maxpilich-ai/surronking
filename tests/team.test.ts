@@ -19,6 +19,7 @@ import {
 import { listMessages, pruneMessages, saveMessage } from '../src/lib/messages.ts';
 import { attachSession, getOrder, markPaid, startOrder, type Order } from '../src/lib/orders.ts';
 import { healthChecks, maskEmail, orderHistory, paidOrders, unpaidOrders, type HealthInfo } from '../src/lib/team.ts';
+import type { Protection } from '../src/lib/backup.ts';
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-team-test-'));
 const db = openDatabase(scratch);
@@ -271,6 +272,18 @@ describe('team pages', () => {
     assert.match(lines.find((l) => l.name === 'Backup')!.text, /buyer-tracking/);
     assert.equal(level('Backup', healthChecks(db, { ...live, backup: { ...recent, last: { ...recent.last, madeAt: '2026-12-10T12:00:00Z' } } }, now)), 'check');
     assert.equal(level('Backup'), 'ok', 'stage makes no backups of its own');
+  });
+
+  test('health: backup protection on live: not set up or stopped needs checking, errors are a problem', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    const live = (protection?: Protection): HealthInfo => ({ ...info, siteCopy: 'live', backup: { dir: '/backups', protection } });
+    const line = (p?: Protection) => healthChecks(db, live(p), now).find((l) => l.name === 'Backup protection');
+    assert.equal(line()?.level, 'check');
+    assert.match(line()!.text, /protect-backups\.ps1/);
+    assert.equal(line({ at: '2026-12-20T11:30:00Z', sealed: [], pruned: [], errors: [] })?.level, 'ok');
+    assert.equal(line({ at: '2026-12-20T07:00:00Z', sealed: [], pruned: [], errors: [] })?.level, 'check', 'the hourly task stopped');
+    assert.equal(line({ at: '2026-12-20T11:30:00Z', sealed: [], pruned: [], errors: ['nightly-x: Access denied'] })?.level, 'problem');
+    assert.equal(healthChecks(db, info, now).find((l) => l.name === 'Backup protection'), undefined, 'not shown on stage');
   });
 
   test('health: low disk space needs checking, very low is a problem (pre-launch audit)', () => {
