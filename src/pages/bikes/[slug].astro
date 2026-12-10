@@ -35,8 +35,10 @@ const inTheBox = [...includedWithEveryBike, ...(bike.inTheBox ?? [])];
 const swatchStyle = (swatch: string[]) =>
   `background: ${swatch.length > 1 ? `linear-gradient(90deg, ${swatch[0]} 50%, ${swatch[1]} 50%)` : swatch[0]}`;
 
-// "When colour i is checked, show photo i." One rule per colour.
-const pickerCss = bike.colours.map((_, i) => `.bike-page:has(#colour-${i}:checked) .shot[data-i="${i}"] { display: block; }`).join('\n');
+// "When colour i is checked, show photo i." One rule per colour. All photos load with the page and
+// sit stacked in one place, so a new colour shows at once, with no blank moment (owner's iPhone
+// check, 2026-12-10).
+const pickerCss = bike.colours.map((_, i) => `.bike-page:has(#colour-${i}:checked) .shot[data-i="${i}"] { visibility: visible; }`).join('\n');
 
 const honest = [
   { icon: 'truck' as const, text: `${delivery.madeToOrder ? 'Made to order. ' : ''}Delivered in ${weeks}${shipping.tracked ? ', tracked,' : ''} to your door.` },
@@ -69,7 +71,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
             <figure class:list={['shot', 'stage', { 'is-default': i === defaultIndex }]} data-i={i}>
               {c.photo ? (
                 <BikePhoto photo={c.photo} alt={`${bike.name} in ${c.photo.shows}`} sizes="(min-width: 64rem) 44rem, 100vw"
-                  loading={i === defaultIndex ? 'eager' : 'lazy'} fetchpriority={i === defaultIndex ? 'high' : undefined} />
+                  loading="eager" fetchpriority={i === defaultIndex ? 'high' : undefined} decoding={i === defaultIndex ? 'async' : 'sync'} />
               ) : (
                 <div class="no-photo" role="img" aria-label={`Photo of the ${bike.name} in ${c.name} coming soon`}>Photo coming soon</div>
               )}
@@ -158,9 +160,11 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
     .layout { grid-template-columns: 3fr 2fr; gap: var(--space-6); padding-top: var(--space-6); align-items: start; }
     .gallery { position: sticky; top: var(--space-4); }
   }
-  .shot { display: none; margin: 0; }
-  .shot.is-default { display: block; }
-  .bike-page:has(.colours input:checked) .shot { display: none; }
+  /* All colours in the same grid cell; only the picked one is visible. */
+  .gallery { display: grid; }
+  .shot { grid-area: 1 / 1; margin: 0; visibility: hidden; }
+  .shot.is-default { visibility: visible; }
+  .bike-page:has(.colours input:checked) .shot { visibility: hidden; }
   .shot figcaption { margin-top: var(--space-2); }
   .no-photo { aspect-ratio: 3 / 2; display: grid; place-items: center; color: var(--color-muted); }
 

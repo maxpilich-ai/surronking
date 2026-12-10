@@ -279,3 +279,13 @@ describe('summaries that quote specs (owner, 2026-12-10, item 19)', () => {
     for (const c of bike.colours) assert.ok(bike.summary.includes(c.name), c.name);
   });
 });
+
+describe('bike page colour photos (owner, iPhone check 2026-12-10)', () => {
+  test('all colour photos load with the page and are stacked, so a new colour never shows a blank moment', () => {
+    const page = readFileSync(path.join(root, 'src', 'pages', 'bikes', '[slug].astro'), 'utf8');
+    assert.match(page, /<BikePhoto [^>]*loading="eager"/, 'every colour photo loads with the page');
+    assert.doesNotMatch(page, /loading=\{i === defaultIndex \? 'eager' : 'lazy'\}/);
+    assert.match(page, /\.shot \{ grid-area: 1 \/ 1;[^}]*visibility: hidden; \}/, 'stacked in one place, hidden ones still loaded and laid out');
+    assert.doesNotMatch(page, /\.shot[^{]*\{[^}]*display: none/, 'never display: none (that stops a lazy photo loading)');
+  });
+});

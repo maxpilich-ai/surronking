@@ -10,9 +10,11 @@ interface Props {
   sizes: string;
   loading?: 'eager' | 'lazy';
   fetchpriority?: 'high';
+  /** 'sync' draws the photo in the same moment it is shown (the bike page's other colours). */
+  decoding?: 'async' | 'sync';
 }
-const { photo, alt, sizes, loading = 'lazy', fetchpriority } = Astro.props;
+const { photo, alt, sizes, loading = 'lazy', fetchpriority, decoding = 'async' } = Astro.props;
 const srcset = photo.small ? `${photo.small} 800w, ${photo.src} ${photo.width}w` : undefined;
 ---
 <img src={photo.src} srcset={srcset} sizes={srcset ? sizes : undefined} width={photo.width} height={photo.height}
-  alt={alt} loading={loading} fetchpriority={fetchpriority} decoding="async" />
+  alt={alt} loading={loading} fetchpriority={fetchpriority} decoding={decoding} />
