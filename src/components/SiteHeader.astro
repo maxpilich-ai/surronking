@@ -18,10 +18,11 @@ import { contact } from '../data/policies.ts';
 
 <style>
   .site-header { border-bottom: var(--border); background: var(--color-page); }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--space-7); }
+  /* Wraps onto a second line when text is enlarged (200% on a phone), instead of making the page scroll sideways (pre-launch audit, 2026-12-10). */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--space-7); }
   .wordmark { color: var(--color-ink); text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--text-lead); letter-spacing: -0.01em; }
   .wordmark:hover { color: var(--color-ink); }
-  ul { display: flex; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+  ul { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
   nav a { display: inline-flex; align-items: center; min-height: var(--control-height); padding-inline: var(--space-2); color: var(--color-ink); text-decoration: none; }
   nav a:hover { color: var(--color-accent); }
 </style>
