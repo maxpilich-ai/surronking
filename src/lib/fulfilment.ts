@@ -233,8 +233,10 @@ export function cancelStage(o: Order, now = new Date()): string {
   if (o.outside_area === 1) return `Outside the delivery area: cancel and refund in full (${formatUsd(o.amount_cents / 100)}).`;
   const ordered = Date.parse(o.paid_at ?? o.created_at);
   const price = o.amount_cents / 100;
+  // The Terms promise a full refund when the supplier can't fill it (policies.ts supplierCantFill).
+  const supplier = ` If the supplier can't fill it and the buyer doesn't want a different bike: refund in full (${formatUsd(price)}).`;
   if (now.getTime() - ordered < cancelling.windowHours * 3_600_000) {
-    return `Within ${cancelling.windowHours} hours of ordering: refund the price minus $${cancelling.earlyFeeUsd} (${formatUsd(price - cancelling.earlyFeeUsd)}).`;
+    return `Within ${cancelling.windowHours} hours of ordering: refund the price minus $${cancelling.earlyFeeUsd} (${formatUsd(price - cancelling.earlyFeeUsd)}).${supplier}`;
   }
-  return `After ${cancelling.windowHours} hours, before shipping: refund the price minus $${cancelling.lateFeeUsd} (${formatUsd(price - cancelling.lateFeeUsd)}).`;
+  return `After ${cancelling.windowHours} hours, before shipping: refund the price minus $${cancelling.lateFeeUsd} (${formatUsd(price - cancelling.lateFeeUsd)}).${supplier}`;
 }

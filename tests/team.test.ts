@@ -211,6 +211,8 @@ describe('cancelling numbers (policies.ts cancelling)', () => {
     assert.ok(early.includes(`minus $${cancelling.earlyFeeUsd}`) && early.includes(money(price - cancelling.earlyFeeUsd)), early);
     const late = cancelStage(o, new Date(paidAt + (cancelling.windowHours * 3600 + 60) * 1000));
     assert.ok(late.includes(`minus $${cancelling.lateFeeUsd}`) && late.includes(money(price - cancelling.lateFeeUsd)), late);
+    // The Terms' promise when the supplier can't fill it (owner's item 6, 2026-12-10).
+    for (const line of [early, late]) assert.ok(line.includes(`If the supplier can't fill it and the buyer doesn't want a different bike: refund in full (${money(price)}).`), line);
     move(o, 'paid', 'sent_to_supplier');
     move(o, 'sent_to_supplier', 'shipped', { tracking: TRACK });
     assert.match(cancelStage(getOrder(db, o.id)!), /can't be cancelled/);

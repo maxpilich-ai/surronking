@@ -137,6 +137,11 @@ export const returns = {
 const CANCEL_WINDOW_HOURS = 24;
 const CANCEL_EARLY_FEE_USD = 50;
 const CANCEL_LATE_FEE_USD = 300;
+/** When the supplier can't fill an order (Terms; the team page's cancel helper says the same). */
+export const supplierCantFill = {
+  text: "If our supplier can't fill your order, we'll contact you and offer a different bike. If you don't want one, we'll cancel your order and refund you in full.",
+} as const;
+
 export const cancelling = {
   windowHours: CANCEL_WINDOW_HOURS,
   earlyFeeUsd: CANCEL_EARLY_FEE_USD,
@@ -272,7 +277,7 @@ export const terms = {
       paragraphs: [
         'Your order is confirmed once your payment goes through.',
         delivery.madeToOrderText,
-        "If our supplier can't fill your order, we'll contact you and offer a different bike. If you don't want one, we'll cancel your order and refund you in full.",
+        supplierCantFill.text,
       ],
     },
     {
