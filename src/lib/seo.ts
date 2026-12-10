@@ -107,11 +107,19 @@ export function organizationData(origin: string) {
   ];
 }
 
+/** Days from the order to delivery, from policies.ts (6 to 8 weeks). */
+export const deliveryDays = { min: delivery.minWeeks * 7, max: delivery.maxWeeks * 7 } as const;
+
 /**
- * One bike. Availability is MadeToOrder (never InStock: we order each bike after
- * the sale). No delivery time: Google only takes "handling" plus "transit" days and
- * we only know the total, so it is left out rather than guessed. Free shipping to
- * the states in policies.ts.
+ * One bike (owner, 2026-12-09, after Google's Rich Results Test):
+ * - availability BackOrder: Google doesn't accept MadeToOrder, and we never say
+ *   InStock (each bike is ordered from the supplier after the sale).
+ * - Delivery time: Google takes it in two parts that it adds up, handling (order
+ *   until the bike leaves) plus transit. We only know the total, 6 to 8 weeks from
+ *   the order, so the whole total is handling and transit is 0: the sum Google
+ *   shows is exactly our total.
+ * - No aggregateRating or review: we have no reviews yet, and never invent them.
+ * - Free shipping to the states in policies.ts.
  */
 export function productData(p: Product, origin: string) {
   const images = [...new Set(p.colours.flatMap((c) => (c.photo ? [`${origin}${c.photo.src}`] : [])))];
@@ -128,13 +136,18 @@ export function productData(p: Product, origin: string) {
       url: `${origin}/bikes/${p.slug}`,
       price: p.priceUsd.toFixed(2),
       priceCurrency: 'USD',
-      availability: 'https://schema.org/MadeToOrder',
+      availability: 'https://schema.org/BackOrder',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': STORE_ID(origin), '@type': 'OnlineStore', name: store },
       shippingDetails: {
         '@type': 'OfferShippingDetails',
         shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'USD' },
         shippingDestination: shipping.states.map((s) => ({ '@type': 'DefinedRegion', addressCountry: 'US', addressRegion: s })),
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: { '@type': 'QuantitativeValue', minValue: deliveryDays.min, maxValue: deliveryDays.max, unitCode: 'DAY' },
+          transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+        },
       },
       hasMerchantReturnPolicy: returnPolicy(),
     },

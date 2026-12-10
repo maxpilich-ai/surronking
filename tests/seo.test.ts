@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { brand, products } from '../src/data/products.ts';
-import { about, contact, returns, shipping } from '../src/data/policies.ts';
+import { about, contact, delivery, returns, shipping } from '../src/data/policies.ts';
 import { formatUsd } from '../src/lib/format.ts';
 import { helpGroups } from '../src/lib/help.ts';
 import {
@@ -59,15 +59,19 @@ describe('titles and descriptions', () => {
 describe('structured data', () => {
   const origin = 'https://example.test';
 
-  test('each bike: name, price and currency from products.ts, made to order (never in stock), free shipping to our states only', () => {
+  test('each bike: name, price and currency from products.ts, back order (never in stock), 6 to 8 weeks to delivery, free shipping to our states only, no ratings', () => {
     for (const b of products) {
       const d = productData(b, origin);
       assert.equal(d.name, b.name);
       assert.equal(d.brand.name, brand);
       assert.equal(Number(d.offers.price), b.priceUsd);
       assert.equal(d.offers.priceCurrency, 'USD');
-      assert.equal(d.offers.availability, 'https://schema.org/MadeToOrder');
-      assert.doesNotMatch(JSON.stringify(d), /InStock/);
+      assert.equal(d.offers.availability, 'https://schema.org/BackOrder');
+      assert.doesNotMatch(JSON.stringify(d), /InStock|MadeToOrder|aggregateRating|"review"/);
+      const time = d.offers.shippingDetails.deliveryTime;
+      assert.equal(time.handlingTime.minValue + time.transitTime.minValue, delivery.minWeeks * 7);
+      assert.equal(time.handlingTime.maxValue + time.transitTime.maxValue, delivery.maxWeeks * 7);
+      assert.equal(time.handlingTime.unitCode, 'DAY');
       assert.equal(d.offers.shippingDetails.shippingRate.value, 0);
       assert.deepEqual(d.offers.shippingDetails.shippingDestination.map((r) => r.addressRegion), [...shipping.states]);
       assert.equal(d.offers.hasMerchantReturnPolicy.merchantReturnDays, returns.withinDays);

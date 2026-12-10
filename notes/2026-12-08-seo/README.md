@@ -90,13 +90,28 @@ answer; private pages carry noindex; a made-up address answers 404. Nothing publ
 
 - **Go-live (Module 12):** in Search Console and Bing, submit `https://surronking.com/sitemap.xml`;
   use URL inspection on the home page and each bike page and request indexing.
-- **Rich Results Test** on a bike page (by URL after go-live, or by pasting the page's code now):
-  confirm Google accepts `MadeToOrder`; if not, ask the owner before changing it.
+- ~~Rich Results Test~~ done 2026-12-09 (below). Run it again by URL after go-live.
 - **Weekly look** (handbook prompt) once Search Console has data.
 - **Guides** (handbook "Content that earns visits"): only with facts from sources read and the
   owner's say.
 - 2026-12-09: **No Google Analytics** (owner): visits are counted by the site itself in Module 11,
   so the Privacy page's "no analytics or trackers" stays true.
 - 2026-12-09: the Rich Results Test now asks for a signed-in Google account before testing pasted
-  code ("Something went wrong. Log in and try again" in a headless browser), so the owner runs it
-  herself on the Hyper Bee page's structured data.
+  code ("Something went wrong. Log in and try again" in a headless browser), so the owner runs
+  it on the Hyper Bee page's structured data.
+
+## Rich Results Test result and changes (owner, 2026-12-09)
+
+The owner pasted the Hyper Bee page's structured data into Google's Rich Results Test: valid, no
+errors, three optional warnings. Owner's decisions:
+
+1. Google doesn't accept `MadeToOrder`: every bike now says `BackOrder` (never `InStock`).
+   Google's list (merchant listing docs, read 2026-12-09): BackOrder, Discontinued, InStock,
+   InStoreOnly, LimitedAvailability, OnlineOnly, OutOfStock, PreOrder, PreSale, SoldOut.
+2. Delivery time added to `shippingDetails`, from `delivery.minWeeks`/`maxWeeks`: 42 to 56 days.
+   Google takes it as handling plus transit, which it adds up, and has no field for a total. We
+   only know the total, so all of it is `handlingTime` (42 to 56 days) and `transitTime` is 0: the
+   sum is exactly our 6 to 8 weeks. If the supplier ever gives the two parts, split it.
+3. No `aggregateRating` or `review` (optional for Google): we have no reviews yet. A test fails if
+   either appears.
+
