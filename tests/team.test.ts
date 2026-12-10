@@ -337,3 +337,11 @@ describe('team pages', () => {
     assert.equal(level('Email sending'), 'ok');
   });
 });
+
+describe('team tap targets (owner, 2026-12-10, item 27)', () => {
+  test('row summaries and the email/phone links are at least 24 px tall', () => {
+    const css = readFileSync(path.join(import.meta.dirname, '..', 'src', 'styles', 'team.css'), 'utf8');
+    assert.match(css, /\.records details summary \{[^}]*min-height: var\(--space-4\)/);
+    assert.match(css, /\.facts dd > a \{[^}]*min-height: var\(--space-4\)/);
+  });
+});

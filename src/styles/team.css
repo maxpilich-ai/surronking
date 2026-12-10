@@ -20,7 +20,8 @@
 .records > li > * + * { margin-top: var(--space-1); }
 .record-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
 .record-top a { font-weight: var(--weight-semibold); }
-.records details summary { cursor: pointer; color: var(--color-ink-soft); }
+/* At least 24 px tall, so a row is easy to tap (WCAG 2.5.8; second pre-launch audit). */
+.records details summary { cursor: pointer; color: var(--color-ink-soft); min-height: var(--space-4); padding-block: var(--space-1); }
 .wrap { overflow-wrap: anywhere; }
 
 .team-section + .team-section { margin-top: var(--space-6); }
@@ -30,6 +31,7 @@
 .facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0; }
 .facts dt { color: var(--color-muted); font-size: var(--text-small); }
 .facts dd { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.facts dd > a { display: inline-flex; align-items: center; min-height: var(--space-4); }
 @media (min-width: 48rem) {
   .facts { grid-template-columns: 12rem minmax(0, 1fr); }
   .facts dd { margin-bottom: 0; }
