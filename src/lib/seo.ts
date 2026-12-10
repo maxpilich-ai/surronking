@@ -62,7 +62,8 @@ export const publicPages: PageMeta[] = [
     `Returns within ${returns.withinDays} days of delivery, a ${warranty.months}-month warranty on the main parts, damage in shipping and cancelling an order.`),
   page('/help', 'Help',
     `Answers about ordering, delivery, returns and the warranty at ${store}: how to order, where we deliver and how long it takes.`),
-  page('/about', 'About us', `${about.owner} ${about.independentText}`),
+  // The owner's sentence only (2026-12-10): with the independent-seller line it passed 160 characters.
+  page('/about', 'About us', about.owner),
   page('/contact', 'Contact us', `Questions about a bike or an order? Write to ${store}. ${contact.replyText}`),
   page('/privacy', 'Privacy', `What ${store} collects when you order or write to us, why, who sees it and how long it is kept.`),
   page('/terms', 'Terms', `The terms for buying a bike from ${store}: prices, orders, delivery, returns, the warranty and riding safely.`),

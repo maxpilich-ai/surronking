@@ -1,6 +1,7 @@
 // Facts that apply to every order. Pages read them from here, never typed by hand.
 // Started in step 2 with the owner's decisions of 2026-12-04; step 7 adds the
 // shipping, returns, privacy and terms pages.
+import { brand } from './products.ts';
 
 export const pricing = {
   /** The price shown includes tax. (Owner, C1.) */
@@ -85,8 +86,11 @@ export const includedWithEveryBike = ['A small maintenance kit'] as const;
  * the Surron logo as its logo (Surron has its own US dealers). (Owner, 2026-12-05.)
  */
 export const about = {
-  /** Owner, 2026-12-08: the site says "we", never "I". */
-  owner: "We're Surron King, a small independent shop. Max runs it and rides a Surron Ultra Bee.",
+  /**
+   * Owner, 2026-12-08: the site says "we", never "I". Owner, 2026-12-10: no personal name here
+   * (the legal name stays only in the Terms text, from `business.owner`).
+   */
+  owner: `We're Surron King, a small independent shop run by riders. We ride a ${brand} Ultra Bee ourselves, so we know these bikes firsthand.`,
   independentSeller: true,
   /** Shown in every page footer. Follows from the owner's rule above. */
   independentText: 'Surron King is an independent seller, not a Surron dealer.',

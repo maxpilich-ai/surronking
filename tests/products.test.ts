@@ -175,6 +175,15 @@ describe('policies.ts', () => {
     assert.doesNotMatch(shipping.assembly, /double-boxed|ready to ride/i);
   });
 
+  test("the owner's personal name is only in the legal text, never on About or Help (owner, 2026-12-10)", () => {
+    const [first, ...rest] = policies.business.owner.split(' ');
+    for (const name of [first, rest.join(' ')].filter(Boolean)) {
+      assert.ok(!new RegExp(`\\b${name}\\b`).test(about.owner), `About text names "${name}"`);
+      assert.ok(!new RegExp(`\\b${name}\\b`).test(about.independentText), `footer text names "${name}"`);
+    }
+    assert.ok(policies.terms.sections[0]?.paragraphs[0]?.includes(policies.business.owner), 'the legal name stays in the Terms');
+  });
+
   test('never call Surron King a Surron dealer or authorized seller (owner, 2026-12-05)', () => {
     const texts = [about.owner, ...products.flatMap((p) => [p.name, p.summary, ...p.features, ...(p.inTheBox ?? [])])];
     for (const text of texts) assert.doesNotMatch(text, /\b(dealer|dealership|authori[sz]ed)\b/i, `"${text}"`);
