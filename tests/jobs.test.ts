@@ -1,10 +1,10 @@
 // The live service's schedule (Module 13): nightly backup, off-PC copy, restore test.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
-import { NIGHTLY_KEEP_DAYS, listBackups, makeBackup, pruneNightly, copyOffsite, readJobs, readProtection, recordJob } from '../src/lib/backup.ts';
+import { listBackups, makeBackup, pruneNightly, copyOffsite, readJobs, recordJob } from '../src/lib/backup.ts';
 import { openDatabase } from '../src/lib/db.ts';
 import { RESTORE_TEST_PREFIX, chicago, dueJobs, removeLeftoverRestoreTests, runJob, timedOutNote } from '../tools/jobs.ts';
 
@@ -59,15 +59,6 @@ describe('nightly backups, retention and the off-PC copy', () => {
     assert.deepEqual(removed.map((f) => path.basename(f)), ['nightly-2026-11-01-0300']);
     const left = listBackups(backupDir, 'live').map((b) => path.basename(b.folder)).sort();
     assert.deepEqual(left, ['nightly-2026-12-05-0300', 'pre-deploy-2026-10-01-0400-old-release']);
-  });
-
-  test('a nightly backup it may not delete (protected) is skipped, and the job still succeeds', async () => {
-    const day = (d: string) => new Date(`${d}T09:00:00Z`);
-    const dir = path.join(scratch, 'protected-backups');
-    await makeBackup({ copy: 'live', name: 'x', nightly: true, dataDir, backupDir: dir, now: day('2026-11-02') });
-    const denied = () => { throw Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' }); };
-    assert.deepEqual(pruneNightly(dir, day('2026-12-10'), denied), []);
-    assert.equal(listBackups(dir, 'live').length, 1, 'still there, nothing thrown');
   });
 
   test('copies the newest backup off the PC once, checked, and refuses a missing folder', () => {
@@ -143,45 +134,6 @@ describe('a failed backup leaves nothing behind (pre-launch audit, 2026-12-10)',
       assert.deepEqual(readdirSync(backupDir), []);
     } finally {
       rmSync(temp, { recursive: true, force: true });
-    }
-  });
-});
-
-describe('backup protection (scripts/windows/seal-backups.ps1, pre-launch audit 2026-12-10)', () => {
-  const root = path.join(import.meta.dirname, '..');
-  const seal = readFileSync(path.join(root, 'scripts', 'windows', 'seal-backups.ps1'), 'utf8');
-  const install = readFileSync(path.join(root, 'scripts', 'windows', 'protect-backups.ps1'), 'utf8');
-
-  test('the protection task deletes nightly backups after the same number of days as the site and the Privacy page', () => {
-    const pattern = /'(nightlyBackupDays:\\s\*\(\\d\+\))'/.exec(seal)?.[1];
-    assert.ok(pattern, 'seal-backups.ps1 reads nightlyBackupDays from policies.ts');
-    const policies = readFileSync(path.join(root, 'src', 'data', 'policies.ts'), 'utf8');
-    assert.equal(Number(new RegExp(pattern!).exec(policies)?.[1]), NIGHTLY_KEEP_DAYS);
-  });
-
-  test('it only ever deletes live nightly backups', () => {
-    assert.match(seal, /-Filter 'nightly-\*'/);
-    assert.match(seal, /"kind":\\s\*"nightly"/);
-    assert.match(seal, /"copy":\\s\*"live"/);
-    assert.equal((seal.match(/Remove-Item/g) ?? []).length, 1, 'one place deletes, the nightly pruning');
-  });
-
-  test('the installer checks as the site account and undoes everything if a check fails', () => {
-    assert.match(install, /-LogonType S4U/);
-    assert.match(install, /catch \{[\s\S]*Undo-Protection/);
-    assert.match(install, /FAIL\*/);
-  });
-
-  test('the Health page reads what the task writes, also as PowerShell writes it', () => {
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'surronking-protection-'));
-    try {
-      assert.equal(readProtection(dir), undefined, 'never ran');
-      writeFileSync(path.join(dir, 'protection.json'), '\uFEFF{"at":"2026-12-10T20:40:20Z","sealed":["nightly-x"],"pruned":[],"errors":"one problem"}\n');
-      assert.deepEqual(readProtection(dir), { at: '2026-12-10T20:40:20Z', sealed: ['nightly-x'], pruned: [], errors: ['one problem'] });
-      writeFileSync(path.join(dir, 'protection.json'), 'not json');
-      assert.equal(readProtection(dir), undefined);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

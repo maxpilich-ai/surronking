@@ -4,7 +4,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { checkDatabase } from './db.ts';
 import type { Order } from './orders.ts';
-import type { JobResults, Protection } from './backup.ts';
+import type { JobResults } from './backup.ts';
 import { SLOW_MS, dayOf, daysBefore, totals } from './visits.ts';
 
 /** The owner's time zone (Minnesota, policies.ts business.state): every time on the team pages. */
@@ -81,7 +81,7 @@ export interface HealthInfo {
   /** Problems with the Stripe keys (variable names only), empty when fine. */
   stripeProblems: string[];
   /** Live copy: BACKUP_DIR and the newest backup in it (npm run backup). */
-  backup?: { dir?: string; last?: { madeAt: string; name: string }; offsiteDir?: string; jobs?: JobResults; protection?: Protection };
+  backup?: { dir?: string; last?: { madeAt: string; name: string }; offsiteDir?: string; jobs?: JobResults };
   /** Free space on the drive that holds the data folder, in bytes (undefined if it couldn't be read). */
   freeBytes?: number;
 }
@@ -103,11 +103,6 @@ export const BACKUP_CHECK_DAYS = 7;
  */
 export const NIGHTLY_CHECK_HOURS = 30;
 export const NIGHTLY_PROBLEM_DAYS = 3;
-/**
- * The hourly backup protection (scripts/windows/protect-backups.ps1) needs checking when its
- * last run is older than this: the task may have stopped, so new backups stay unprotected.
- */
-export const PROTECTION_CHECK_HOURS = 3;
 /** The weekly off-PC copy needs checking after this many days without a good one. */
 export const OFFSITE_CHECK_DAYS = 8;
 /** The monthly restore test needs checking after this many days without a good one. */
@@ -231,16 +226,6 @@ function jobLines(backup: NonNullable<HealthInfo['backup']>, now: Date): HealthL
     lines.push({ name: 'Off-PC copy', level: 'problem', text: `The last try failed ${teamTime(off.at)}: ${off.note}` });
   } else {
     lines.push({ name: 'Off-PC copy', level: days(off.at) > OFFSITE_CHECK_DAYS ? 'check' : 'ok', text: `Last one ${teamTime(off.at)}.` });
-  }
-  const guard = backup.protection;
-  if (!guard) {
-    lines.push({ name: 'Backup protection', level: 'check', text: "Not set up: the site's own account could still delete backups. Run scripts\\windows\\protect-backups.ps1 as administrator." });
-  } else if (guard.errors.length) {
-    lines.push({ name: 'Backup protection', level: 'problem', text: `The last run (${teamTime(guard.at)}) had problems: ${guard.errors.join('; ')}` });
-  } else if ((now.getTime() - Date.parse(guard.at)) / 3_600_000 > PROTECTION_CHECK_HOURS) {
-    lines.push({ name: 'Backup protection', level: 'check', text: `Last run ${teamTime(guard.at)}: the hourly task "surronking-protect-backups" may have stopped.` });
-  } else {
-    lines.push({ name: 'Backup protection', level: 'ok', text: `Finished backups are read-only for the site's account. Last check ${teamTime(guard.at)}.` });
   }
   const test = jobs.restoreTest;
   if (!test) {

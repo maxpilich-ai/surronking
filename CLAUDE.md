@@ -149,9 +149,11 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   alone**; `npm run backup` uses `backup()` from `node:sqlite` (`src/lib/backup.ts`). Backups go in
   `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`). Pre-deploy backups are kept
   forever, nightly ones 14 days (`retention.nightlyBackupDays`, also on the Privacy page); a
-  restore moves the replaced data to `replaced-...` there. `scripts/windows/protect-backups.ps1`
-  (owner, as administrator) makes finished backups read-only for the site's account
-  (`notes/2026-12-10-protect-backups/`). The live service process itself (`live-service.mjs`)
+  restore moves the replaced data to `replaced-...` there. Protecting backups from the site's
+  own account is not done yet: a first design (a SYSTEM task changing folder rights) was
+  withdrawn because the site's account could redirect it with folder links
+  (`notes/2026-12-10-pre-launch-audit-2/`). Never let a SYSTEM or administrator task change,
+  delete or follow paths in a folder the site's account can write. The live service process itself (`live-service.mjs`)
   only loads new code when the `surronking-live` task restarts; `npm run live -- restart`
   restarts the server only.
 
