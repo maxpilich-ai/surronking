@@ -52,3 +52,11 @@ describe('terms', () => {
     for (const part of [/off-road/, /follow the laws/, /protective gear/, /rider is responsible/]) assert.match(riding, part);
   });
 });
+
+describe('the Returns page lead (owner, 2026-12-10, item 18)', () => {
+  test('says the 12-month warranty is on the main parts (wear parts have 30 days)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const page = readFileSync(new URL('../src/pages/returns.astro', import.meta.url), 'utf8');
+    assert.match(page, /-month limited warranty on the main parts\.`\}/);
+  });
+});
