@@ -59,6 +59,8 @@ the last try failed; "check" when none yet, not set up, or older than 8 days (co
 
 ## Takes effect
 
-The live service reads its code when it starts. These jobs start running on live after the next
-start of the live service: the owner's PC-restart test, or `npm run live -- restart` with the
-owner's yes.
+The live service reads its own code when it starts. `npm run live -- stop|start|restart` restart
+only the server inside it, not the service, so they do not load these jobs. The jobs start on
+live at the next start of the service itself: the owner's PC-restart test (or ending and running
+the `surronking-live` task, which needs an admin window). Released 2026-12-10 01:14 (site code
+live; jobs waiting for that restart).
