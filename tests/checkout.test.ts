@@ -263,3 +263,14 @@ describe('the bike page message after a failed Buy (pre-launch audit, 2026-12-10
     for (const word of used) assert.ok(Object.hasOwn(CHECKOUT_PROBLEMS, word!), word);
   });
 });
+
+describe('the temporary /checkout page (pre-launch audit, 2026-12-10)', () => {
+  test('reads only a small Buy form, like /contact and /team/login', () => {
+    const source = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'checkout.astro'), 'utf8');
+    assert.match(source, /BUY_FORM_MAX_BYTES = 2048;/);
+    assert.match(source, /Astro\.response\.status = 413;/);
+    // The size check comes before the only place the form is read.
+    assert.ok(source.indexOf('length <= BUY_FORM_MAX_BYTES') < source.indexOf('Astro.request.formData()'));
+    assert.equal(source.split('Astro.request.formData()').length, 2, 'read in one place only');
+  });
+});

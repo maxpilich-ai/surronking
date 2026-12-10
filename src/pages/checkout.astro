@@ -14,7 +14,14 @@ import { includedNote } from '../lib/help.ts';
 let bikeName = '';
 let colourName = '';
 let price = '';
-if (Astro.request.method === 'POST') {
+// The Buy form is two short fields: anything bigger, or not a form, is not read at all
+// (like /contact and /team/login; pre-launch audit, 2026-12-10).
+const BUY_FORM_MAX_BYTES = 2048;
+const type = Astro.request.headers.get('content-type') ?? '';
+const length = Number(Astro.request.headers.get('content-length') ?? NaN);
+if (Astro.request.method === 'POST' && !(/^application\/x-www-form-urlencoded/i.test(type) && length <= BUY_FORM_MAX_BYTES)) {
+  Astro.response.status = 413;
+} else if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const bike = products.find((p) => p.slug === form.get('bike'));
   const colour = bike?.colours.find((c) => c.name === form.get('colour'));
