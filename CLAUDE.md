@@ -142,7 +142,9 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   transaction. **Never edit, remove or reorder a committed entry; add new ones at the end.** A
   database newer than the code is refused, never touched.
 - `src/start.ts` creates or upgrades the database before the server starts; the site then shares one
-  connection from `getDatabase()`.
+  connection from `getDatabase()`. **The live copy never creates a new one by itself**: if its
+  database is missing it refuses to start (`assertLiveDatabase`); bring data back with `npm run
+  restore`, or for a brand-new shop only, `npm start -- --create-database`.
 - WAL mode: `surronking.db-wal` and `-shm` sit next to it. **Never back up by copying the `.db` file
   alone**; `npm run backup` uses `backup()` from `node:sqlite` (`src/lib/backup.ts`). Backups go in
   `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`), are never deleted (owner: keep

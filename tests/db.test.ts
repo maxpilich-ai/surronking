@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { DATABASE_FILE, DatabaseError, SCHEMA_VERSION, checkDatabase, openDatabase, pruneMailLog, schemaVersion } from '../src/lib/db.ts';
+import { CREATE_DATABASE_FLAG, DATABASE_FILE, DatabaseError, SCHEMA_VERSION, assertLiveDatabase, checkDatabase, openDatabase, pruneMailLog, schemaVersion } from '../src/lib/db.ts';
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-db-test-'));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -74,5 +74,22 @@ describe('pruneMailLog', () => {
     for (const years of [0, -1, 1.5, Number.NaN]) assert.throws(() => pruneMailLog(db, years), DatabaseError);
     assert.equal((db.prepare('SELECT COUNT(*) AS n FROM mail_log').get() as { n: number }).n, 1);
     db.close();
+  });
+});
+
+describe('a missing live database (pre-launch audit, 2026-12-10)', () => {
+  test('live refuses to start without its database, unless told to create one; stage and dev may create theirs', () => {
+    const empty = mkdtempSync(path.join(os.tmpdir(), 'surronking-missing-'));
+    try {
+      assert.throws(() => assertLiveDatabase('live', empty, []), (e: Error) => e instanceof DatabaseError && /live database is missing/.test(e.message) && /npm run restore/.test(e.message));
+      assert.throws(() => assertLiveDatabase('live', path.join(empty, 'not-there'), []), DatabaseError);
+      assert.doesNotThrow(() => assertLiveDatabase('live', empty, [CREATE_DATABASE_FLAG]));
+      assert.doesNotThrow(() => assertLiveDatabase('stage', empty, []));
+      assert.doesNotThrow(() => assertLiveDatabase('dev', empty, []));
+      openDatabase(empty).close();
+      assert.doesNotThrow(() => assertLiveDatabase('live', empty, []), 'an existing database starts as before');
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
   });
 });

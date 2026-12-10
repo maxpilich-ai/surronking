@@ -4,7 +4,7 @@
 // It uses Node's built-in SQLite (node:sqlite), so there is nothing to install.
 // `DatabaseSync` is the name the type labels know. Node also calls it
 // `Database`; it is the same class. Rename here once @types/node catches up.
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, backup } from 'node:sqlite';
 import { assertDataDirOutside, loadConfig } from './config.ts';
@@ -142,6 +142,28 @@ const migrations: string[] = [
 export const SCHEMA_VERSION = migrations.length;
 
 export class DatabaseError extends Error {}
+
+/** `npm start -- --create-database`: the one way to let the live copy start on a new, empty database. */
+export const CREATE_DATABASE_FLAG = '--create-database';
+
+/**
+ * The live copy never makes itself a new, empty database. If its database is missing
+ * (data folder deleted, emptied or not mounted), starting would quietly open an empty
+ * shop: every order gone from the team pages, Health saying OK, and after 14 days the
+ * last nightly backups of the real data deleted (pre-launch audit, 2026-12-10). So it
+ * refuses, unless started once with CREATE_DATABASE_FLAG for a brand-new shop.
+ * Stage and dev make theirs as needed.
+ */
+export function assertLiveDatabase(siteCopy: string, dataDir: string, args: readonly string[]): void {
+  if (siteCopy !== 'live' || args.includes(CREATE_DATABASE_FLAG)) return;
+  const file = path.join(dataDir, DATABASE_FILE);
+  if (existsSync(file)) return;
+  throw new DatabaseError(
+    `The live database is missing: ${file}. The live copy never starts on a new, empty database by itself, ` +
+      'because that would hide every order. To bring the data back: npm run restore -- <backup folder> --live. ' +
+      `Only for a brand-new shop with no orders yet: npm start -- ${CREATE_DATABASE_FLAG}`,
+  );
+}
 
 /** Opens (and if needed creates and upgrades) the database in dataDir. */
 export function openDatabase(dataDir: string): DatabaseSync {

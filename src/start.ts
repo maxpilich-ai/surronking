@@ -7,7 +7,7 @@ import type { Server } from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ConfigError, assertDataDirOutside, loadConfig } from './lib/config.ts';
-import { DATABASE_FILE, DatabaseError, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
+import { DATABASE_FILE, DatabaseError, assertLiveDatabase, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
 import { retention } from './data/policies.ts';
 import { pruneMessages } from './lib/messages.ts';
 import { pruneCounts } from './lib/visits.ts';
@@ -31,6 +31,8 @@ try {
     console.error(`surronking: cannot start.\n  - The site is not built yet (no ${buildDir} folder). Run "npm run build" (or "npm run stage") first.`);
     process.exit(1);
   }
+  // Live: refuse a missing database instead of starting on a new, empty one.
+  assertLiveDatabase(config.siteCopy, config.dataDir, process.argv.slice(2));
   // Create or upgrade the database now, then close: the site opens its own.
   const db = openDatabase(config.dataDir);
   const version = schemaVersion(db);
