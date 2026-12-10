@@ -237,7 +237,7 @@ export function robotsTxt(): string {
 export function llmsTxt(): string {
   const link = (path: string, name: string, line: string) => `- [${name}](${PUBLIC_ORIGIN}${path}): ${line}`;
   const bikeLine = (p: Product) =>
-    `${formatUsd(p.priceUsd)}, ${included} included. Top speed ${p.topSpeedMph} mph, range ${p.rangeUpTo ? 'up to ' : ''}${p.rangeMiles} miles, ${p.weightLbs} lbs. Colours: ${p.colours.map((c) => c.name).join(', ')}.`;
+    `${formatUsd(p.priceUsd)}, ${included} included. Top speed ${p.topSpeedMph} mph, range ${p.rangeUpTo ? 'up to ' : ''}${p.rangeMiles} miles, ${p.weightLbs} lbs. Colors: ${p.colours.map((c) => c.name).join(', ')}.`;
   const area = `${shipping.areaShort.charAt(0).toLowerCase()}${shipping.areaShort.slice(1)}`;
   return [
     `# ${store}`,

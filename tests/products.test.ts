@@ -192,7 +192,7 @@ describe('policies.ts', () => {
   test("the supplier's rules keep their numbers (owner, 2026-12-05)", () => {
     const { warranty, wearParts, returns, cancelling, delivery } = policies;
     assert.match(warranty.text, new RegExp(`^${warranty.months}-month limited warranty on the main parts, counted from delivery`));
-    assert.match(wearParts.text, /^Wear parts \(tyres, brake pads, chain, sprockets, bearings and seals\)/);
+    assert.match(wearParts.text, /^Wear parts \(tires, brake pads, chain, sprockets, bearings and seals\)/);
     assert.match(wearParts.text, new RegExp(`for ${wearParts.withinDays} days from delivery`));
     assert.ok(warranty.text.includes(wearParts.text), 'the warranty states the wear-part rule');
     assert.match(returns.text, /You pay the return shipping\.$/);
@@ -256,4 +256,16 @@ test('every bike page says the bikes are for off-road use (owner, 2026-12-09)', 
   const { offRoad } = await import('../src/data/policies.ts');
   assert.equal(offRoad.text, 'Intended for off-road use.');
   assert.match(readFileSync(new URL('../src/pages/bikes/[slug].astro', import.meta.url), 'utf8'), /\{offRoad\.text\}/);
+});
+
+describe('US spelling in what visitors read (owner, 2026-12-10, item 21)', () => {
+  test('no "colour" or "tyre" in visible text (code names like `colour` stay)', () => {
+    const files = ['src/data/policies.ts', 'src/lib/help.ts', 'src/lib/seo.ts', 'src/pages/bikes/[slug].astro', 'src/pages/compare.astro', 'src/pages/index.astro', 'src/pages/team/funnel.astro'];
+    for (const file of files) {
+      const text = readFileSync(path.join(root, file), 'utf8');
+      // Visible text: between > and <, or inside a string that starts with a capital letter.
+      const bad = text.match(/>[^<{\n]*\b[Cc]olours?\b[^<\n]*<|['`][A-Z][^'`\n]*\b[Cc]olours?\b[^'`\n]*['`]|\bColours?:|\btyres?\b/g);
+      assert.equal(bad, null, `${file}: ${bad?.join(' | ')}`);
+    }
+  });
 });

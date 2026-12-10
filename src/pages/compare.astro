@@ -11,7 +11,7 @@ import BikePhoto from '../components/BikePhoto.astro';
 
 const rows = [
   ...compareRows(products),
-  { label: 'Colours', values: products.map((p) => p.colours.map((c) => c.name).join(', ')) },
+  { label: 'Colors', values: products.map((p) => p.colours.map((c) => c.name).join(', ')) },
 ];
 const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name === p.defaultColour) ?? p.colours[0])?.photo;
 ---

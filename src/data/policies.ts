@@ -115,7 +115,7 @@ export const contact = {
 /** Wear parts: 30 days from delivery (supplier, via the owner 2026-12-08). */
 export const wearParts = {
   withinDays: 30,
-  text: 'Wear parts (tyres, brake pads, chain, sprockets, bearings and seals) are covered for 30 days from delivery.',
+  text: 'Wear parts (tires, brake pads, chain, sprockets, bearings and seals) are covered for 30 days from delivery.',
 } as const;
 
 /** Main parts 12 months, wear parts 30 days (supplier, via the owner 2026-12-08). */

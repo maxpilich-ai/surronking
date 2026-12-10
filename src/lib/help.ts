@@ -15,7 +15,7 @@ export const weeks = `${delivery.minWeeks} to ${delivery.maxWeeks} weeks`;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const all = {
-  order: { q: 'How do I order?', a: `Choose your bike and colour, then pay on Stripe's secure checkout. The price you see includes ${included}.` },
+  order: { q: 'How do I order?', a: `Choose your bike and color, then pay on Stripe's secure checkout. The price you see includes ${included}.` },
   cancel: { q: 'Can I cancel my order?', a: cancelling.text },
   where: { q: 'Where do you deliver?', a: `${shipping.destination} ${shipping.outsideArea}` },
   howLong: { q: 'How long does delivery take?', a: `${delivery.madeToOrder ? 'Every bike is made to order. ' : ''}${deliveryTimeText} ${deliveryBooking.text} ${shipping.noticeText}` },

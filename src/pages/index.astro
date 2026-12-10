@@ -47,7 +47,7 @@ const facts = [
 ];
 
 const steps = [
-  { title: 'Choose your bike and colour', text: `Pay on Stripe's secure checkout. The price you see includes ${included}.` },
+  { title: 'Choose your bike and color', text: `Pay on Stripe's secure checkout. The price you see includes ${included}.` },
   { title: delivery.madeToOrder ? 'We order it for you' : 'We prepare it', text: `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}You get an email with your order number.` },
   { title: `Delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery ' : 'Delivery '}${shipping.doorToDoor ? 'to your door. ' : '. '}${deliveryBooking.text}` },
 ];
@@ -109,7 +109,7 @@ const homeQuestions = questions('where', 'howLong', 'damaged', 'returns', 'warra
                 <h3 class="bike-name">{p.name}</h3>
                 <div class="bike-price"><Price amount={p.priceUsd} size="card" /></div>
                 <p class="text-small text-muted">{speed!.label} {speed!.value} {speed!.unit} · Range {p.rangeUpTo ? 'up to ' : ''}{formatNumber(p.rangeMiles)} miles</p>
-                <p class="text-small text-muted">{p.colours.length} colours</p>
+                <p class="text-small text-muted">{p.colours.length} colors</p>
               </a>
             </li>
           );
