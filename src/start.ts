@@ -3,6 +3,7 @@
 // the server starts, so a problem stops it with a clear message instead of
 // failing later.
 import { existsSync } from 'node:fs';
+import type { Server } from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ConfigError, assertDataDirOutside, loadConfig } from './lib/config.ts';
@@ -68,4 +69,48 @@ try {
   throw error;
 }
 
-await import(pathToFileURL(serverEntry).href);
+// Start the server ourselves (not on import), so it can also stop cleanly.
+process.env.ASTRO_NODE_AUTOSTART = 'disabled';
+const entry = (await import(pathToFileURL(serverEntry).href)) as { startServer: () => { server: { server: Server }; done: Promise<unknown> } };
+const started = entry.startServer();
+const httpServer = started.server.server;
+started.done.catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});
+
+/** Seconds a clean stop waits for requests in progress before closing them anyway. */
+const STOP_WAIT_SECONDS = 10;
+let stopping = false;
+
+/**
+ * A clean stop: take no new requests, let the ones in progress finish (up to
+ * STOP_WAIT_SECONDS), then exit. Asked for by Ctrl+C, by a stop signal, or by
+ * the message "stop" from scripts/live-service.mjs (Module 13). Every save is a
+ * committed SQLite transaction, so even a hard stop loses no saved data; this
+ * also lets a buyer's request or a Stripe webhook in progress finish.
+ */
+function stopCleanly(reason: string): void {
+  if (stopping) return;
+  stopping = true;
+  console.log(`surronking: stopping (${reason}): no new requests, waiting for the ones in progress`);
+  const forced = setTimeout(() => {
+    console.log(`surronking: still busy after ${STOP_WAIT_SECONDS} seconds, closing the remaining connections`);
+    httpServer.closeAllConnections();
+  }, STOP_WAIT_SECONDS * 1000);
+  forced.unref();
+  httpServer.close(() => {
+    console.log('surronking: stopped cleanly');
+    process.exit(0);
+  });
+  httpServer.closeIdleConnections();
+}
+
+process.on('SIGINT', () => stopCleanly('Ctrl+C'));
+process.on('SIGTERM', () => stopCleanly('stop signal'));
+process.on('message', (message) => {
+  if (message === 'stop') stopCleanly('asked by the live service');
+});
+// Started by the live service and the service ended (or was ended): stop too,
+// so no server is left behind holding the port.
+process.on('disconnect', () => stopCleanly('the live service ended'));

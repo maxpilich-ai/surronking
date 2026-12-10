@@ -22,7 +22,8 @@
     "check": "npm run check-code && node tools/build-scan.ts && node scripts/browser-check.mjs",
     "backup": "node tools/backup.ts",
     "restore": "node tools/restore.ts",
-    "live-check": "node tools/live-check.ts"
+    "live-check": "node tools/live-check.ts",
+    "live": "node tools/live.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",

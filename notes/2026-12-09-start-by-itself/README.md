@@ -1,0 +1,62 @@
+# Module 13 item 1: the live site starts by itself (2026-12-09/10)
+
+Goal (handbook Module 13): the live copy starts when the PC starts, before anyone logs in,
+starts again if it stops, runs as the owner's normal user (never administrator), writes a start
+log, and stops cleanly for a release.
+
+## Checked first
+
+- Account `PILIPC\Max`: a local account in the Administrators group; Claude's shell is not
+  elevated. The keys (`SK_MATON_KEY`, Stripe test keys, `CLOUDFLARE_*`) are **user-level**
+  environment variables, so the site must run as this user with its profile loaded.
+- The tunnel (`cloudflared`) is already a Windows service, Automatic, Running (Module 5).
+- Power plan "High performance": sleep and hibernate are off (never), so the PC stays reachable.
+- Microsoft's docs (2026-12-09): "Only a member of the Administrators group can create a task
+  with a boot trigger" (BootTrigger). Logon type S4U: "no password is stored by the system and
+  there is no access to either the network or encrypted files", so it cannot reach Stripe or
+  Maton. Hence logon type **Password**, which needs the owner's Windows password once.
+- `@astrojs/node`: no stop handling of its own; its `stop()` cuts every connection at once.
+  `ASTRO_NODE_AUTOSTART=disabled` plus the exported `startServer()` give us the server to stop
+  gently.
+
+## Built
+
+- `src/start.ts`: starts the server itself and stops **cleanly** on Ctrl+C, a stop signal, the
+  message "stop" from the service, or the service going away: no new requests, the ones in
+  progress finish (up to 10 s), then exit.
+- `scripts/live-service.mjs`: the service. Starts `node --env-file=.env.live src/start.ts`,
+  restarts it after an unexpected stop (5 s, doubling to 60 s), one service at a time (lock
+  file), start log and server logs in `DATA_DIR\service\` (Chicago time; server logs kept 30
+  days). `node scripts/live-service.mjs stage` runs the same for stage (live keys removed).
+- `npm run live -- status|stop|start|restart [--stage]` (`tools/live.ts`, `tools/live-control.ts`):
+  talks to the service through files in `DATA_DIR\service\`; waits until the copy is stopped, or
+  running with `/healthz` ok.
+- `scripts/windows/install-live-task.ps1` (owner runs it once in an administrator PowerShell;
+  asks for the Windows password) and `uninstall-live-task.ps1`. Task `surronking-live`: boot
+  trigger with 30 s delay, logon type Password, run level LeastPrivilege (normal rights), no time
+  limit (`PT0S`), restart on failure every minute, ignore a second start, runs on battery.
+  Checked without installing: PowerShell parse errors 0; the task XML parses, with BootTrigger,
+  Password, LeastPrivilege, `"C:\Program Files\nodejs\node.exe" scripts\live-service.mjs`, PT0S.
+
+## Tests on stage (the service in stage mode)
+
+| Test | Result |
+| --- | --- |
+| Status | service and server running, `/healthz` ok; start log lists the live keys as missing on stage, as intended |
+| A second service | refused: "another one is already running" |
+| Clean stop during a request (`slow-request.mjs`: an empty contact form sent over 3 s, refused and not saved) | stop asked at +1 s; the request got its answer (400) after 3.4 s; then "stopped cleanly" |
+| A request slower than 10 s | the stop waited 10 s, then closed it ("still busy after 10 seconds") |
+| Server ended hard (`Stop-Process`) | start log: "STOPPED UNEXPECTEDLY ... starting again in 5 s"; running again 5 s later, `/healthz` ok |
+| `restart` | running again, `/healthz` ok |
+| Service ended hard | its server stopped too; nothing left on port 8081 |
+
+`npm run check` (full, fresh stage build): 0 type errors, 202 tests, no secrets, 7 browser files
+clean, all browser walk steps ok.
+
+## Still to do (with the owner)
+
+1. Owner runs the install script (administrator PowerShell, Windows password).
+2. With the owner's yes: stop the hand-started live copy, `Start-ScheduledTask surronking-live`,
+   `npm run live -- status`, `npm run live-check`.
+3. The real test: restart the PC, do not log in, open new.surronking.com from the phone; then
+   `npm run live -- status` and the start log.

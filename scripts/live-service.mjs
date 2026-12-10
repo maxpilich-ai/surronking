@@ -1,0 +1,160 @@
+// The live service (Module 13): keeps the LIVE copy running.
+//
+// Started at boot by the system's scheduler (Windows: the "surronking-live" task,
+// scripts/windows/install-live-task.ps1), under the owner's normal user, never as
+// administrator. It:
+//   - starts the live server (node --env-file=.env.live src/start.ts) and starts it
+//     again if it stops unexpectedly (after 5 s, then up to 60 s between tries);
+//   - writes one line to DATA_DIR\service\start-log.txt at every start and stop;
+//   - saves what the server prints in DATA_DIR\service\logs\server-<day>.txt and
+//     deletes those log files after 30 days;
+//   - stops the server CLEANLY when asked (`npm run live -- stop`, `restart`):
+//     it sends the server the message "stop" and the server finishes requests in
+//     progress first (src/start.ts). Between stop and start it waits, so a release
+//     can run `npm run build` while nothing is running.
+// Reads only names of key variables to report them (never their values).
+//
+// node scripts/live-service.mjs stage   runs the same service for the STAGE copy
+// (dist-stage build, live keys removed), to practise and test it (rule 2).
+import { spawn } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseEnv } from 'node:util';
+import { LOG_KEEP_DAYS, REQUESTS, runningService, servicePaths } from '../tools/live-control.ts';
+import { stageEnvironment } from '../tools/stage-env.ts';
+
+const root = path.resolve(import.meta.dirname, '..');
+const copy = process.argv[2] === 'stage' ? 'stage' : 'live';
+const settings = parseEnv(readFileSync(path.join(root, `.env.${copy}`), 'utf8'));
+if (settings.SITE_COPY !== copy || !settings.DATA_DIR) {
+  console.error(`live-service: .env.${copy} must say SITE_COPY=${copy} and set DATA_DIR.`);
+  process.exit(1);
+}
+// Live: this user's environment (with its keys) plus .env.live. Stage: keys removed (tools/stage-env.ts).
+const serverArgs = copy === 'live' ? ['--env-file=.env.live', path.join('src', 'start.ts')] : [path.join('src', 'start.ts'), '--build', 'dist-stage'];
+const serverEnv = copy === 'live' ? process.env : stageEnvironment(process.env, settings).env;
+const dataDir = settings.DATA_DIR;
+const paths = servicePaths(dataDir);
+mkdirSync(paths.logs, { recursive: true });
+
+const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+// Times in the start log and log file names: the team's time zone, like the team pages.
+const chicago = (date = new Date()) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZoneName: 'short',
+  }).formatToParts(date).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, text: `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second} ${p.timeZoneName}` };
+};
+const startLog = (line) => appendFileSync(paths.startLog, `${chicago().text}  ${line}\n`);
+
+// Only one service at a time.
+const other = runningService(dataDir);
+if (other && other !== process.pid) {
+  startLog(`service not started: another one is already running (process ${other})`);
+  process.exit(0);
+}
+writeFileSync(paths.lock, String(process.pid));
+
+let server;
+let wanted = 'running'; // what the owner asked for: running or stopped
+let retryDelay = 5;
+let retryTimer;
+let startedAt = 0;
+
+function setStatus(state, note) {
+  writeFileSync(paths.status, `${JSON.stringify({ state, pid: server?.pid, servicePid: process.pid, since: now(), note }, null, 2)}\n`);
+}
+
+function logFile() {
+  return path.join(paths.logs, `server-${chicago().day}.txt`);
+}
+
+function removeOldLogs() {
+  const cutoff = Date.now() - LOG_KEEP_DAYS * 86_400_000;
+  for (const name of readdirSync(paths.logs)) {
+    if (!/^server-\d{4}-\d{2}-\d{2}\.txt$/.test(name)) continue;
+    const file = path.join(paths.logs, name);
+    if (statSync(file).mtimeMs < cutoff) rmSync(file);
+  }
+}
+
+function startServer(reason) {
+  clearTimeout(retryTimer);
+  if (server) return;
+  const keys = ['SK_MATON_KEY', 'SK_STRIPE_SECRET_KEY', 'SK_STRIPE_WEBHOOK_SECRET'].map((n) => `${n} ${serverEnv[n] ? 'set' : 'missing'}`).join(', ');
+  setStatus('starting', reason);
+  const child = spawn(process.execPath, serverArgs, { cwd: root, env: serverEnv, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+  server = child;
+  startedAt = Date.now();
+  startLog(`server started (${reason}), process ${child.pid}; keys: ${keys}`);
+  const save = (chunk) => appendFileSync(logFile(), chunk);
+  child.stdout.on('data', save);
+  child.stderr.on('data', save);
+  child.once('spawn', () => setStatus('running', reason));
+  child.on('exit', (code, signal) => {
+    server = undefined;
+    const ranSeconds = Math.round((Date.now() - startedAt) / 1000);
+    if (wanted === 'stopped') {
+      startLog(`server stopped as asked (code ${code ?? signal}, ran ${ranSeconds} s)`);
+      setStatus('stopped', 'stopped as asked; npm run live -- start starts it again');
+      return;
+    }
+    if (wanted === 'restart') {
+      startLog(`server stopped for a restart (code ${code ?? signal})`);
+      wanted = 'running';
+      startServer('restart as asked');
+      return;
+    }
+    // Stopped by itself: try again, waiting longer each time (reset after 5 calm minutes).
+    if (ranSeconds > 300) retryDelay = 5;
+    startLog(`server STOPPED UNEXPECTEDLY (code ${code ?? signal}, ran ${ranSeconds} s); starting again in ${retryDelay} s. See ${logFile()}`);
+    setStatus('waiting-to-retry', `stopped unexpectedly with code ${code ?? signal}; next try in ${retryDelay} s`);
+    retryTimer = setTimeout(() => startServer('after an unexpected stop'), retryDelay * 1000);
+    retryDelay = Math.min(retryDelay * 2, 60);
+  });
+}
+
+function stopServer(next) {
+  wanted = next;
+  clearTimeout(retryTimer);
+  if (!server) {
+    if (next === 'restart') { wanted = 'running'; startServer('start as asked'); }
+    else { setStatus('stopped', 'stopped as asked; npm run live -- start starts it again'); }
+    return;
+  }
+  setStatus('stopping', `asked to ${next === 'restart' ? 'restart' : 'stop'}`);
+  const child = server;
+  try { child.send('stop'); } catch { child.kill(); }
+  // A clean stop takes at most 10 s (src/start.ts); never wait forever.
+  setTimeout(() => { if (server === child) { startLog('server did not stop within 20 s; ending it'); child.kill(); } }, 20_000).unref();
+}
+
+// Requests from `npm run live`, checked every second.
+setInterval(() => {
+  if (!existsSync(paths.request)) return;
+  const request = readFileSync(paths.request, 'utf8').trim();
+  rmSync(paths.request, { force: true });
+  if (!REQUESTS.includes(request)) return;
+  startLog(`asked to ${request}`);
+  if (request === 'stop') stopServer('stopped');
+  else if (request === 'restart') stopServer('restart');
+  else if (!server) { wanted = 'running'; retryDelay = 5; startServer('start as asked'); }
+}, 1000);
+
+setInterval(removeOldLogs, 6 * 3600 * 1000).unref();
+removeOldLogs();
+
+// If the service itself is ended, end the server with it.
+const quit = () => {
+  startLog('service ending');
+  if (server) { try { server.send('stop'); } catch { server.kill(); } }
+  if (existsSync(paths.lock) && readFileSync(paths.lock, 'utf8').trim() === String(process.pid)) rmSync(paths.lock, { force: true });
+  setTimeout(() => process.exit(0), 12_000).unref();
+};
+process.on('SIGINT', quit);
+process.on('SIGTERM', quit);
+
+startLog(`service started for the ${copy} copy (process ${process.pid})`);
+if (existsSync(paths.request)) rmSync(paths.request, { force: true });
+startServer('service start');

@@ -35,9 +35,16 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   `notes/2026-12-09-visit-counts/`).
 - **Module 12 part A** (release routine) built 2026-12-09 (`notes/2026-12-09-release-routine/`):
   `npm run stage` builds into `dist-stage/` with live keys removed; `npm run check` adds a browser
-  walk on stage; `npm run backup`, `restore`, `live-check`. Clean stop of the server waits for
-  Module 13. **Part B (go-live day) waits:** the owner first wants a full pre-launch audit; don't start
-  it until they say.
+  walk on stage; `npm run backup`, `restore`, `live-check`. **Part B (go-live day) waits:** the owner
+  first wants a full pre-launch audit; don't start it until they say.
+- **Module 13** (keep it running), before go-live, in this order: 1 start by itself (built
+  2026-12-10, `notes/2026-12-09-start-by-itself/`: clean stop in `src/start.ts`,
+  `scripts/live-service.mjs`, `npm run live`, Windows task `surronking-live` installed by the owner
+  with `scripts/windows/install-live-task.ps1`; then the real PC-restart test), 2 nightly backups
+  + restore test + weekly off-PC copy (owner: keep pre-deploy backups forever, nightly 14 days; off-PC
+  to a private Google Drive folder via Google Drive for desktop), 3 no inline scripts + a strict
+  content security policy, 4 Cloudflare cache rules (owner's yes), 5 Linux-ready report. The uptime
+  monitor waits for go-live.
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 
@@ -98,6 +105,8 @@ npm run backup -- <name>        back up live data into BACKUP_DIR (--stage: the 
 npm run restore -- <folder> --stage|--live   put a backup back (copy must be stopped; owner's yes for live)
 npm run live-check   read-only checks of the running live copy, counts vs the last backup
                      (-- --outside after go-live: through https://surronking.com)
+npm run live -- status|stop|start|restart [--stage]   the live service (scripts/live-service.mjs):
+                     stop/restart are clean; stop/start/restart live only with the owner's yes
 node scripts/cf.mjs check|dns|traffic   Cloudflare, read-only (key from CLOUDFLARE_* env vars)
 npm run mail-check   Maton key, gateway, live mail_log (read-only); add -- --send for ONE real
                      test email (ask the owner first)
@@ -108,8 +117,10 @@ copy runs** (or restart it straight after, with the owner's yes): the server loa
 first visit, and a new build replaces them, so unvisited pages answer 500. `npm run stage` is safe
 while live runs (it never touches `dist/`). Stop stage with TaskStop, then kill leftovers whose command
 line matches `tools[\\/]stage\.ts|--build dist-stage`. Release: `npm run stage`, `npm run check`, ask
-the owner "Restart the live site now?", `npm run backup -- <name>`, stop live, `npm run build`, `npm
-start`, `npm run live-check`, commit, push main. One test file: `node --test
+the owner "Restart the live site now?", `npm run backup -- <name>`, stop live, `npm run build`, start
+live, `npm run live-check`, commit, push main. Once the `surronking-live` task runs live, stop and
+start it ONLY with `npm run live -- stop` / `start` (clean), never by killing node processes by
+pattern; until then live is a hand-started `npm start` in a background task. One test file: `node --test
 tests/products.test.ts`; by name: `node --test --test-name-pattern="default colour"
 "tests/**/*.test.ts"`.
 
