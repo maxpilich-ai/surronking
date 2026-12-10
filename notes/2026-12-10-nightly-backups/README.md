@@ -64,3 +64,23 @@ only the server inside it, not the service, so they do not load these jobs. The 
 live at the next start of the service itself: the owner's PC-restart test (or ending and running
 the `surronking-live` task, which needs an admin window). Released 2026-12-10 01:14 (site code
 live; jobs waiting for that restart).
+
+## Off-PC copy set up (2026-12-10)
+
+- The owner installed Google Drive for desktop, signed in as the business Google account, and
+  set it to sync only `C:\SiteData\surronking\offsite-copy` (a folder outside the owner's user
+  folder: the site's account `surronking-site` cannot write inside it, so "My Drive" in the
+  owner's profile was not used). On drive.google.com it appears under **Computers**.
+- The folder was created by Claude; its rights are inherited from `C:\SiteData` (Authenticated
+  Users: modify), so the site's account can write and the owner's account (Drive) can read.
+- `.env.live`: `OFFSITE_DIR=C:\SiteData\surronking\offsite-copy` (non-secret; secret scan ok).
+- Test by hand: `npm run offsite-copy` -> "OK: copied and checked:
+  ...\offsite-copy\pre-deploy-2026-12-10-0114-module-13-jobs-csp" (surronking.db 98304 bytes +
+  backup.json); a second run -> "OK: already there".
+- Tonight the service runs it as `surronking-site` after the 3 AM backup (no off-PC result in
+  `jobs.json` yet, so it is due) and copies the new nightly backup: the first run as that account.
+- The Health page's "Off-PC copy" line reads `OFFSITE_DIR` when the server starts, so it says
+  "Not set up yet" until the next live restart (next release). The job itself reads `.env.live`
+  each time, so it works now.
+- Drive for desktop runs only while the owner is signed in to Windows; copies made while nobody is
+  signed in are uploaded at the next sign-in.
