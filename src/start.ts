@@ -12,13 +12,22 @@ import { pruneMessages } from './lib/messages.ts';
 import { pruneCounts } from './lib/visits.ts';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
-const serverEntry = path.join(projectRoot, 'dist', 'server', 'entry.mjs');
+// Which build to run: dist (npm run build, the live copy) or dist-stage
+// (npm run stage builds its own, so it never touches the live copy's files).
+const BUILDS = ['dist', 'dist-stage'];
+const buildArg = process.argv.indexOf('--build');
+const buildDir = buildArg === -1 ? 'dist' : process.argv[buildArg + 1] ?? '';
+if (!BUILDS.includes(buildDir)) {
+  console.error(`surronking: cannot start.\n  - --build must be one of: ${BUILDS.join(', ')} (got "${buildDir}").`);
+  process.exit(1);
+}
+const serverEntry = path.join(projectRoot, buildDir, 'server', 'entry.mjs');
 
 try {
   const config = loadConfig();
   assertDataDirOutside(config.dataDir, projectRoot);
   if (!existsSync(serverEntry)) {
-    console.error('surronking: cannot start.\n  - The site is not built yet. Run "npm run build" first.');
+    console.error(`surronking: cannot start.\n  - The site is not built yet (no ${buildDir} folder). Run "npm run build" (or "npm run stage") first.`);
     process.exit(1);
   }
   // Create or upgrade the database now, then close: the site opens its own.

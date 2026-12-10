@@ -52,7 +52,7 @@ export function findKnownValues(text: string, secrets: Map<string, string>): Fin
 }
 
 /** The only settings allowed in .env files (owner's rule: no secrets there). */
-export const ALLOWED_SETTINGS = ['SITE_COPY', 'HOST', 'PORT', 'DATA_DIR', 'SITE_URL', 'MAIL_MODE', 'ALLOWED_HOSTS', 'BEHIND_CLOUDFLARE'];
+export const ALLOWED_SETTINGS = ['SITE_COPY', 'HOST', 'PORT', 'DATA_DIR', 'SITE_URL', 'MAIL_MODE', 'ALLOWED_HOSTS', 'BEHIND_CLOUDFLARE', 'BACKUP_DIR'];
 
 /** Lists settings in a .env file that are not on the allowed list. */
 export function findDisallowedSettings(text: string): Finding[] {
@@ -64,4 +64,41 @@ export function findDisallowedSettings(text: string): Finding[] {
     }
   });
   return findings;
+}
+
+// ---- Files and pages that go to browsers (Module 12: npm run check) -----------------
+
+// Signs of code or names that must only exist on the server (owner's rule 11).
+const serverOnly: { kind: string; regex: RegExp }[] = [
+  { kind: 'a Node server module (node:...)', regex: /\bnode:(sqlite|fs|crypto|child_process|os|net|http|path)\b/ },
+  { kind: 'server environment access (process.env)', regex: /\bprocess\.env\b/ },
+  { kind: 'database code', regex: /\b(DatabaseSync|PRAGMA |password_hash)\b/ },
+  { kind: 'the name of a key variable', regex: /\b(SK_[A-Z][A-Z_]{2,}|CLOUDFLARE_(API_KEY|EMAIL|ACCOUNT_ID))\b/ },
+  { kind: 'the mail gateway address', regex: /\bapi\.maton\.ai\b/ },
+  { kind: 'password code', regex: /\b(hashPassword|verifyPassword|scrypt)\b/ },
+  { kind: 'Stripe server calls', regex: /\b(constructEvent|checkout\.sessions\.create)\b/ },
+  { kind: 'a Gmail address (the business mailbox never goes to browsers)', regex: /[A-Za-z0-9._%+-]+@gmail\.com\b/i },
+];
+
+/** Looks through text sent to browsers for server-only code or names. */
+export function findServerCode(text: string): Finding[] {
+  const findings: Finding[] = [];
+  text.split(/\r?\n/).forEach((lineText, index) => {
+    for (const { kind, regex } of serverOnly) {
+      if (regex.test(lineText)) findings.push({ line: index + 1, kind });
+    }
+  });
+  return findings;
+}
+
+/** Everything the scans look for in text that goes to browsers: key shapes, key values, server-only code. */
+export function findInBrowserText(text: string, secrets: Map<string, string>): Finding[] {
+  return [...findSecretShapes(text), ...findKnownValues(text, secrets), ...findServerCode(text)];
+}
+
+/** The secret-looking environment variables on this PC (12+ characters), by name. */
+export function knownSecretValues(env: Record<string, string | undefined> = process.env): Map<string, string> {
+  return new Map(
+    Object.entries(env).filter((entry): entry is [string, string] => looksLikeSecretName(entry[0]) && typeof entry[1] === 'string' && entry[1].length >= 12),
+  );
 }

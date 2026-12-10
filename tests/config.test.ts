@@ -31,6 +31,14 @@ describe('loadConfig', () => {
     refusedWith({ ...good, SITE_COPY: undefined }, 'SITE_COPY is not set');
   });
 
+  test('reads the optional backups folder, which must be a full path outside the data folder', () => {
+    assert.equal(loadConfig(good).backupDir, undefined);
+    const backups = path.join(os.tmpdir(), 'surronking-test-backups');
+    assert.equal(loadConfig({ ...good, BACKUP_DIR: backups }).backupDir, backups);
+    refusedWith({ ...good, BACKUP_DIR: 'backups' }, 'BACKUP_DIR must be a full path');
+    refusedWith({ ...good, BACKUP_DIR: path.join(good.DATA_DIR, 'backups') }, 'must not be inside DATA_DIR');
+  });
+
   test('refuses a bad port, a relative data folder, a bad address and unknown values', () => {
     refusedWith({ ...good, PORT: '99999' }, 'PORT must be');
     refusedWith({ ...good, DATA_DIR: 'siteData' }, 'DATA_DIR must be a full path');

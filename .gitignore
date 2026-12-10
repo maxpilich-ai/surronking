@@ -3,6 +3,8 @@ node_modules/
 
 # Build output
 dist/
+dist-stage/
+check-shots/
 build/
 out/
 .astro/

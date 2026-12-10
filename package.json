@@ -10,7 +10,7 @@
     "dev": "node --env-file=.env.dev node_modules/astro/bin/astro.mjs dev",
     "build": "astro build",
     "start": "node --env-file=.env.live src/start.ts",
-    "stage": "node --env-file=.env.stage src/start.ts",
+    "stage": "node tools/stage.ts",
     "typecheck": "astro check",
     "test": "node --test \"tests/**/*.test.ts\"",
     "secrets": "node tools/secret-scan.ts",
@@ -18,7 +18,11 @@
     "stage-seed": "node tools/stage-seed.ts",
     "funnel": "node scripts/funnel.mjs",
     "mail-check": "node --env-file=.env.live scripts/mail-check.mjs",
-    "check": "npm run typecheck && npm test && npm run secrets"
+    "check-code": "npm run typecheck && npm test && npm run secrets",
+    "check": "npm run check-code && node tools/build-scan.ts && node scripts/browser-check.mjs",
+    "backup": "node tools/backup.ts",
+    "restore": "node tools/restore.ts",
+    "live-check": "node tools/live-check.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",

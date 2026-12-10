@@ -79,7 +79,12 @@ export interface HealthInfo {
   startedAt: Date;
   /** Problems with the Stripe keys (variable names only), empty when fine. */
   stripeProblems: string[];
+  /** Live copy: BACKUP_DIR and the newest backup in it (npm run backup). */
+  backup?: { dir?: string; last?: { madeAt: string; name: string } };
 }
+
+/** A live backup older than this many days needs checking (before Module 13 makes them daily). */
+export const BACKUP_CHECK_DAYS = 7;
 
 export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date()): HealthLine[] {
   const lines: HealthLine[] = [];
@@ -144,6 +149,20 @@ export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date(
     ? { name: 'Browser errors', level: 'check', text: `${scriptN} page view${scriptN === 1 ? '' : 's'} had a script error in the last 7 days: ${top(scriptErrors)}.` }
     : { name: 'Browser errors', level: 'ok', text: 'No page had a script error in the last 7 days.' });
 
-  lines.push({ name: 'Backup', level: 'problem', text: 'Not set up yet: npm run backup does not exist.' });
+  const last = info.backup?.last;
+  if (info.siteCopy !== 'live') {
+    lines.push({ name: 'Backup', level: 'ok', text: `Backups are made of the live copy (npm run backup); this is the ${info.siteCopy} copy.` });
+  } else if (!info.backup?.dir) {
+    lines.push({ name: 'Backup', level: 'problem', text: 'BACKUP_DIR is not set in .env.live, so there is nowhere to put backups.' });
+  } else if (!last) {
+    lines.push({ name: 'Backup', level: 'problem', text: 'No backup yet. Run npm run backup -- <name> on the server PC.' });
+  } else {
+    const days = (now.getTime() - Date.parse(last.madeAt)) / 86_400_000;
+    lines.push({
+      name: 'Backup',
+      level: days > BACKUP_CHECK_DAYS ? 'check' : 'ok',
+      text: `Last one ${teamTime(last.madeAt)} ("${last.name}")${days > BACKUP_CHECK_DAYS ? `, more than ${BACKUP_CHECK_DAYS} days ago` : ''}.`,
+    });
+  }
   return lines;
 }

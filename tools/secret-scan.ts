@@ -4,7 +4,7 @@
 // It scans:
 //  1. every file git would publish (committed files, plus new files that are
 //     not git-ignored), skipping binary and very large files;
-//  2. the .env files on this PC, which may only hold the six non-secret
+//  2. the .env files on this PC, which may only hold the non-secret
 //     settings (owner's rule, see CLAUDE.md).
 // In both, it also looks for the exact values of any environment variable on
 // this PC whose name looks secret (…KEY, …SECRET, …TOKEN, …PASSWORD).

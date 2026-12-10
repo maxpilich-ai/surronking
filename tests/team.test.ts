@@ -260,8 +260,17 @@ describe('team pages', () => {
     assert.equal(level('Outside the delivery area'), 'problem');
   });
 
-  test('health: no backup yet is shown as a problem, never as fine', () => {
-    assert.equal(level('Backup'), 'problem');
+  test('health: on live, no backup folder or no backup is a problem, an old one needs checking', () => {
+    const live: HealthInfo = { ...info, siteCopy: 'live' };
+    const now = new Date('2026-12-20T12:00:00Z');
+    assert.equal(level('Backup', healthChecks(db, live, now)), 'problem');
+    assert.equal(level('Backup', healthChecks(db, { ...live, backup: { dir: '/backups' } }, now)), 'problem');
+    const recent = { dir: '/backups', last: { madeAt: '2026-12-18T12:00:00Z', name: 'buyer-tracking' } };
+    const lines = healthChecks(db, { ...live, backup: recent }, now);
+    assert.equal(level('Backup', lines), 'ok');
+    assert.match(lines.find((l) => l.name === 'Backup')!.text, /buyer-tracking/);
+    assert.equal(level('Backup', healthChecks(db, { ...live, backup: { ...recent, last: { ...recent.last, madeAt: '2026-12-10T12:00:00Z' } } }, now)), 'check');
+    assert.equal(level('Backup'), 'ok', 'stage makes no backups of its own');
   });
 
   test('health: emails only printed on the live copy needs checking', () => {

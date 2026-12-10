@@ -3,7 +3,7 @@
 // contains anything shaped like a real key (the scan would flag it).
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { findDisallowedSettings, findKnownValues, findSecretShapes, looksLikeSecretName } from '../tools/secrets.ts';
+import { findDisallowedSettings, findKnownValues, findSecretShapes, looksLikeSecretName, findServerCode } from '../tools/secrets.ts';
 
 const fake = (...parts: string[]) => parts.join('');
 
@@ -46,10 +46,36 @@ describe('findKnownValues', () => {
 });
 
 describe('findDisallowedSettings', () => {
-  test('allows only the six non-secret settings in a .env file', () => {
+  test('allows only the non-secret settings in a .env file', () => {
     const text = ['# comment', 'SITE_COPY=stage', 'PORT=8081', `${fake('SK_STRIPE', '_SECRET_KEY')}=placeholder`, '=x'].join('\n');
     const found = findDisallowedSettings(text);
     assert.equal(found.length, 1);
     assert.equal(found[0]?.line, 4);
+  });
+});
+
+describe('findServerCode (files and pages that go to browsers)', () => {
+  test('finds server modules, environment access, key names, database and password code, and Gmail addresses', () => {
+    const lines = [
+      "import { DatabaseSync } from 'node:sqlite';",
+      'const key = process.env.SOMETHING;',
+      `read ${'SK_'}MATON_KEY here`,
+      'fetch("https://api.maton.ai/x")',
+      'await hashPassword(p)',
+      `write to ${'shop'}@gmail.com`,
+      'stripe.webhooks.constructEvent(body)',
+    ];
+    const found = findServerCode(lines.join('\n'));
+    assert.deepEqual([...new Set(found.map((f) => f.line))], [1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  test('leaves ordinary page text and scripts alone', () => {
+    const page = [
+      '<p>Questions? Email hello@surronking.com.</p>',
+      '<script>document.querySelector("form").addEventListener("submit", () => {});</script>',
+      'Node and SQLite are mentioned in plain words here, as are environment and password fields.',
+      '<input type="password" name="password">',
+    ].join('\n');
+    assert.deepEqual(findServerCode(page), []);
   });
 });

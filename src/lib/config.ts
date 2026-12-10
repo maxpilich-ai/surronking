@@ -20,6 +20,8 @@ export interface Config {
   allowedHosts: string[];
   /** Trust Cloudflare's headers on requests from this machine (the tunnel). Live only. */
   behindCloudflare: boolean;
+  /** Where `npm run backup` puts copies of the live data (live copy only; Module 12). */
+  backupDir?: string;
 }
 
 /** Used when ALLOWED_HOSTS is not set: this computer only. */
@@ -95,6 +97,14 @@ export function loadConfig(env: Env = process.env): Config {
     problems.push(`BEHIND_CLOUDFLARE=1 is only allowed when SITE_COPY=live (this copy is "${siteCopyText}").`);
   }
 
+  // Optional: the backups folder. A full path, outside the data folder.
+  const backupDir = env.BACKUP_DIR?.trim() || undefined;
+  if (backupDir && !path.isAbsolute(backupDir)) {
+    problems.push(`BACKUP_DIR must be a full path, like C:\\SiteData\\surronking\\backups (got "${backupDir}").`);
+  } else if (backupDir && dataDir && path.isAbsolute(dataDir) && isInside(backupDir, dataDir)) {
+    problems.push(`BACKUP_DIR (${backupDir}) must not be inside DATA_DIR (${dataDir}).`);
+  }
+
   if (problems.length > 0) {
     throw new ConfigError(
       problems.map((p) => `  - ${p}`).join('\n') +
@@ -102,14 +112,18 @@ export function loadConfig(env: Env = process.env): Config {
     );
   }
 
-  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare };
+  return { siteCopy: siteCopyText as SiteCopy, host, port, dataDir, siteUrl, mailMode: mailModeText as MailMode, allowedHosts, behindCloudflare, backupDir };
+}
+
+/** True if `folder` is `parent` itself or anywhere inside it. */
+export function isInside(folder: string, parent: string): boolean {
+  const relative = path.relative(path.resolve(parent), path.resolve(folder));
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
 // The data folder must live outside the project, so data can never end up in git.
 export function assertDataDirOutside(dataDir: string, projectRoot: string): void {
-  const relative = path.relative(projectRoot, path.resolve(dataDir));
-  const inside = relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-  if (inside) {
+  if (isInside(dataDir, projectRoot)) {
     throw new ConfigError(
       `  - DATA_DIR (${dataDir}) is inside the project folder. Point it at a folder outside, like C:\\SiteData\\surronking\\live.`,
     );

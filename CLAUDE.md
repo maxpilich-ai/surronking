@@ -10,8 +10,7 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 - **Done:** 1 Astro 7 server mode, standalone Node adapter, settings checks, `/healthz`. 2
   `products.ts`, `policies.ts`, `/` lists the bikes. 3 SQLite; `/healthz` is `ok` only if the
   database reads, else 503. 4 Stage copy (`npm run stage`, port 8081, own data, `MAIL_MODE=log`, red
-  banner on stage and dev). 5 `npm run check`. **Not yet:** its browser run, `npm run backup`: don't
-  pretend they exist.
+  banner on stage and dev). 5 `npm run check`.
 - **Module 8 is done** (owner, 2026-12-08), with the supplier's answers: 6 to 8 weeks from order to
   delivery; outside the lower 48 and DC we cancel and refund in full; cancel within 24 hours for the
   price minus $50, then until the shipping notice minus $300, after it no cancelling (numbers in
@@ -34,6 +33,11 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   `notes/2026-12-09-team-pages/`), step 3 own visit counts (`src/lib/visits.ts`, daily totals
   only, names from fixed lists, never visitor text; `/team/funnel`; `npm run funnel`;
   `notes/2026-12-09-visit-counts/`).
+- **Module 12 part A** (release routine) built 2026-12-09 (`notes/2026-12-09-release-routine/`):
+  `npm run stage` builds into `dist-stage/` with live keys removed; `npm run check` adds a browser
+  walk on stage; `npm run backup`, `restore`, `live-check`. Clean stop of the server waits for
+  Module 13. **Part B (go-live day) waits:** the owner first wants a full pre-launch audit; don't start
+  it until they say.
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 
@@ -80,21 +84,32 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 ```
 npm install          install the tools (first time, or after package.json changes)
 npm run dev          development server, reloads on save: .env.dev → http://127.0.0.1:4321
-npm run build        build the site into dist/
-npm start            run the built site, LIVE copy:  .env.live  → http://127.0.0.1:8080
-npm run stage        run the built site, STAGE copy: .env.stage → http://127.0.0.1:8081
+npm run build        build the site into dist/ (the live copy's build)
+npm start            run dist/, LIVE copy: .env.live → http://127.0.0.1:8080
+npm run stage        build into dist-stage/ and run the STAGE copy: .env.stage → http://127.0.0.1:8081
+                     (live keys removed from its environment; refuses if 8081 is in use; Ctrl+C stops)
 npm run typecheck    TypeScript + Astro checks (astro check)
 npm test             all tests in tests/ (Node's built-in test runner)
 npm run secrets      secret scan: tools/secret-scan.ts
-npm run check        typecheck + tests + secret scan. Run before every commit.
+npm run check-code   typecheck + tests + secret scan (no stage needed; for quick runs while working)
+npm run check        check-code + build scan + browser walk on stage (needs a fresh npm run stage).
+                     Run before every commit. Screenshots in check-shots/ (git-ignored)
+npm run backup -- <name>        back up live data into BACKUP_DIR (--stage: the stage copy)
+npm run restore -- <folder> --stage|--live   put a backup back (copy must be stopped; owner's yes for live)
+npm run live-check   read-only checks of the running live copy, counts vs the last backup
+                     (-- --outside after go-live: through https://surronking.com)
 node scripts/cf.mjs check|dns|traffic   Cloudflare, read-only (key from CLOUDFLARE_* env vars)
 npm run mail-check   Maton key, gateway, live mail_log (read-only); add -- --send for ONE real
                      test email (ask the owner first)
 ```
 
-`start` and `stage` run the last build, so run `npm run build` first. **Never build while the live
+`start` runs the last `npm run build`. **Never `npm run build` while the live
 copy runs** (or restart it straight after, with the owner's yes): the server loads page files on
-first visit, and a new build replaces them, so unvisited pages answer 500. One test file: `node --test
+first visit, and a new build replaces them, so unvisited pages answer 500. `npm run stage` is safe
+while live runs (it never touches `dist/`). Stop stage with TaskStop, then kill leftovers whose command
+line matches `tools[\\/]stage\.ts|--build dist-stage`. Release: `npm run stage`, `npm run check`, ask
+the owner "Restart the live site now?", `npm run backup -- <name>`, stop live, `npm run build`, `npm
+start`, `npm run live-check`, commit, push main. One test file: `node --test
 tests/products.test.ts`; by name: `node --test --test-name-pattern="default colour"
 "tests/**/*.test.ts"`.
 
@@ -108,7 +123,10 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
 - `src/start.ts` creates or upgrades the database before the server starts; the site then shares one
   connection from `getDatabase()`.
 - WAL mode: `surronking.db-wal` and `-shm` sit next to it. **Never back up by copying the `.db` file
-  alone**; `npm run backup` must use `backup()` from `node:sqlite`.
+  alone**; `npm run backup` uses `backup()` from `node:sqlite` (`src/lib/backup.ts`). Backups go in
+  `BACKUP_DIR` (`.env.live`, now `C:\SiteData\surronking\backups`), are never deleted (owner: keep
+  all for now; an off-PC copy comes in Module 13), and a restore moves the replaced data to
+  `replaced-...` there.
 
 ## Tests and the secret scan
 
@@ -116,8 +134,8 @@ tests/products.test.ts`; by name: `node --test --test-name-pattern="default colo
   `C:\` paths, so they pass on Linux too.
 - `tests/products.test.ts` enforces the content rules. Never weaken a test to make it pass: ask.
 - The secret scan checks every file Git would publish plus the `.env.*` files, which may contain
-  only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE`, `ALLOWED_HOSTS` and
-  `BEHIND_CLOUDFLARE` (`ALLOWED_SETTINGS` in
+  only `SITE_COPY`, `HOST`, `PORT`, `DATA_DIR`, `SITE_URL`, `MAIL_MODE`, `ALLOWED_HOSTS`,
+  `BEHIND_CLOUDFLARE` and `BACKUP_DIR` (`ALLOWED_SETTINGS` in
   `tools/secrets.ts`). It also looks for the values of environment variables with secret-looking
   names, and prints place and kind, never the value. A test needing a fake key must glue it together
   at runtime (see `tests/secrets.test.ts`).

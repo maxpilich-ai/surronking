@@ -6,7 +6,7 @@
 // `Database`; it is the same class. Rename here once @types/node catches up.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, backup } from 'node:sqlite';
 import { assertDataDirOutside, loadConfig } from './config.ts';
 
 export const DATABASE_FILE = 'surronking.db';
@@ -231,4 +231,57 @@ export function pruneMailLog(db: DatabaseSync, years: number, now: Date = new Da
   const cutoffText = cutoff.toISOString().replace(/\.\d{3}Z$/, 'Z');
   const result = db.prepare('DELETE FROM mail_log WHERE sent_at < ?').run(cutoffText);
   return Number(result.changes);
+}
+
+// ---- Backups (Module 12: npm run backup, npm run live-check) ---------------------------
+
+/** Tables whose row counts a backup records and live-check compares. */
+export const COUNTED_TABLES = ['orders', 'accounts', 'messages', 'mail_log'] as const;
+export type RowCounts = Record<(typeof COUNTED_TABLES)[number], number>;
+
+/** Opens a database file for reading only: nothing in it can be changed. */
+export function openReadOnly(file: string): DatabaseSync {
+  try {
+    const db = new DatabaseSync(file, { readOnly: true });
+    db.exec('PRAGMA busy_timeout = 5000');
+    return db;
+  } catch (error) {
+    throw new DatabaseError(`Cannot open ${file} for reading: ${(error as Error).message}`);
+  }
+}
+
+/** How many rows each counted table has. */
+export function rowCounts(db: DatabaseSync): RowCounts {
+  const counts = {} as RowCounts;
+  for (const table of COUNTED_TABLES) {
+    counts[table] = Number((db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n);
+  }
+  return counts;
+}
+
+/** SQLite's own check of every page of the file: "ok" or a list of problems. */
+export function integrityCheck(db: DatabaseSync): string {
+  const rows = db.prepare('PRAGMA integrity_check').all() as { integrity_check: string }[];
+  return rows.map((r) => r.integrity_check).join('; ');
+}
+
+/**
+ * Copies the database in dataDir to `target` with SQLite's online backup, which
+ * includes what is still in the -wal file and is safe while the site is running.
+ * Never copy the .db file on its own (CLAUDE.md). The source is opened read-only.
+ */
+export async function backupDatabase(dataDir: string, target: string): Promise<void> {
+  const source = openReadOnly(path.join(dataDir, DATABASE_FILE));
+  try {
+    await backup(source, target);
+  } finally {
+    source.close();
+  }
+  // Make the copy one self-contained file (no -wal or -shm beside it).
+  const copy = new DatabaseSync(target);
+  try {
+    copy.exec('PRAGMA journal_mode = DELETE');
+  } finally {
+    copy.close();
+  }
 }
