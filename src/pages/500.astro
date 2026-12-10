@@ -1,0 +1,14 @@
+---
+// Shown when something on the server goes wrong (pre-launch audit, 2026-12-10:
+// without this page Astro sends an empty page). Says nothing about the error itself.
+import Page from '../layouts/Page.astro';
+import { contact } from '../data/policies.ts';
+Astro.response.status = 500;
+---
+<Page heading="Something went wrong" noindex description={`An error on ${contact.businessName}.`}
+  lead="Sorry, this page didn't load.">
+  <div class="prose">
+    <p>Please try again in a minute. If it keeps happening, or you were in the middle of an order, email <a href={`mailto:${contact.email}`}>{contact.email}</a>.</p>
+    <p><a class="button-main" href="/">See the bikes</a></p>
+  </div>
+</Page>

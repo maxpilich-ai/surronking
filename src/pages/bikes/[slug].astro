@@ -22,7 +22,8 @@ import { bikeMeta, breadcrumbData, productData } from '../../lib/seo.ts';
 import { checkoutProblemText } from '../../lib/checkout.ts';
 
 const bike = products.find((p) => p.slug === Astro.params.slug);
-if (!bike) return new Response('Not found', { status: 404 });
+// An unknown bike: our own 404 page (status 404), not bare text (pre-launch audit, 2026-12-10).
+if (!bike) return Astro.rewrite('/404');
 
 // After /api/checkout couldn't open Stripe's page (src/pages/api/checkout.ts).
 const checkoutProblem = checkoutProblemText(Astro.url.searchParams.get('checkout'));

@@ -82,6 +82,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.headers.set('X-Robots-Tag', 'noindex');
   }
   if (team) response.headers.set('Cache-Control', 'no-store');
+  // Order pages carry their key in the address: never cached, never sent on as a referrer,
+  // also when the page answers "not found" (pre-launch audit, 2026-12-10).
+  if (context.url.pathname.startsWith('/order/')) {
+    response.headers.set('Cache-Control', 'no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+  }
   addSecurityHeaders(response.headers);
   return response;
 });

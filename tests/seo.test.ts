@@ -33,7 +33,7 @@ describe('titles and descriptions', () => {
   });
 
   test('every public page in src/pages has a title and description, and every bike its own page', () => {
-    const PRIVATE = new Set(['404', 'checkout', 'styleguide']);
+    const PRIVATE = new Set(['404', '500', 'checkout', 'styleguide']);
     const pages = readdirSync(path.join(root, 'src/pages')).filter((f) => f.endsWith('.astro')).map((f) => f.replace('.astro', ''))
       .filter((n) => !PRIVATE.has(n)).map((n) => (n === 'index' ? '/' : `/${n}`));
     for (const p of pages) assert.doesNotThrow(() => metaFor(p), p);
@@ -170,5 +170,27 @@ describe('addresses of the old site (pre-launch audit, 2026-12-10)', () => {
     const source = readFileSync(path.join(root, 'src', 'middleware.ts'), 'utf8');
     assert.match(source, /oldSiteRedirect\(context\.url\.pathname\)/);
     assert.match(source, /status: 301/);
+  });
+});
+
+describe('error pages (pre-launch audit, 2026-12-10)', () => {
+  test('a server error shows our own page with status 500 (Astro otherwise sends an empty page), kept out of search', () => {
+    const page = readFileSync(path.join(root, 'src', 'pages', '500.astro'), 'utf8');
+    assert.match(page, /Astro\.response\.status = 500;/);
+    assert.match(page, /noindex/);
+    assert.match(page, /contact\.email/);
+    assert.doesNotMatch(page, /charged|refund/i, 'it cannot know whether a payment went through');
+    assert.doesNotMatch(page, /error\.(message|stack)|Astro\.props/, 'it never shows what went wrong');
+  });
+
+  test('an unknown bike or order shows our own 404 page, not bare text', () => {
+    for (const file of [['bikes', '[slug].astro'], ['order', '[id].astro']]) {
+      const source = readFileSync(path.join(root, 'src', 'pages', ...file), 'utf8');
+      assert.doesNotMatch(source, /new Response\('Not found'/, file.join('/'));
+      assert.match(source, /return Astro\.rewrite\('\/404'\)/, file.join('/'));
+    }
+    const middleware = readFileSync(path.join(root, 'src', 'middleware.ts'), 'utf8');
+    assert.match(middleware, /startsWith\('\/order\/'\)\) \{\s+response\.headers\.set\('Cache-Control', 'no-store'\);\s+response\.headers\.set\('Referrer-Policy', 'no-referrer'\);/,
+      'every /order/ answer, found or not, is no-store and no-referrer');
   });
 });

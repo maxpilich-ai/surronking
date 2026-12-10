@@ -19,7 +19,8 @@ const key = Astro.url.searchParams.get('key') ?? '';
 const order = getOrderWithKey(getDatabase(), Astro.params.id ?? '', key);
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
-if (!order) return new Response('Not found', { status: 404 });
+// Unknown order or wrong key: our own 404 page, which says nothing about whether the order exists.
+if (!order) return Astro.rewrite('/404');
 
 const what = `${order.bike_name}, ${order.colour}`;
 const price = formatUsd(order.amount_cents / 100);
