@@ -46,8 +46,9 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
   keys are copied from the owner's variables by running that script again), 2
   nightly backups + monthly restore test + weekly off-PC copy, run by the live service
   (`tools/jobs.ts`, `notes/2026-12-10-nightly-backups/`; owner: keep pre-deploy backups forever,
-  nightly 14 days; off-PC to a private Google Drive folder via Google Drive for desktop, not
-  installed yet, then `OFFSITE_DIR` in `.env.live`), 3 no inline scripts + a strict
+  nightly 14 days; off-PC via Google Drive for desktop on the business account, syncing
+  `OFFSITE_DIR=C:SiteDatasurronkingoffsite-copy` (set up 2026-12-10; not inside the owner's profile,
+  which the site account cannot write)), 3 no inline scripts + a strict
   content security policy (done 2026-12-10, `notes/2026-12-10-script-rule/`: scripts are files,
   never inlined (`astro.config.mjs`), header `script-src 'self'`; never add an inline script or
   `onclick=`), 4 Cloudflare cache rules (written 2026-12-10, `notes/2026-12-10-cloudflare-cache/`: 3 rules for go-live day, owner's yes; nothing changed yet), 5 Linux-ready report (done 2026-12-10, `notes/2026-12-10-linux-ready/`: move plan, systemd unit, rollback; nothing changed). The uptime
