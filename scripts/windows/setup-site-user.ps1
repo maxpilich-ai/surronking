@@ -13,6 +13,9 @@
 #      hidden from the sign-in screen. You make up its password (asked twice, nothing shows).
 #   2. Lets it read but not change anything in C:\Projects (the site cannot change its own code).
 #      It can already change C:\SiteData (data and backups), like every account on this PC.
+#      Gives it "Log on as a batch job" (a new ordinary account lacks it, so a task set to run
+#      while nobody is logged in cannot start), and turns on Task Scheduler's history.
+#   Safe to run again: an existing account is reused (you type its password once).
 #   3. Stops the live site cleanly, then the old task.
 #   4. Reinstalls the "surronking-site" task to run as the new account (install-live-task.ps1).
 #   5. Starts it once so Windows creates the account's profile, then copies the site's keys
@@ -87,9 +90,37 @@ Write-Host "  Only in Users; hidden from the sign-in screen."
 
 # ---- 2. Read-only code ----
 Step 2 "$SiteUser may read but not change $projectsRoot"
-icacls $projectsRoot /deny "*${sid}:(OI)(CI)(W,D,DC)" | Out-Null
+# Only the "change" rights: write data, add files/folders, write attributes, delete. NOT the
+# short code "W": it also takes away "synchronize", which Windows needs just to open a folder
+# or start a program (the first version of this script did that, so node could not start).
+icacls $projectsRoot /remove:d "*$sid" | Out-Null
+icacls $projectsRoot /deny "*${sid}:(OI)(CI)(WD,AD,WEA,WA,D,DC)" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "icacls could not set the rule on $projectsRoot." }
 Write-Host '  Done.'
+
+# ---- 2b. "Log on as a batch job": needed to start while nobody is logged in ----
+Step '2b' "$SiteUser may start tasks while nobody is logged in (""Log on as a batch job"")"
+$rights = Join-Path $env:TEMP 'surronking-rights'
+function Get-BatchLine {
+    secedit /export /cfg "$rights-now.inf" /areas USER_RIGHTS | Out-Null
+    $line = (Get-Content "$rights-now.inf" | Where-Object { $_ -match '^SeBatchLogonRight\s*=' })
+    Remove-Item "$rights-now.inf" -ErrorAction SilentlyContinue
+    return $line
+}
+$line = Get-BatchLine
+if ($line -notmatch [regex]::Escape($sid)) {
+    $members = if ($line) { ($line -split '=', 2)[1].Trim() + ",*$sid" } else { "*$sid" }
+    @('[Unicode]', 'Unicode=yes', '[Version]', 'signature="$CHICAGO$"', 'Revision=1', '[Privilege Rights]', "SeBatchLogonRight = $members") |
+        Out-File "$rights-new.inf" -Encoding Unicode
+    secedit /configure /db "$rights.sdb" /cfg "$rights-new.inf" /areas USER_RIGHTS | Out-Null
+    Remove-Item "$rights-new.inf", "$rights.sdb", "$rights.jfm" -ErrorAction SilentlyContinue
+    if ((Get-BatchLine) -notmatch [regex]::Escape($sid)) { throw 'Windows did not accept the "Log on as a batch job" right. Tell Claude this message.' }
+    Write-Host '  Granted.'
+} else {
+    Write-Host '  It already has it.'
+}
+# Keep Task Scheduler's own history, so a task that fails to start says why.
+wevtutil set-log Microsoft-Windows-TaskScheduler/Operational /enabled:true | Out-Null
 
 # ---- 3. Stop the live site cleanly, then the old task ----
 Step 3 'Stopping the live site cleanly, then the old task'
@@ -98,6 +129,13 @@ try {
     & $node tools/live.ts stop
 } finally { Pop-Location }
 if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $TaskName }
+# A service started by hand (not by the task) still holds the lock: end it too (its server is stopped).
+$lock = Join-Path $dataDir 'service\service.lock'
+if (Test-Path $lock) {
+    $lockPid = [int](Get-Content $lock -Raw).Trim()
+    $proc = Get-Process -Id $lockPid -ErrorAction SilentlyContinue
+    if ($proc -and $proc.ProcessName -eq 'node') { Stop-Process -Id $lockPid -Force; Write-Host "  Ended the hand-started service (process $lockPid)." }
+}
 Start-Sleep -Seconds 3
 
 # ---- 4. Reinstall the task for the new account ----
@@ -114,7 +152,20 @@ $hive = "Registry::HKEY_USERS\$sid"
 for ($i = 0; $i -lt 60 -and -not (Test-Path "$hive\Environment"); $i++) { Start-Sleep -Seconds 1 }
 if (-not (Test-Path "$hive\Environment")) {
     $info = Get-ScheduledTaskInfo -TaskName $TaskName
-    throw "The task did not start as $SiteUser within a minute (last result: $($info.LastTaskResult)). Tell Claude this message."
+    Write-Host ''
+    Write-Host "The task did not start as $SiteUser within a minute." -ForegroundColor Red
+    Write-Host ("  Last run: {0}, result 0x{1:X}" -f $info.LastRunTime, $info.LastTaskResult)
+    Write-Host '  Windows sign-in failures for the account (last 10 minutes):'
+    Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4625; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match [regex]::Escape($SiteUser) } | Select-Object -First 3 | ForEach-Object {
+            ($_.Message -split "`n") | Where-Object { $_ -match 'Failure Reason|Status:|Sub Status|Logon Type' } | ForEach-Object { '    ' + $_.Trim() }
+        }
+    Write-Host '  Task Scheduler (last 10 minutes):'
+    Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TaskScheduler/Operational'; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match 'surronking' } | Select-Object -First 5 | ForEach-Object { "    $($_.Id): $(($_.Message -split "`n")[0].Trim())" }
+    Write-Host ''
+    Write-Host 'The live site is stopped. Copy everything above to Claude; Claude starts the site again.' -ForegroundColor Red
+    exit 1
 }
 foreach ($name in $keyNames) {
     $value = [Environment]::GetEnvironmentVariable($name, 'User')

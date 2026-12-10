@@ -91,3 +91,28 @@ clean, all browser walk steps ok.
   is not running as administrator" is therefore not ticked. Not fixed yet: the fix (a separate
   standard Windows user for the site) needs the owner's decision.
 - The nightly jobs loaded with this start (code from f269f8d onward); the first run is due at 3 AM.
+
+## Moving the task to its own ordinary account (2026-12-10)
+
+`scripts/windows/setup-site-user.ps1` (owner runs it in an administrator window) creates the
+local account `surronking-site` (only in Users, password never expires, hidden from sign-in),
+stops it changing `C:\Projects`, reinstalls the task for it (`install-live-task.ps1 -User
+-Password`), copies `SK_MATON_KEY` (and the live Stripe keys once set) from the owner's
+variables into the account's (never shown), and restarts.
+
+- Run 1 stopped at step 1: a Windows account description may have 48 characters, ours had 77.
+  Nothing was created. Fixed (b90e457).
+- Run 2: steps 1 to 4 worked (account, rule, clean stop, task reinstalled), then the task never
+  started (Last run still the boot run, result 0x41306 = the earlier stop). Live was down about
+  two minutes; Claude started `scripts/live-service.mjs` by hand as the owner (normal rights,
+  "rights: normal (medium integrity, not administrator)"), live-check passed.
+  Causes found in the script (Windows' own logs need an administrator window, so not confirmed
+  there; the script now prints them if it happens again):
+  1. A new ordinary account lacks "Log on as a batch job", which a task that runs while nobody
+     is logged in needs; registering the task does not add it. The script now grants it with
+     `secedit` (that right only) and checks it took.
+  2. The read-only rule used icacls' short code `W`, which also denies "synchronize", needed
+     just to open a folder or start a program, so node could not have started in
+     `C:\Projects\surronking`. Now only `WD,AD,WEA,WA,D,DC` (write, add, attributes, delete).
+  Also: step 3 now ends a hand-started service too (it holds the lock), and Task Scheduler's
+  history log is switched on.
