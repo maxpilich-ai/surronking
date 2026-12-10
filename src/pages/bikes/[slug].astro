@@ -91,7 +91,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
             <legend>Colour</legend>
             <div class="colour-list">
               {bike.colours.map((c, i) => (
-                <label class="colour" for={`colour-${i}`}>
+                <label class="colour" for={`colour-${i}`} data-count="pick-colour">
                   <input type="radio" id={`colour-${i}`} name="colour" value={c.name} checked={i === defaultIndex} required />
                   <span class="dot" style={swatchStyle(c.swatch)} aria-hidden="true"></span>
                   <span>{c.name}</span>

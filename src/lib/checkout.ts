@@ -16,6 +16,7 @@ import { createRateLimiter, type RateLimiter } from './contact.ts';
 import { formatUsd } from './format.ts';
 import { includedNote, weeks } from './help.ts';
 import { OWNER_MAILBOX, type MailMessage } from './mail.ts';
+import { countEvent, safely } from './visits.ts';
 import { attachSession, getOrder, markClosed, markPaid, startOrder, type Order } from './orders.ts';
 
 /** Checkouts one visitor may start per hour. */
@@ -80,6 +81,7 @@ export type StartOutcome =
 export async function startCheckout(form: FormData, visitor: string, deps: StartDeps): Promise<StartOutcome> {
   const picked = readBuyForm(form);
   if (!picked) return { kind: 'invalid' };
+  safely('press-buy', () => countEvent(deps.db, 'press-buy'));
   if (!deps.createSession) return { kind: 'not-open' };
   if (!deps.limiter.allowed(visitor)) return { kind: 'limited' };
   deps.limiter.record(visitor);
@@ -88,6 +90,7 @@ export async function startCheckout(form: FormData, visitor: string, deps: Start
     const session = await deps.createSession(sessionParams(order, key, picked.bike, deps.siteUrl));
     if (!session.url) return { kind: 'failed', orderId: order.id };
     attachSession(deps.db, order.id, session.id);
+    safely('checkout-started', () => countEvent(deps.db, 'checkout-started'));
     return { kind: 'redirect', url: session.url, orderId: order.id };
   } catch (error) {
     console.error(`checkout: Stripe refused to start order ${order.id}: ${(error as Error).message}`);
@@ -218,6 +221,7 @@ export function handleStripeEvent(rawBody: string, signature: string, deps: Webh
         return done(`${order.id} amount does not match; not marked paid`);
       }
       if (!markPaid(deps.db, order.id, session.id, details(session))) return done(`${order.id} already handled`);
+      safely('paid', () => countEvent(deps.db, 'paid'));
       return done(`${order.id} paid`, orderEmails(getOrder(deps.db, order.id)!, deps.siteUrl));
     }
     case 'checkout.session.async_payment_failed':

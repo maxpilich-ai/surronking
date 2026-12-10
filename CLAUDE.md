@@ -30,7 +30,9 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 - **Module 11** (team area): step 1 login (`src/lib/auth.ts`, accounts only via `npm run
   team-account`), step 2 team pages (`/team`, orders/messages/mail/health; order steps and buyer
   emails in `src/lib/fulfilment.ts`; stage test data `npm run stage-seed`;
-  `notes/2026-12-09-team-pages/`). Step 3 (visit counting, Funnel, Privacy wording) not yet.
+  `notes/2026-12-09-team-pages/`), step 3 own visit counts (`src/lib/visits.ts`, daily totals
+  only, names from fixed lists, never visitor text; `/team/funnel`; `npm run funnel`;
+  `notes/2026-12-09-visit-counts/`).
 - **Live Stripe keys are not set, on purpose** (owner, 2026-12-08): they go in right before go-live,
   following "Before go-live" in `notes/2026-12-08-stripe-checkout/README.md`. Don't ask for them sooner.
 

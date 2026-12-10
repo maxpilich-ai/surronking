@@ -123,6 +123,16 @@ const migrations: string[] = [
      message     TEXT NOT NULL
    ) STRICT;
    CREATE INDEX messages_received_at ON messages (received_at);`,
+  // Version 6: our own visit counts (Module 11 step 3; src/lib/visits.ts). Daily
+  // totals only: day (Minnesota time), what was counted, under which name, how
+  // many. No address, identifier or free text of any visitor.
+  `CREATE TABLE daily_counts (
+     day   TEXT NOT NULL,
+     kind  TEXT NOT NULL,
+     key   TEXT NOT NULL,
+     count INTEGER NOT NULL CHECK (count >= 0),
+     PRIMARY KEY (day, kind, key)
+   ) STRICT;`,
 ];
 
 /** The version this code expects the database to be at. */

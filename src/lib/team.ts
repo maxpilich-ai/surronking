@@ -4,6 +4,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { checkDatabase } from './db.ts';
 import type { Order } from './orders.ts';
+import { SLOW_MS, dayOf, daysBefore, totals } from './visits.ts';
 
 /** The owner's time zone (Minnesota, policies.ts business.state): every time on the team pages. */
 export const TEAM_TIME_ZONE = 'America/Chicago';
@@ -122,6 +123,26 @@ export function healthChecks(db: DatabaseSync, info: HealthInfo, now = new Date(
   lines.push(info.stripeProblems.length
     ? { name: 'Checkout', level: info.siteCopy === 'live' ? 'check' : 'problem', text: `Stripe keys missing, so Buy shows the temporary page. ${info.stripeProblems.join(' ')}` }
     : { name: 'Checkout', level: 'ok', text: 'Stripe keys are set.' });
+
+  // Requests and browser errors in the last 7 days (src/lib/visits.ts).
+  const today = dayOf(now);
+  const week = daysBefore(today, 6);
+  const top = (m: Map<string, number>) => [...m].slice(0, 3).map(([k, v]) => `${k} (${v})`).join(', ');
+  const failedReq = totals(db, 'failed', week, today);
+  const failedN = [...failedReq.values()].reduce((a, b) => a + b, 0);
+  lines.push(failedN
+    ? { name: 'Failed requests', level: 'problem', text: `${failedN} in the last 7 days answered with a server error: ${top(failedReq)}.` }
+    : { name: 'Failed requests', level: 'ok', text: 'None in the last 7 days.' });
+  const slow = totals(db, 'slow', week, today);
+  const slowN = [...slow.values()].reduce((a, b) => a + b, 0);
+  lines.push(slowN
+    ? { name: 'Slow answers', level: 'check', text: `${slowN} took over ${SLOW_MS / 1000} seconds in the last 7 days: ${top(slow)}.` }
+    : { name: 'Slow answers', level: 'ok', text: `None over ${SLOW_MS / 1000} seconds in the last 7 days.` });
+  const scriptErrors = totals(db, 'script-error', week, today);
+  const scriptN = [...scriptErrors.values()].reduce((a, b) => a + b, 0);
+  lines.push(scriptN
+    ? { name: 'Browser errors', level: 'check', text: `${scriptN} page view${scriptN === 1 ? '' : 's'} had a script error in the last 7 days: ${top(scriptErrors)}.` }
+    : { name: 'Browser errors', level: 'ok', text: 'No page had a script error in the last 7 days.' });
 
   lines.push({ name: 'Backup', level: 'problem', text: 'Not set up yet: npm run backup does not exist.' });
   return lines;

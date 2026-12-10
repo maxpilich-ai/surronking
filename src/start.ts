@@ -9,6 +9,7 @@ import { ConfigError, assertDataDirOutside, loadConfig } from './lib/config.ts';
 import { DATABASE_FILE, DatabaseError, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
 import { retention } from './data/policies.ts';
 import { pruneMessages } from './lib/messages.ts';
+import { pruneCounts } from './lib/visits.ts';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const serverEntry = path.join(projectRoot, 'dist', 'server', 'entry.mjs');
@@ -25,6 +26,7 @@ try {
   const version = schemaVersion(db);
   const pruned = pruneMailLog(db, retention.messageYears);
   const prunedMessages = pruneMessages(db, retention.messageYears);
+  pruneCounts(db, retention.visitYears);
   db.close();
   console.log(
     `surronking: starting the ${config.siteCopy.toUpperCase()} copy at http://${config.host}:${config.port}  mail: ${config.mailMode}\n` +
@@ -38,6 +40,7 @@ try {
       const daily = openDatabase(dataDir);
       const n = pruneMailLog(daily, retention.messageYears);
       const m = pruneMessages(daily, retention.messageYears);
+      pruneCounts(daily, retention.visitYears);
       daily.close();
       if (n || m) console.log(`surronking: ${n} email-log entr${n === 1 ? 'y' : 'ies'} and ${m} message${m === 1 ? '' : 's'} older than ${retention.messageYears} years removed`);
     } catch (error) {

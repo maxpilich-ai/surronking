@@ -3,6 +3,7 @@
 // site), the design tokens and shared components, and the copy banner.
 import { Font } from 'astro:assets';
 import CopyBanner from '../components/CopyBanner.astro';
+import VisitReport from '../components/VisitReport.astro';
 import { contact } from '../data/policies.ts';
 import { loadConfig } from '../lib/config.ts';
 import { jsonLdText, type ShareImage } from '../lib/seo.ts';
@@ -59,5 +60,6 @@ const canonical = `${origin}${Astro.url.pathname}`;
   <body>
     <CopyBanner />
     <slot />
+    {!noindex && <VisitReport />}
   </body>
 </html>

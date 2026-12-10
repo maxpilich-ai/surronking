@@ -183,6 +183,8 @@ export const business = {
 export const retention = {
   orderYears: 7,
   messageYears: 2,
+  /** Daily visit totals (owner, 2026-12-09). */
+  visitYears: 2,
 } as const;
 
 /** One section of a legal page: a heading, paragraphs, and optional links to our other pages. */
@@ -195,7 +197,7 @@ export interface LegalSection {
 const includedText = [pricing.includesTax && 'tax', pricing.includesShipping && 'shipping'].filter(Boolean).join(' and ');
 
 export const privacy = {
-  updated: '2026-12-08',
+  updated: '2026-12-09',
   sections: [
     {
       heading: 'What we collect',
@@ -219,13 +221,18 @@ export const privacy = {
       ],
     },
     {
-      heading: 'Cookies',
-      paragraphs: ['Our website sets no cookies and uses no analytics or advertising trackers.'],
+      // Owner's wording, approved 2026-12-09 (notes/2026-12-09-team-login/README.md), plus
+      // "and whether a page had an error" (owner, 2026-12-09).
+      heading: 'Cookies and visit counts',
+      paragraphs: [
+        'Our website sets no cookies for visitors and uses no outside analytics or advertising trackers. The only cookie is the one that keeps our own team logged in to our private pages.',
+        'To see how the site is used, our own server keeps daily totals: which pages were viewed, which site linked to us (its name only, such as Google), the type of device (phone, tablet or computer), how long a page stayed open, how far it was scrolled, and which of our buttons were pressed, and whether a page had an error. These totals contain nothing about you: we keep no IP address and no identifier for any visitor, and we never share them.',
+      ],
     },
     {
       heading: 'How long we keep it',
       paragraphs: [
-        `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years.`,
+        `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years. Daily visit totals: ${retention.visitYears} years.`,
       ],
     },
     {

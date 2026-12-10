@@ -4,6 +4,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { LOGIN_PATH, SESSION_COOKIE, accountForToken, isTeamApi, isTeamPath } from './lib/auth.ts';
 import { loadConfig } from './lib/config.ts';
 import { getDatabase } from './lib/db.ts';
+import { countRequest, safely } from './lib/visits.ts';
 import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission } from './lib/request-guard.ts';
 
 // Read on the first request, not at import: Astro also loads this file at build
@@ -56,7 +57,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     context.locals.account = account;
   }
-  let response = await next();
+  const started = performance.now();
+  let response: Response;
+  try {
+    response = await next();
+  } catch (error) {
+    safely('a failed request', () => countRequest(getDatabase(), context.url.pathname, 500, performance.now() - started));
+    throw error;
+  }
+  // Every answered request, with failed and slow ones (src/lib/visits.ts): totals only.
+  safely('a request', () => countRequest(getDatabase(), context.url.pathname, response.status, performance.now() - started));
   // A redirect made with Response.redirect() has locked headers: copy it first.
   try { response.headers.set('X-Probe', '1'); response.headers.delete('X-Probe'); }
   catch { response = new Response(response.body, response); }

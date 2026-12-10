@@ -1,6 +1,5 @@
 ---
 // Health (Module 11 step 2): is everything working, in one list (src/lib/team.ts).
-// Failed and slow requests come with the visit counting (step 3).
 import Team from '../../layouts/Team.astro';
 import { loadConfig } from '../../lib/config.ts';
 import { getDatabase } from '../../lib/db.ts';
@@ -30,10 +29,8 @@ const lines = healthChecks(getDatabase(), {
       </li>
     ))}
   </ul>
-  <p class="text-small text-muted later measure">Failed and slow page requests will show here once visits are counted (the next step).</p>
 </Team>
 
 <style>
   .line { max-width: var(--width-text); }
-  .later { margin-top: var(--space-4); }
 </style>

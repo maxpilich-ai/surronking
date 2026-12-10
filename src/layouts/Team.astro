@@ -9,12 +9,13 @@ import '../styles/team.css';
 interface Props {
   heading: string;
   /** Which menu item is this page. */
-  current?: 'orders' | 'messages' | 'mail' | 'health';
+  current?: 'orders' | 'funnel' | 'messages' | 'mail' | 'health';
 }
 const { heading, current } = Astro.props;
 const account = Astro.locals.account;
 const links = [
   { key: 'orders', href: '/team', text: 'Orders' },
+  { key: 'funnel', href: '/team/funnel', text: 'Funnel' },
   { key: 'messages', href: '/team/messages', text: 'Messages' },
   { key: 'mail', href: '/team/mail', text: 'Mail log' },
   { key: 'health', href: '/team/health', text: 'Health' },

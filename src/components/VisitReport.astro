@@ -1,0 +1,54 @@
+---
+// Our own visit count (Module 11 step 3; src/lib/visits.ts). On public pages
+// only. Sends ONE report per page view, after 15 seconds or when the page is
+// left, whichever comes first: the page, the site that linked here, seconds
+// open, how far it was scrolled, and whether a script error happened. Pressing
+// a button marked data-count sends that button's name, once per page view.
+// No cookie, no stored identifier: nothing here can tell two visitors apart.
+---
+<script>
+  const started = performance.now();
+  let deepest = 0;
+  let errors = 0;
+  let sent = false;
+  const pressed = new Set<string>();
+  const post = (body: object) => {
+    const data = new Blob([JSON.stringify(body)], { type: 'application/json' });
+    if (!navigator.sendBeacon?.('/api/visit', data)) {
+      fetch('/api/visit', { method: 'POST', body: data, keepalive: true, credentials: 'omit' }).catch(() => {});
+    }
+  };
+  const measure = () => {
+    const page = document.documentElement;
+    const seen = (scrollY + innerHeight) / Math.max(page.scrollHeight, 1);
+    deepest = Math.max(deepest, Math.min(100, Math.round(seen * 100)));
+  };
+  const report = () => {
+    if (sent) return;
+    sent = true;
+    measure();
+    post({
+      type: 'view',
+      page: location.pathname,
+      referrer: document.referrer,
+      utm: new URLSearchParams(location.search).get('utm_source') ?? '',
+      seconds: Math.round((performance.now() - started) / 1000),
+      scroll: deepest,
+      errors,
+    });
+  };
+  measure();
+  addEventListener('scroll', measure, { passive: true });
+  addEventListener('error', () => { errors += 1; });
+  addEventListener('unhandledrejection', () => { errors += 1; });
+  setTimeout(report, 15_000);
+  addEventListener('pagehide', report);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') report(); });
+  document.addEventListener('click', (event) => {
+    const marked = (event.target as Element | null)?.closest?.('[data-count]');
+    const name = marked?.getAttribute('data-count');
+    if (!name || pressed.has(name)) return;
+    pressed.add(name);
+    post({ type: 'event', page: location.pathname, name });
+  }, true);
+</script>

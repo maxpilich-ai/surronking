@@ -44,3 +44,9 @@
 .choice { display: flex; gap: var(--space-2); align-items: center; min-height: var(--control-height); }
 .choice input { width: auto; min-height: 0; margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }
+
+/* Plain number tables (Funnel). Numbers line up on the right. */
+.numbers { width: 100%; max-width: var(--width-text); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.numbers th, .numbers td { padding: var(--space-2) var(--space-2) var(--space-2) 0; border-bottom: var(--border); text-align: right; vertical-align: top; }
+.numbers th[scope='row'], .numbers thead th:first-child { text-align: left; font-weight: var(--weight-regular); }
+.numbers thead th { font-size: var(--text-small); color: var(--color-muted); font-weight: var(--weight-medium); }

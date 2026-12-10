@@ -1,0 +1,97 @@
+---
+// The Funnel (Module 11 step 3; src/lib/visits.ts): the last 7 (or 28) days next
+// to the same number of days before, step by step, with the drop between steps.
+// Daily totals only: these count visits and actions, not people.
+import Team from '../../layouts/Team.astro';
+import { getDatabase } from '../../lib/db.ts';
+import { formatNumber } from '../../lib/format.ts';
+import {
+  SCROLL_BUCKETS, SECONDS_BUCKETS, dayOf, funnel, periods, totals, type FunnelStep,
+} from '../../lib/visits.ts';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+
+const days = Astro.url.searchParams.get('days') === '28' ? 28 : 7;
+const db = getDatabase();
+const p = periods(dayOf(new Date()), days);
+const now = funnel(db, p.now.from, p.now.to);
+const before = funnel(db, p.before.from, p.before.to);
+const short = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const range = (r: { from: string; to: string }) => `${short(r.from)} to ${short(r.to)}`;
+const n = (v: number) => formatNumber(v);
+const drop = (s: FunnelStep) => (s.keptPct === undefined ? '' : s.keptPct >= 100 ? 'no drop' : `−${100 - s.keptPct}%`);
+// The biggest drop this period: the step that kept the smallest share.
+const worst = now.steps.filter((s) => s.keptPct !== undefined).sort((a, b) => a.keptPct! - b.keptPct!)[0];
+const worstIndex = worst ? now.steps.indexOf(worst) : -1;
+
+const lists = [
+  { title: 'Where visits came from', rows: totals(db, 'source', p.now.from, p.now.to) },
+  { title: 'Devices', rows: totals(db, 'device', p.now.from, p.now.to) },
+  { title: 'Pages viewed', rows: totals(db, 'view', p.now.from, p.now.to) },
+  { title: 'How long a page stayed open', rows: totals(db, 'seconds', p.now.from, p.now.to), order: SECONDS_BUCKETS as readonly string[] },
+  { title: 'How far pages were scrolled', rows: totals(db, 'scroll', p.now.from, p.now.to), order: SCROLL_BUCKETS as readonly string[] },
+];
+const events = totals(db, 'event', p.now.from, p.now.to);
+const ordered = (rows: Map<string, number>, order?: readonly string[]) =>
+  order ? order.map((k) => [k, rows.get(k) ?? 0] as const) : [...rows];
+---
+<Team heading="Funnel" current="funnel">
+  <p class="text-small switch">
+    {days === 7 ? <>Last 7 days. <a href="/team/funnel?days=28">Show 28 days</a></> : <>Last 28 days. <a href="/team/funnel">Show 7 days</a></>}
+  </p>
+
+  <section class="team-section">
+    <h2>From visit to paid</h2>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Step</th><th scope="col">{range(p.now)}</th><th scope="col">{range(p.before)}</th></tr>
+      </thead>
+      <tbody>
+        {now.steps.map((s, i) => (
+          <tr class:list={{ worst: i === worstIndex }}>
+            <th scope="row">{s.label}</th>
+            <td>{n(s.count)} <span class="drop">{drop(s)}</span></td>
+            <td>{n(before.steps[i]!.count)} <span class="drop">{drop(before.steps[i]!)}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {worst && worst.keptPct! < 100 && (
+      <p class="text-small">Biggest drop: from {now.steps[worstIndex - 1]!.label.toLowerCase()} to {worst.label.toLowerCase()} ({100 - worst.keptPct!}% fewer).</p>
+    )}
+    <p class="text-small text-muted measure">
+      These count visits and actions, not people: someone who opens two bike pages counts twice. A real visit is one where
+      the browser reported back (crawlers don't). All requests, crawlers included: {n(now.requests)} ({n(before.requests)} the period before).
+    </p>
+  </section>
+
+  <section class="team-section">
+    <h2>Other actions</h2>
+    <dl class="facts">
+      <dt>Colour picked on a bike page</dt><dd>{n(events.get('pick-colour') ?? 0)}</dd>
+      <dt>Contact messages sent</dt><dd>{n(events.get('contact-sent') ?? 0)}</dd>
+    </dl>
+  </section>
+
+  {lists.map((l) => (
+    <section class="team-section">
+      <h2>{l.title}</h2>
+      {l.rows.size === 0 && !l.order ? <p class="text-muted text-small">Nothing yet.</p> : (
+        <table class="numbers">
+          <tbody>
+            {ordered(l.rows, l.order).map(([k, v]) => <tr><th scope="row">{k}</th><td>{n(v)}</td></tr>)}
+          </tbody>
+        </table>
+      )}
+    </section>
+  ))}
+</Team>
+
+<style>
+  .switch { margin-bottom: var(--space-4); }
+  .drop { color: var(--color-muted); font-size: var(--text-small); margin-left: var(--space-1); }
+  .worst th, .worst td { font-weight: var(--weight-semibold); }
+  .worst .drop { color: var(--color-check); }
+  .numbers + p { margin-top: var(--space-3); }
+</style>

@@ -9,6 +9,7 @@ import { LIMITS, MESSAGES, TRAP_FIELD, handleContact, sharedLimiter, sharedRepea
 import { getDatabase } from '../lib/db.ts';
 import { sendMail } from '../lib/mail.ts';
 import { saveMessage } from '../lib/messages.ts';
+import { countEvent, safely } from '../lib/visits.ts';
 
 let values: ContactValues = { name: '', email: '', message: '' };
 let errors: ContactErrors = {};
@@ -30,6 +31,7 @@ if (Astro.request.method === 'POST') {
       save: (v) => saveMessage(getDatabase(), v),
     });
     values = outcome.values;
+    if (outcome.status === 'sent') safely('contact-sent', () => countEvent(getDatabase(), 'contact-sent'));
     if (outcome.status === 'sent' || outcome.status === 'trapped' || outcome.status === 'repeat') {
       // Show the result on a fresh page, so reloading cannot send it twice.
       return Astro.redirect('/contact?sent=1#result', 303);

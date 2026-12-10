@@ -16,6 +16,7 @@
     "secrets": "node tools/secret-scan.ts",
     "team-account": "node tools/team-account.ts",
     "stage-seed": "node tools/stage-seed.ts",
+    "funnel": "node scripts/funnel.mjs",
     "mail-check": "node --env-file=.env.live scripts/mail-check.mjs",
     "check": "npm run typecheck && npm test && npm run secrets"
   },
