@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { brand, products } from '../../src/data/products.ts';
+import { pricing } from '../../src/data/policies.ts';
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 const html = readFileSync(path.join(root, 'legacy', 'index.html'), 'utf8');
@@ -147,7 +148,11 @@ for (const c of cardFacts) {
   // Owner decisions of 2026-12-04, so NOT compared any more: crossed-out MSRP
   // removed (C6), photos removed until licensed (C5), Ultra Bee summary
   // rewritten (C3).
-  check(p.priceUsd === c.price, `products.ts ${p.slug}: price ${p.priceUsd}, old page ${c.price}.`);
+  // Owner, 2026-12-10: until the Minnesota sales tax permit, each price has 6.875% tax built in,
+  // rounded up to the next $10 (pricing.includesTax in policies.ts).
+  const taxBuiltIn = (usd: number) => Math.ceil((usd * 1.06875) / 10) * 10;
+  const expectedPrice = pricing.includesTax ? taxBuiltIn(c.price) : c.price;
+  check(p.priceUsd === expectedPrice, `products.ts ${p.slug}: price ${p.priceUsd}, expected ${expectedPrice} (old page ${c.price}).`);
   // Specs are no longer compared: the owner's official figures (2026-12-05)
   // replace the old page's. Differences are printed for the record only.
   for (const [label, ours, old] of [
@@ -200,7 +205,7 @@ for (const c of cardFacts) {
 }
 if (specChanges.length) console.log('\nSpecs changed to the official figures (owner, 2026-12-05):\n  ' + specChanges.join('\n  '));
 if (problems.length === 0) {
-  console.log("\nOK: the old home page agrees with itself, and products.ts matches it on every price, colour and link, apart from the owner's recorded changes (MSRP, photos, 2025 models, official specs, Hyper Bee name and colours, Desert Brown, Light Bee X2 added).");
+  console.log("\nOK: the old home page agrees with itself, and products.ts matches it on every price, colour and link, apart from the owner's recorded changes (MSRP, photos, 2025 models, tax built into the price, official specs, Hyper Bee name and colours, Desert Brown, Light Bee X2 added).");
 } else {
   console.log(`\n${problems.length} problem(s):`);
   for (const p of problems) console.log('  - ' + p);

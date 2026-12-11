@@ -32,10 +32,10 @@ describe('help answers', () => {
 });
 
 describe('the note next to every price (owner, 2026-12-08)', () => {
-  // "Tax and shipping included" until 2026-12-10; the owner then took tax out: it will be added
-  // at checkout once switched on (policies.ts salesTax, off for now).
-  test('reads "Shipping included"', () => {
-    assert.equal(includedNote, 'Shipping included');
+  // "Tax and shipping included" again from 2026-12-10 (owner): tax is built into the price until
+  // the Minnesota permit; then it is added at checkout instead (policies.ts salesTax).
+  test('reads "Tax and shipping included"', () => {
+    assert.equal(includedNote, 'Tax and shipping included');
   });
 });
 

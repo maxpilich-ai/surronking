@@ -4,9 +4,11 @@
 import { brand } from './products.ts';
 
 export const pricing = {
-  /** The price shown includes tax. Was true (owner, C1); false since 2026-12-10 (owner): sales
-   * tax, when charged, is added on top at checkout (salesTax below). */
-  includesTax: false,
+  /** The price shown includes tax. Was true (owner, C1); false on 2026-12-10; true again later on
+   * 2026-12-10 (owner): until Papa's Minnesota sales tax permit, each bike's price in products.ts
+   * has 6.875% Minnesota tax built in. When the permit comes and salesTax.collect is switched
+   * on, set this back to false and put the prices back ($3,100, $4,500, $5,100, $5,900). */
+  includesTax: true,
   /** The price shown includes shipping. (Owner, C1.) */
   includesShipping: true,
 } as const;

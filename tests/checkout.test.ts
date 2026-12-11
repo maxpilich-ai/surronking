@@ -236,7 +236,7 @@ describe('order emails', () => {
     const o = await startedOrder();
     deliver('checkout.session.completed', paidSession(o.id));
     const [customer, owner] = orderEmails(getOrder(db, o.id)!, SITE);
-    for (const part of [o.id, `${bike.name}, Blue`, '$3,100 (shipping included)']) assert.ok(customer!.text.includes(part), part);
+    for (const part of [o.id, `${bike.name}, Blue`, '$3,320 (tax and shipping included)']) assert.ok(customer!.text.includes(part), part);
     for (const part of [o.id, '+16125550100', '1 Test St', 'Minneapolis MN 55401']) assert.ok(owner!.text.includes(part), part);
     assert.equal(owner!.replyTo, 'buyer@example.com');
   });
@@ -280,9 +280,9 @@ describe('the temporary /checkout page (pre-launch audit, 2026-12-10)', () => {
 });
 
 describe('sales tax (owner, 2026-12-10: prepared, OFF until the Minnesota permit)', () => {
-  test('the setting is off, and "tax included" is said nowhere', () => {
+  test('the setting is off, and tax is built into the price until the permit (owner, 2026-12-10)', () => {
     assert.equal(salesTax.collect, false);
-    assert.equal(pricing.includesTax, false);
+    assert.equal(pricing.includesTax, true);
   });
 
   test('off: Stripe is asked for no tax at all', () => {
@@ -320,11 +320,11 @@ describe('sales tax (owner, 2026-12-10: prepared, OFF until the Minnesota permit
     const paid = getOrder(db, o.id)!;
     assert.equal(paid.status, 'paid');
     assert.equal(paid.tax_cents, 21725);
-    assert.equal(paidText(paid), '$3,317.25: $3,100 (shipping included) plus $217.25 sales tax');
+    assert.equal(paidText(paid), '$3,537.25: $3,320 (tax and shipping included) plus $217.25 sales tax');
     const [customer] = orderEmails(paid, SITE);
-    assert.ok(customer!.text.includes('Paid: $3,317.25: $3,100 (shipping included) plus $217.25 sales tax'), customer!.text);
+    assert.ok(customer!.text.includes('Paid: $3,537.25: $3,320 (tax and shipping included) plus $217.25 sales tax'), customer!.text);
     const stage = cancelStage(paid, new Date(Date.parse(paid.paid_at!) + 60_000));
-    assert.ok(stage.includes('minus $50 ($3,267.25)') && stage.includes('refund in full ($3,317.25)'), stage);
+    assert.ok(stage.includes('minus $50 ($3,487.25)') && stage.includes('refund in full ($3,537.25)'), stage);
   });
 
   test('on: the bike price itself must still match, and a total that does not add up is refused', async () => {
@@ -340,6 +340,6 @@ describe('sales tax (owner, 2026-12-10: prepared, OFF until the Minnesota permit
     const o = await startedOrder();
     deliver('checkout.session.completed', taxed(o.id, 0), undefined, true);
     assert.equal(getOrder(db, o.id)!.status, 'paid');
-    assert.equal(paidText(getOrder(db, o.id)!), '$3,100 (shipping included)');
+    assert.equal(paidText(getOrder(db, o.id)!), '$3,320 (tax and shipping included)');
   });
 });

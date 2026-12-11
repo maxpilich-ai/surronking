@@ -51,12 +51,12 @@ const page = (path: string, what: string, description: string): PageMeta => ({ p
 /** Every public page, in sitemap order. Pages take their title and description from here. */
 export const publicPages: PageMeta[] = [
   page('/', `${brand} Electric Bikes, Delivered to Your Door`,
-    `Shop ${years} ${brand} electric bikes: ${list}. ${delivery.madeToOrder ? 'Made to order, usually delivered' : 'Usually delivered'} in ${weeks}. ${includedNote}.`),
+    `${years} ${brand} electric bikes: ${list}. ${delivery.madeToOrder ? 'Made to order, usually delivered' : 'Usually delivered'} in ${weeks}. ${includedNote}.`),
   ...products.map(bikeMeta),
   page('/compare', 'Compare the bikes',
     `The ${products.length} ${brand} bikes we sell side by side: price, top speed, range, weight, motor, battery and charging time.`),
   page('/shipping', 'Shipping and delivery',
-    `${delivery.madeToOrder ? 'Made to order, usually delivered' : 'Usually delivered'} ${deliveryShort}${how ? `, ${how}` : ''}. ${shipping.areaShort}. ${includedNote}.`),
+    `Usually delivered ${deliveryShort}${how ? `, ${how}` : ''}. ${shipping.areaShort}. ${includedNote}.`),
   page('/returns', 'Returns and warranty',
     `Returns within ${returns.withinDays} days of delivery, a ${warranty.months}-month warranty on the main parts, damage in shipping and cancelling an order.`),
   page('/help', 'Help',

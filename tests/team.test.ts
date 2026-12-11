@@ -401,6 +401,6 @@ describe('the 10-week promise on the team page (owner, 2026-12-10)', () => {
     const o = paidOrder();
     const line = cancelStage(o, new Date(Date.parse(o.paid_at!) + (10 * 7 + 1) * 86_400_000));
     assert.match(line, /Past the 10-week promise/);
-    assert.ok(line.includes('refund in full with no fee ($3,100)'), line);
+    assert.ok(line.includes('refund in full with no fee ($3,320)'), line);
   });
 });

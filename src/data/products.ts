@@ -115,7 +115,10 @@ export const products: Product[] = [
     slug: 'hyper-bee-2026',
     name: `2026 ${brand} Hyper Bee`,
     modelYear: 2026,
-    priceUsd: 3100,
+    // Tax built in (owner, 2026-12-10): $3,100 + 6.875% Minnesota sales tax = $3,313.13, rounded up
+    // to the next $10. Until Papa's Minnesota sales tax permit; then back to $3,100 with tax added
+    // at checkout (policies.ts salesTax).
+    priceUsd: 3320,
     // Spec sheet: 8000 W peak, 185 N·m, 65 km/h, 56 km, 39 kg, 58 V 22 Ah,
     // 2 h from 20% to 80%, SWC.
     motorKw: 8,
@@ -145,7 +148,10 @@ export const products: Product[] = [
     slug: 'light-bee-x-2026',
     name: `2026 ${brand} Light Bee X`,
     modelYear: 2026,
-    priceUsd: 4500,
+    // Tax built in (owner, 2026-12-10): $4,500 + 6.875% Minnesota sales tax = $4,809.38, rounded up
+    // to the next $10. Until Papa's Minnesota sales tax permit; then back to $4,500 with tax added
+    // at checkout (policies.ts salesTax).
+    priceUsd: 4810,
     motorKw: 10,
     // Spec sheet: 10 kW peak, 80 km/h, 75 km, 59 kg, 295 N·m (= 217 lb-ft),
     // and a blurry "72V35Ah" that the owner confirmed. Torque, 0-31 mph,
@@ -185,7 +191,10 @@ export const products: Product[] = [
     modelYear: 2026,
     // The home page's "New" label (owner, 2026-12-08).
     isNew: true,
-    priceUsd: 5100,
+    // Tax built in (owner, 2026-12-10): $5,100 + 6.875% Minnesota sales tax = $5,450.63, rounded up
+    // to the next $10. Until Papa's Minnesota sales tax permit; then back to $5,100 with tax added
+    // at checkout (policies.ts salesTax).
+    priceUsd: 5460,
     motorKw: 24,
     motorKwIsPeak: true,
     torque: { value: 320.4, unit: 'lb-ft', what: 'wheel torque' },
@@ -212,7 +221,10 @@ export const products: Product[] = [
     slug: 'ultra-bee-x-hp-2026',
     name: `2026 ${brand} Ultra Bee X HP`,
     modelYear: 2026,
-    priceUsd: 5900,
+    // Tax built in (owner, 2026-12-10): $5,900 + 6.875% Minnesota sales tax = $6,305.63, rounded up
+    // to the next $10. Until Papa's Minnesota sales tax permit; then back to $5,900 with tax added
+    // at checkout (policies.ts salesTax).
+    priceUsd: 6310,
     // Owner's figures of 2026-12-05 (no spec sheet received for this bike).
     motorKw: 21.5,
     motorKwIsPeak: false,
