@@ -1,0 +1,55 @@
+---
+// "Get notified when checkout opens" sign-ups (owner, 2026-12-11; src/lib/notify.ts), newest
+// first, with a count per bike and every address in one box to paste into an email (as Bcc).
+// The site emails no one: write to them once, by hand, when checkout opens. Kept
+// retention.notifyMonths, as the Privacy page says.
+import Team from '../../layouts/Team.astro';
+import { retention } from '../../data/policies.ts';
+import { products } from '../../data/products.ts';
+import { getDatabase } from '../../lib/db.ts';
+import { listNotifyRequests } from '../../lib/notify.ts';
+import { teamTime } from '../../lib/team.ts';
+
+const account = Astro.locals.account;
+if (!account || account.role !== 'team') return Astro.redirect('/team/login', 303);
+const requests = listNotifyRequests(getDatabase());
+const bikeName = (slug: string) => products.find((p) => p.slug === slug)?.name ?? slug;
+const perBike = products.map((p) => ({ name: p.name, count: requests.filter((r) => r.bike_slug === p.slug).length }));
+const addresses = [...new Set(requests.map((r) => r.email))];
+---
+<Team heading="Notify list" current="notify">
+  <p class="text-small text-muted measure intro">People who asked to be told when checkout opens, newest first. The site emails no one: write to them once when checkout opens, with every address as Bcc. Kept {retention.notifyMonths} months.</p>
+  {requests.length === 0 ? <p class="text-muted">No sign-ups yet.</p> : (
+    <>
+      <dl class="per-bike">
+        {perBike.map((b) => <div><dt class="text-small text-muted">{b.name}</dt><dd>{b.count}</dd></div>)}
+        <div><dt class="text-small text-muted">Different email addresses</dt><dd>{addresses.length}</dd></div>
+      </dl>
+      <div class="field all">
+        <label for="all-addresses">All addresses, to paste as Bcc</label>
+        <textarea id="all-addresses" readonly rows="3">{addresses.join(', ')}</textarea>
+      </div>
+      <ul class="records">
+        {requests.map((r) => (
+          <li>
+            <div class="record-top">
+              <a class="wrap" href={`mailto:${r.email}`}>{r.email}</a>
+              <span class="text-small text-muted">{teamTime(r.requested_at)}</span>
+            </div>
+            <p class="text-small">{bikeName(r.bike_slug)}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</Team>
+
+<style>
+  .intro { margin-bottom: var(--space-4); }
+  .per-bike { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); }
+  .per-bike dd { margin: 0; font-weight: var(--weight-semibold); }
+  .all { max-width: var(--width-text); margin-bottom: var(--space-4); }
+  .all textarea { min-height: auto; }
+  .records { max-width: var(--width-text); }
+  .wrap { overflow-wrap: anywhere; }
+</style>

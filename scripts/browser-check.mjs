@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import { saveTeamAccount } from '../src/lib/auth.ts';
+import { checkoutNotify } from '../src/data/policies.ts';
 import { MESSAGES } from '../src/lib/contact.ts';
 import { openDatabase } from '../src/lib/db.ts';
 import { findInBrowserText, knownSecretValues } from '../tools/secrets.ts';
@@ -225,8 +226,22 @@ async function walk(size) {
     await shot(`bike-${picked.toLowerCase().replace(/\W+/g, '-')}`);
   });
 
+  if (size.name === 'phone') {
+    await run('get notified when checkout opens', async () => {
+      await go(`/bikes/${BIKE}`, `!!document.querySelector('#notify-email')`, 'the bike page');
+      await page.js(`document.querySelector('#notify-email').scrollIntoView({ block: 'center' })`);
+      await page.fill('#notify-email', 'check.walk@example.com');
+      await page.js(`document.querySelector('button[form="notify-form"]').click()`);
+      await until(`location.search.includes('notify=') && document.readyState === 'complete'`, 'the bike page after signing up', 20);
+      const said = await page.js(`document.querySelector('#notify')?.innerText ?? ''`);
+      if (!said.includes(checkoutNotify.saved)) throw new Error(`the bike page did not confirm the sign-up (it says: ${said.slice(0, 200)})`);
+      await scanPage();
+      await shot('notify-saved');
+    });
+  }
+
   await run('checkout with the test card', async () => {
-    await page.js(`document.querySelector('form.bike-page button[type=submit]').click()`);
+    await page.js(`document.querySelector('form.bike-page .buy-bar button[type=submit]').click()`);
     await until(`location.hostname === 'checkout.stripe.com' && document.readyState === 'complete'`, "Stripe's checkout page", 45);
     const form = await stripeFrameWith('#linkAuthentication-emailInput');
     await sleep(1000);

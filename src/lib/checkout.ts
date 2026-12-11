@@ -23,6 +23,16 @@ import { attachSession, getOrder, markClosed, markPaid, paidCents, startOrder, t
 export const CHECKOUTS_PER_HOUR = 10;
 export const checkoutLimiter = createRateLimiter(CHECKOUTS_PER_HOUR);
 
+/**
+ * Whether Buy may open Stripe's checkout on this copy (owner, 2026-12-11): on the live copy only
+ * once sales tax is collected (policies.ts salesTax.collect, after the Minnesota sales tax
+ * permit), even if live Stripe keys are set before then. Until then Buy shows "Checkout opens
+ * soon". Stage and dev keep testing checkout with Stripe's test keys.
+ */
+export function checkoutOpen(siteCopy: string, collectTax: boolean = salesTax.collect): boolean {
+  return siteCopy !== 'live' || collectTax;
+}
+
 const text = (form: FormData, name: string) => {
   const v = form.get(name);
   return typeof v === 'string' ? v.trim() : '';

@@ -15,6 +15,7 @@ import { assertDataDirOutside, loadConfig } from '../src/lib/config.ts';
 import { openDatabase } from '../src/lib/db.ts';
 import { saveStep, type Step } from '../src/lib/fulfilment.ts';
 import { saveMessage } from '../src/lib/messages.ts';
+import { saveNotifyRequest } from '../src/lib/notify.ts';
 import { attachSession, markPaid, startOrder } from '../src/lib/orders.ts';
 import { SCROLL_BUCKETS, SECONDS_BUCKETS, count } from '../src/lib/visits.ts';
 
@@ -36,6 +37,7 @@ db.exec('BEGIN IMMEDIATE');
 try {
   db.exec(`DELETE FROM orders WHERE stripe_session_id LIKE 'cs_test_seed_%';
            DELETE FROM messages WHERE email LIKE '%@example.com';
+           DELETE FROM notify_requests WHERE email LIKE '%@example.com';
            DELETE FROM mail_log WHERE to_address LIKE '%@example.com';
            DELETE FROM action_log WHERE actor = '${ACTOR}';`);
 
@@ -90,6 +92,14 @@ try {
     ['Drew Hall', 'drew@example.com', 'Do you ship to Hawaii?', 24 * 12],
   ];
   for (const [name, email, message, hours] of messages) saveMessage(db, { name, email, message }, ago(hours));
+  // "Get notified when checkout opens" sign-ups (one person asked about two bikes).
+  const signUps: [string, string, number][] = [
+    ['sam.ortiz@example.com', 'light-bee-x-2026', 3],
+    ['sam.ortiz@example.com', 'ultra-bee-x-hp-2026', 2],
+    ['jo.kim@example.com', 'hyper-bee-2026', 30],
+    ['lee.park@example.com', 'light-bee-x2-2026', 72],
+  ];
+  for (const [email, slug, hours] of signUps) saveNotifyRequest(db, email, slug, ago(hours));
   db.prepare("INSERT INTO mail_log (sent_at, to_address, subject, mode, ok, error, attempts, ms) VALUES (?, 'drew@example.com', 'Test: a failed email', 'send', 0, 'Gateway answered HTTP 503.', 2, 3100)")
     .run(isoTime(ago(20)));
 
@@ -125,5 +135,5 @@ try {
   throw error;
 }
 db.close();
-console.log('Stage test data saved: 7 paid orders, 3 unpaid, 3 messages, their emails (one failed), and 14 days of visit totals.');
+console.log('Stage test data saved: 7 paid orders, 3 unpaid, 3 messages, 4 checkout sign-ups, their emails (one failed), and 14 days of visit totals.');
 console.log(`The buyers' private order pages (stage test data only):\n${links.join('\n')}`);

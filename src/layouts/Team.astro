@@ -9,7 +9,7 @@ import '../styles/team.css';
 interface Props {
   heading: string;
   /** Which menu item is this page. */
-  current?: 'orders' | 'funnel' | 'messages' | 'mail' | 'health';
+  current?: 'orders' | 'funnel' | 'messages' | 'notify' | 'mail' | 'health';
 }
 const { heading, current } = Astro.props;
 const account = Astro.locals.account;
@@ -17,6 +17,7 @@ const links = [
   { key: 'orders', href: '/team', text: 'Orders' },
   { key: 'funnel', href: '/team/funnel', text: 'Funnel' },
   { key: 'messages', href: '/team/messages', text: 'Messages' },
+  { key: 'notify', href: '/team/notify', text: 'Notify list' },
   { key: 'mail', href: '/team/mail', text: 'Mail log' },
   { key: 'health', href: '/team/health', text: 'Health' },
 ] as const;

@@ -11,6 +11,7 @@ import { refusedMethod } from './lib/request-guard.ts';
 import { DATABASE_FILE, DatabaseError, assertLiveDatabase, openDatabase, pruneMailLog, schemaVersion } from './lib/db.ts';
 import { retention } from './data/policies.ts';
 import { pruneMessages } from './lib/messages.ts';
+import { pruneNotifyRequests } from './lib/notify.ts';
 import { pruneCounts } from './lib/visits.ts';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
@@ -40,6 +41,7 @@ try {
   const pruned = pruneMailLog(db, retention.messageYears);
   const prunedMessages = pruneMessages(db, retention.messageYears);
   pruneCounts(db, retention.visitYears);
+  pruneNotifyRequests(db, retention.notifyMonths);
   db.close();
   console.log(
     `surronking: starting the ${config.siteCopy.toUpperCase()} copy at http://${config.host}:${config.port}  mail: ${config.mailMode}\n` +
@@ -54,6 +56,7 @@ try {
       const n = pruneMailLog(daily, retention.messageYears);
       const m = pruneMessages(daily, retention.messageYears);
       pruneCounts(daily, retention.visitYears);
+      pruneNotifyRequests(daily, retention.notifyMonths);
       daily.close();
       if (n || m) console.log(`surronking: ${n} email-log entr${n === 1 ? 'y' : 'ies'} and ${m} message${m === 1 ? '' : 's'} older than ${retention.messageYears} years removed`);
     } catch (error) {

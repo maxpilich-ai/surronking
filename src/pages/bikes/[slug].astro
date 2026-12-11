@@ -13,13 +13,15 @@ import Price from '../../components/Price.astro';
 import BikePhoto from '../../components/BikePhoto.astro';
 import { products } from '../../data/products.ts';
 import {
-  damage, delivery, includedWithEveryBike, offRoad, returns, shipping, specsNotice,
+  checkoutNotify, damage, delivery, includedWithEveryBike, offRoad, returns, shipping, specsNotice,
 } from '../../data/policies.ts';
 import { keyNumbers, specRows } from '../../lib/specs.ts';
 import { deliveryShort, questions } from '../../lib/help.ts';
 import { loadConfig } from '../../lib/config.ts';
 import { bikeMeta, breadcrumbData, productData } from '../../lib/seo.ts';
 import { checkoutProblemText } from '../../lib/checkout.ts';
+import { TRAP_FIELD } from '../../lib/contact.ts';
+import { notifyStatus } from '../../lib/notify.ts';
 
 const bike = products.find((p) => p.slug === Astro.params.slug);
 // An unknown bike: our own 404 page (status 404), not bare text (pre-launch audit, 2026-12-10).
@@ -27,6 +29,8 @@ if (!bike) return Astro.rewrite('/404');
 
 // After /api/checkout couldn't open Stripe's page (src/pages/api/checkout.ts).
 const checkoutProblem = checkoutProblemText(Astro.url.searchParams.get('checkout'));
+// After "Get notified when checkout opens" (src/pages/api/notify.ts).
+const notified = notifyStatus(Astro.url.searchParams.get('notify'));
 
 const defaultIndex = Math.max(0, bike.colours.findIndex((c) => c.name === bike.defaultColour));
 const inTheBox = [...includedWithEveryBike, ...(bike.inTheBox ?? [])];
@@ -114,6 +118,32 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
             ))}
           </ul>
 
+          {/* Its own form (notify-form, below the Buy form): HTML forms cannot sit inside each other. */}
+          <section class="notify card" id="notify" aria-labelledby="notify-title">
+            <h2 id="notify-title" class="notify-title">{checkoutNotify.heading}</h2>
+            <p class="text-small">{checkoutNotify.text}</p>
+            {notified && (
+              <p class:list={['notify-result', 'text-small', { problem: notified !== 'saved' }]} role={notified === 'saved' ? 'status' : 'alert'}>
+                {notified === 'saved' && <Icon name="check" size={20} />}<span>{checkoutNotify[notified]}</span>
+              </p>
+            )}
+            {notified !== 'saved' && (
+              <div class="notify-row">
+                <input type="hidden" name="bike" value={bike.slug} form="notify-form" />
+                <div class="field notify-field">
+                  <label for="notify-email">Your email</label>
+                  <input id="notify-email" name="email" type="email" autocomplete="email" required maxlength="254" form="notify-form"
+                    aria-invalid={notified === 'invalid' ? 'true' : undefined} />
+                </div>
+                <div class="trap" aria-hidden="true">
+                  <label for={TRAP_FIELD}>Leave this empty</label>
+                  <input id={TRAP_FIELD} name={TRAP_FIELD} type="text" tabindex="-1" autocomplete="off" form="notify-form" />
+                </div>
+                <button class="button-second" type="submit" form="notify-form">Notify me</button>
+              </div>
+            )}
+          </section>
+
           <section class="specs-section" aria-labelledby="specs-title">
             <h2 id="specs-title">Specs</h2>
             <dl class="specs measure">
@@ -148,6 +178,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
         </div>
       </div>
     </form>
+    <form id="notify-form" method="post" action="/api/notify"></form>
   </main>
 
   <SiteFooter />
@@ -190,7 +221,7 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
   //    repeats. Coming back with the Back button, the button works again.
   const form = document.querySelector<HTMLFormElement>('form.bike-page');
   form?.addEventListener('submit', (event) => {
-    const button = event.submitter instanceof HTMLButtonElement ? event.submitter : form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const button = event.submitter instanceof HTMLButtonElement ? event.submitter : form.querySelector<HTMLButtonElement>('.buy-bar button[type="submit"]');
     if (!button) return;
     if (button.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
     button.setAttribute('aria-disabled', 'true');
@@ -261,5 +292,12 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
   .buy-name { color: var(--color-muted); display: none; }
   @media (min-width: 48rem) { .buy-name { display: block; } }
   .buy-bar .button-main { min-width: 8rem; }
+  .notify { margin-top: var(--space-5); display: grid; gap: var(--space-2); }
+  .notify-title { font-size: var(--text-lead); }
+  .notify-result { display: flex; gap: var(--space-2); align-items: flex-start; }
+  .notify-result.problem { color: var(--color-error); }
+  .notify-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+  .notify-field { flex: 1 1 14rem; margin: 0; }
+  .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .buy-problem { color: var(--color-error); font-size: var(--text-small); padding-bottom: var(--space-2); }
 </style>

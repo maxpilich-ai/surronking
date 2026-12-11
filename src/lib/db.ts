@@ -139,6 +139,17 @@ const migrations: string[] = [
   // Version 8: sales tax Stripe added on top of the price, in cents (owner, 2026-12-10;
   // policies.ts salesTax). 0 while tax is off, and for every order before it.
   `ALTER TABLE orders ADD COLUMN tax_cents INTEGER NOT NULL DEFAULT 0 CHECK (tax_cents >= 0);`,
+  // Version 9: "Get notified when checkout opens" on each bike page (owner, 2026-12-11;
+  // src/lib/notify.ts). One row per email address and bike; asking again changes nothing.
+  // Deleted after retention.notifyMonths, as the Privacy page says.
+  `CREATE TABLE notify_requests (
+     id           INTEGER PRIMARY KEY,
+     requested_at TEXT NOT NULL,
+     email        TEXT NOT NULL,
+     bike_slug    TEXT NOT NULL,
+     UNIQUE (email, bike_slug)
+   ) STRICT;
+   CREATE INDEX notify_requests_at ON notify_requests (requested_at);`,
 ];
 
 /** The version this code expects the database to be at. */

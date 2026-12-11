@@ -1,7 +1,7 @@
 // POST /api/checkout: the Buy button. Starts a Stripe checkout for one bike and
 // colour (src/lib/checkout.ts) and sends the visitor to Stripe's page.
 import type { APIRoute } from 'astro';
-import { checkoutLimiter, startCheckout } from '../../lib/checkout.ts';
+import { checkoutLimiter, checkoutOpen, startCheckout } from '../../lib/checkout.ts';
 import { loadConfig } from '../../lib/config.ts';
 import { getDatabase } from '../../lib/db.ts';
 import { sessionCreator } from '../../lib/stripe.ts';
@@ -18,7 +18,8 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
   const config = loadConfig();
   const outcome = await startCheckout(form, locals.visitorIp, {
     db: getDatabase(),
-    createSession: sessionCreator(),
+    // Closed on live until sales tax is collected: "Checkout opens soon" (lib/checkout.ts).
+    createSession: checkoutOpen(config.siteCopy) ? sessionCreator() : undefined,
     siteUrl: config.siteUrl,
     limiter: checkoutLimiter,
   });
@@ -27,7 +28,7 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
     case 'redirect':
       return redirect(outcome.url, 303);
     case 'not-open':
-      // No Stripe keys on this copy: the temporary page, which takes the same form (307 keeps the POST).
+      // Checkout closed, or no Stripe keys on this copy: the "Checkout opens soon" page, which takes the same form (307 keeps the POST).
       return new Response(null, { status: 307, headers: { Location: '/checkout' } });
     case 'invalid':
       return redirect('/#bikes', 303);
