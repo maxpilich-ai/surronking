@@ -82,6 +82,8 @@ a:hover { color: var(--color-accent-hover); }
 
 /* The photo stage: every bike stands on the same pale background. */
 .stage { background: var(--stage-fill); border-radius: var(--radius-card); padding: var(--space-4); }
+/* BikePhoto wraps its img in a picture (phone copy); the picture itself takes no box. */
+picture { display: contents; }
 .stage img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
 
 /* A quiet card: thin border, no shadow. */

@@ -289,3 +289,15 @@ describe('bike page colour photos (owner, iPhone check 2026-12-10)', () => {
     assert.doesNotMatch(page, /\.shot[^{]*\{[^}]*display: none/, 'never display: none (that stops a lazy photo loading)');
   });
 });
+
+describe('phone copies of bike photos (owner, 2026-12-10)', () => {
+  test('every photo wider than 800 has an 800-wide copy on disk, and phones are always sent it', () => {
+    for (const p of products) for (const c of p.colours) {
+      if (!c.photo || c.photo.width <= 800) continue;
+      assert.ok(c.photo.small, `${p.slug} ${c.name}`);
+      assert.ok(existsSync(path.join(root, 'public', c.photo.small)), c.photo.small);
+    }
+    const component = readFileSync(path.join(root, 'src', 'components', 'BikePhoto.astro'), 'utf8');
+    assert.match(component, /<source media="\(max-width: 47\.99rem\)" srcset=\{photo\.small\}/);
+  });
+});

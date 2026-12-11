@@ -39,3 +39,14 @@ and filled (stage logs mail only). `full-run.log` is the last full run (6 runs, 
   jump; the fallback font would have to match Inter exactly to remove it.
 - A color tapped before **any** photo has arrived still shows the empty stage until one does:
   there is nothing to keep showing.
+
+## Follow-up: phone copies of every bike photo (owner, 2026-12-10)
+
+Owner: "keep the full one for computers, but serve a smaller copy to phones. Same for every bike
+photo if it helps." Phones (under 48rem wide) now always get the 800-wide copy, whatever their
+screen density; computers and tablets choose as before. The Hyper Bee got 800-wide copies (made
+with `notes/2026-12-05-supplier-photos/resize.mjs` from the photos already on the site).
+`phone-photos.mjs`: at iPhone SE and Pro Max sizes only 800-wide files download; a computer gets
+the full ones. Main photo on 3G at iPhone size, page shown to photo there: home 1.2 s (was 2.5),
+Hyper Bee 1.7 s (2.5), Light Bee X 1.4 s (2.8), Ultra Bee 2.5 s (5.2). The owner chose to leave
+the small first-load shift.

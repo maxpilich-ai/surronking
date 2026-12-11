@@ -103,7 +103,7 @@ export interface Product {
 // (tests/products.test.ts checks the file exists).
 const photo = (colour: string, file: string, width: number, height: number): Photo => ({
   src: `/photos/${file}`, width, height, shows: colour,
-  ...(width === 1200 ? { small: `/photos/${file.replace(/\.webp$/, '-800.webp')}` } : {}),
+  ...(width > 800 ? { small: `/photos/${file.replace(/\.webp$/, '-800.webp')}` } : {}),
 });
 
 // Listed in this order everywhere (owner, 2026-12-08): Hyper Bee, Light Bee X,

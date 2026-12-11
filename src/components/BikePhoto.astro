@@ -1,6 +1,7 @@
 ---
-// A bike photo. When products.ts has an 800-wide copy, the browser picks
-// that on phones and the full 1200 on large screens (srcset and sizes).
+// A bike photo. When products.ts has an 800-wide copy, phones (under 48rem wide) always get it,
+// whatever their screen density: half the download on a slow connection (owner, 2026-12-10;
+// notes/2026-12-10-real-world-audit). Wider screens choose by srcset and sizes, as before.
 import type { Photo } from '../data/products.ts';
 
 interface Props {
@@ -16,5 +17,8 @@ interface Props {
 const { photo, alt, sizes, loading = 'lazy', fetchpriority, decoding = 'async' } = Astro.props;
 const srcset = photo.small ? `${photo.small} 800w, ${photo.src} ${photo.width}w` : undefined;
 ---
-<img src={photo.src} srcset={srcset} sizes={srcset ? sizes : undefined} width={photo.width} height={photo.height}
+<picture>
+  {photo.small && <source media="(max-width: 47.99rem)" srcset={photo.small} width={800} height={Math.round((photo.height * 800) / photo.width)} />}
+  <img src={photo.src} srcset={srcset} sizes={srcset ? sizes : undefined} width={photo.width} height={photo.height}
   alt={alt} loading={loading} fetchpriority={fetchpriority} decoding={decoding} />
+</picture>
