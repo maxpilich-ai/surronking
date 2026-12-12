@@ -86,9 +86,13 @@ rules" at the end (verbatim from `docs/handbook.md`, Appendix A) describe the fi
 
 ## Where the live site comes from
 
-- **surronking.com is still the OLD site**, served by GitHub Pages from the **`legacy-live`
-  branch**. Live-site changes go on that branch; pushing it publishes them.
-- **Never publish to either site until the owner says the whole project is finished.** (2026-12-05)
+- **Since go-live (2026-12-11) surronking.com and www are the NEW app**: Cloudflare DNS (proxied
+  CNAMEs) → tunnel `surronking-pc` → `http://localhost:8080` (the live copy). Ordering is closed:
+  no live Stripe keys, and `checkoutOpen()` keeps live closed until sales tax is collected; Buy
+  is "Get notified when ordering opens". new.surronking.com keeps its Access login. Switch, checks
+  and how to undo: `notes/2026-12-11-go-live/`.
+- The OLD site is the **`legacy-live` branch** on GitHub Pages, no longer reached through
+  surronking.com. Leave it as it is; never push it unless the owner asks.
 - `main` holds the new app plus `legacy/`, a frozen copy of the old site as it was before the
   rebuild. `legacy-live` has moved on since (no 2025 bikes, no chatbot, no Compare section). Leave
   `legacy/` unchanged; read it for content and never copy its code. Pushing `main` doesn't change it.
