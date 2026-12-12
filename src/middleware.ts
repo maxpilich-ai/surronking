@@ -5,7 +5,7 @@ import { LOGIN_PATH, SESSION_COOKIE, accountForToken, isTeamApi, isTeamPath } fr
 import { loadConfig } from './lib/config.ts';
 import { getDatabase } from './lib/db.ts';
 import { countRequest, safely } from './lib/visits.ts';
-import { oldSiteRedirect } from './lib/seo.ts';
+import { oldSiteGone, oldSiteRedirect } from './lib/seo.ts';
 import { addSecurityHeaders, guardRequest, hostnameFromHostHeader, isCrossSiteSubmission, isUnusedBuiltIn } from './lib/request-guard.ts';
 
 // Read on the first request, not at import: Astro also loads this file at build
@@ -46,6 +46,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const missing = new Response('Not found.\n', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
     addSecurityHeaders(missing.headers);
     return missing;
+  }
+  // Old-site files that will never come back (src/lib/seo.ts): gone, so search engines drop them.
+  if (oldSiteGone(context.url.pathname)) {
+    const gone = new Response('Gone.\n', { status: 410, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } });
+    addSecurityHeaders(gone.headers);
+    return gone;
   }
   // Old-site addresses search engines know (src/lib/seo.ts): moved for good.
   const moved = oldSiteRedirect(context.url.pathname);

@@ -29,7 +29,7 @@ const photoOf = (p: (typeof products)[number]) => (p.colours.find((c) => c.name 
             return (
               <th scope="col">
                 <a href={`/bikes/${p.slug}`}>
-                  {photo && <span class="stage thumb"><BikePhoto photo={photo} alt="" sizes="10rem" /></span>}
+                  {photo && <span class="stage thumb"><BikePhoto photo={photo} alt="" sizes="10rem" thumbnail /></span>}
                   <span class="bike">{p.modelYear} {shortName(p, brand)}</span>
                 </a>
               </th>

@@ -61,7 +61,7 @@ const origin = loadConfig().siteUrl || Astro.url.origin;
 const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 'register');
 ---
 <Base title={meta.title} description={meta.description} image={meta.image} ogType="product"
-  jsonLd={[productData(bike, origin), breadcrumbData(origin, bike.name)]}>
+  jsonLd={[productData(bike, origin, canBuy), breadcrumbData(origin, bike.name)]}>
   <Fragment slot="head">
     <style is:inline set:html={pickerCss}></style>
   </Fragment>

@@ -37,6 +37,14 @@ describe('products.ts', () => {
     }
   });
 
+  test('every photo with a phone copy also has its 400-wide copy for small pictures (2026-12-11)', () => {
+    for (const p of products) for (const c of p.colours) {
+      if (!c.photo?.small) continue;
+      assert.ok(c.photo.thumb, `${p.slug} ${c.name}: no 400-wide copy listed`);
+      assert.ok(existsSync(path.join(import.meta.dirname, '..', 'public', c.photo.thumb)), `${c.photo.thumb} is missing`);
+    }
+  });
+
   test("lists the bikes in the owner's order: Hyper Bee, Light Bee X, Light Bee X2, Ultra Bee X HP (2026-12-08)", () => {
     assert.deepEqual(products.map((p) => p.slug), ['hyper-bee-2026', 'light-bee-x-2026', 'light-bee-x2-2026', 'ultra-bee-x-hp-2026']);
   });
@@ -299,5 +307,10 @@ describe('phone copies of bike photos (owner, 2026-12-10)', () => {
     }
     const component = readFileSync(path.join(root, 'src', 'components', 'BikePhoto.astro'), 'utf8');
     assert.match(component, /<source media="\(max-width: 47\.99rem\)" srcset=\{photo\.small\}/);
+  });
+
+  test('Compare asks for the small-picture copies (audit 2026-12-11: phones were sent 800-wide files for 160-wide pictures)', () => {
+    const page = readFileSync(path.join(root, 'src', 'pages', 'compare.astro'), 'utf8');
+    assert.match(page, /<BikePhoto [^>]*\bthumbnail\b/);
   });
 });

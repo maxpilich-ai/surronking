@@ -10,6 +10,7 @@ import { helpGroups } from '../src/lib/help.ts';
 import {
   DESCRIPTION_MAX, DESCRIPTION_MIN, PUBLIC_ORIGIN, TITLE_MAX, bikeMeta, breadcrumbData, faqData, metaFor,
   organizationData, productData, publicPages, robotsTxt, sitemapXml, NAMED_CRAWLERS, llmsTxt, OLD_SITE_REDIRECTS, oldSiteRedirect,
+  OLD_SITE_FILE_REDIRECTS, OLD_SITE_GONE, oldSiteGone,
 } from '../src/lib/seo.ts';
 
 const root = path.join(import.meta.dirname, '..');
@@ -61,7 +62,7 @@ describe('structured data', () => {
 
   test('each bike: name, price and currency from products.ts, back order (never in stock), 6 to 10 weeks to delivery (usually 6-8, 10 promised at the latest), free shipping to our states only, no ratings', () => {
     for (const b of products) {
-      const d = productData(b, origin);
+      const d = productData(b, origin, true);
       assert.equal(d.name, b.name);
       assert.equal(d.brand.name, brand);
       assert.equal(Number(d.offers.price), b.priceUsd);
@@ -77,6 +78,17 @@ describe('structured data', () => {
       assert.equal(d.offers.hasMerchantReturnPolicy.merchantReturnDays, returns.withinDays);
       assert.ok(d.image.length >= 1 && d.image.every((src) => src.startsWith(`${origin}/photos/`)));
     }
+  });
+
+  test('while Buy is closed, each bike says OutOfStock, never BackOrder or PreOrder (audit 2026-12-11); the price stays', () => {
+    for (const b of products) {
+      const d = productData(b, origin, false);
+      assert.equal(d.offers.availability, 'https://schema.org/OutOfStock');
+      assert.doesNotMatch(JSON.stringify(d), /BackOrder|PreOrder|PreSale|InStock/);
+      assert.equal(Number(d.offers.price), b.priceUsd);
+    }
+    const page = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'bikes', '[slug].astro'), 'utf8');
+    assert.match(page, /productData\(bike, origin, canBuy\)/);
   });
 
   test('the shop: an online store with our email and return policy, the buyer paying return shipping', () => {
@@ -164,6 +176,23 @@ describe('addresses of the old site (pre-launch audit, 2026-12-10)', () => {
     assert.equal(oldSiteRedirect('/Blog.HTML'), '/compare');
     assert.equal(oldSiteRedirect('/blog/'), '/compare');
     for (const p of ['/', '/compare', '/about', '/constructor', '/__proto__', '/team', '/blog.html.bak']) assert.equal(oldSiteRedirect(p), undefined, p);
+  });
+
+  test('every file the old site published is moved or gone, never "not found" (live audit, 2026-12-11)', () => {
+    const files = ['/favicon.png', '/favicon-32.png', '/hyper-bee-2026-black-blue.webp', '/hyper-bee-2026-black-green.webp', '/hyper-bee-2026-yellow-black.webp',
+      '/hyperbee-blue.png', '/hyperbee-green.png', '/hyperbee-pink.png', '/hyperbee-video.mp4', '/hyperbee-yellow.png', '/lbx-2026-black.webp', '/lbx-2026-green.png',
+      '/lbx-2026-purple.png', '/lbx-2026.webp', '/light-bee-x2-desert-brown.webp', '/light-bee-x2-glacier-white.webp', '/light-bee-x2-midnight-black.webp',
+      '/light-bee-x2-spruce-green.webp', '/lightBeeX-1.png', '/lightBeeX-2.png', '/lightBeeX-3.png', '/lightBeeX-4.png', '/lightbeeX-video.mp4', '/model-us-black.png',
+      '/model-us-brown.png', '/on-my-own.mp3', '/surronking-beat.mp3', '/ultra-bee-2026-carbon-black.png', '/ultra-bee-2026-desert-brown.png', '/ultrabee-new-black.webp',
+      '/ultrabee-new-tan.webp', '/ultrabee-video.mp4'];
+    for (const f of files) assert.ok(oldSiteRedirect(f) !== undefined || oldSiteGone(f), f);
+    for (const f of files) assert.ok(!(oldSiteRedirect(f) && oldSiteGone(f)), `${f} is both moved and gone`);
+    for (const to of Object.values(OLD_SITE_FILE_REDIRECTS)) assert.ok(readdirSync(path.join(root, 'public')).includes(to.slice(1)), to);
+    for (const g of OLD_SITE_GONE) assert.equal(g, g.toLowerCase());
+    for (const p of ['/', '/compare', '/photos/lbx-2026-white-v2.webp', '/favicon.ico', '/__proto__']) assert.equal(oldSiteGone(p), false, p);
+    const source = readFileSync(path.join(root, 'src', 'middleware.ts'), 'utf8');
+    assert.match(source, /oldSiteGone\(context\.url\.pathname\)/);
+    assert.match(source, /status: 410/);
   });
 
   test('the middleware answers them with a permanent redirect', () => {

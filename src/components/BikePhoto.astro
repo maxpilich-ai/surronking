@@ -2,6 +2,8 @@
 // A bike photo. When products.ts has an 800-wide copy, phones (under 48rem wide) always get it,
 // whatever their screen density: half the download on a slow connection (owner, 2026-12-10;
 // notes/2026-12-10-real-world-audit). Wider screens choose by srcset and sizes, as before.
+// `thumbnail` is for small pictures (Compare): every screen chooses from the 400-, 800- and
+// full-width copies by sizes, so a phone gets the 400-wide file (audit 2026-12-11).
 import type { Photo } from '../data/products.ts';
 
 interface Props {
@@ -13,12 +15,15 @@ interface Props {
   fetchpriority?: 'high' | 'low';
   /** 'sync' draws the photo in the same moment it is shown (the bike page's other colours). */
   decoding?: 'async' | 'sync';
+  /** A small picture: no phone rule, and the 400-wide copy is offered too. */
+  thumbnail?: boolean;
 }
-const { photo, alt, sizes, loading = 'lazy', fetchpriority, decoding = 'async' } = Astro.props;
-const srcset = photo.small ? `${photo.small} 800w, ${photo.src} ${photo.width}w` : undefined;
+const { photo, alt, sizes, loading = 'lazy', fetchpriority, decoding = 'async', thumbnail = false } = Astro.props;
+const copies = [thumbnail && photo.thumb ? `${photo.thumb} 400w` : '', photo.small ? `${photo.small} 800w` : ''].filter(Boolean);
+const srcset = copies.length ? [...copies, `${photo.src} ${photo.width}w`].join(', ') : undefined;
 ---
 <picture>
-  {photo.small && <source media="(max-width: 47.99rem)" srcset={photo.small} width={800} height={Math.round((photo.height * 800) / photo.width)} />}
+  {!thumbnail && photo.small && <source media="(max-width: 47.99rem)" srcset={photo.small} width={800} height={Math.round((photo.height * 800) / photo.width)} />}
   <img src={photo.src} srcset={srcset} sizes={srcset ? sizes : undefined} width={photo.width} height={photo.height}
   alt={alt} loading={loading} fetchpriority={fetchpriority} decoding={decoding} />
 </picture>

@@ -121,7 +121,13 @@ export const deliveryDays = { min: delivery.minWeeks * 7, max: delivery.latestWe
  * - No aggregateRating or review: we have no reviews yet, and never invent them.
  * - Free shipping to the states in policies.ts.
  */
-export function productData(p: Product, origin: string) {
+/**
+ * A bike for Google. `canOrder` is whether the page shows Buy (`buyOpen` in checkout.ts). While it
+ * doesn't, the offer says OutOfStock ("currently out of stock"), the one listed value that is true
+ * then: BackOrder and PreOrder both mean it can be ordered now (audit 2026-12-11). Google needs the
+ * offer (or reviews or a rating) for a valid Product, so it stays, with its real price.
+ */
+export function productData(p: Product, origin: string, canOrder: boolean) {
   const images = [...new Set(p.colours.flatMap((c) => (c.photo ? [`${origin}${c.photo.src}`] : [])))];
   return {
     '@context': 'https://schema.org',
@@ -136,7 +142,7 @@ export function productData(p: Product, origin: string) {
       url: `${origin}/bikes/${p.slug}`,
       price: p.priceUsd.toFixed(2),
       priceCurrency: 'USD',
-      availability: 'https://schema.org/BackOrder',
+      availability: canOrder ? 'https://schema.org/BackOrder' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': STORE_ID(origin), '@type': 'OnlineStore', name: store },
       shippingDetails: {
@@ -191,13 +197,52 @@ export const OLD_SITE_REDIRECTS: Readonly<Record<string, string>> = {
   '/index.html': '/',
   '/blog.html': '/compare',
   '/blog': '/compare',
+  // The old site's copies of the supplier's photos (live audit, 2026-12-11): to the bike's page.
+  '/hyper-bee-2026-black-blue.webp': '/bikes/hyper-bee-2026',
+  '/hyper-bee-2026-black-green.webp': '/bikes/hyper-bee-2026',
+  '/hyper-bee-2026-yellow-black.webp': '/bikes/hyper-bee-2026',
+  '/lbx-2026.webp': '/bikes/light-bee-x-2026',
+  '/lbx-2026-black.webp': '/bikes/light-bee-x-2026',
+  '/lbx-2026-green.png': '/bikes/light-bee-x-2026',
+  '/lbx-2026-purple.png': '/bikes/light-bee-x-2026',
+  '/light-bee-x2-desert-brown.webp': '/bikes/light-bee-x2-2026',
+  '/light-bee-x2-glacier-white.webp': '/bikes/light-bee-x2-2026',
+  '/light-bee-x2-midnight-black.webp': '/bikes/light-bee-x2-2026',
+  '/light-bee-x2-spruce-green.webp': '/bikes/light-bee-x2-2026',
+  '/ultra-bee-2026-carbon-black.png': '/bikes/ultra-bee-x-hp-2026',
+  '/ultra-bee-2026-desert-brown.png': '/bikes/ultra-bee-x-hp-2026',
 };
+
+/** The old site's icons: to the current one (live audit, 2026-12-11). */
+export const OLD_SITE_FILE_REDIRECTS: Readonly<Record<string, string>> = {
+  '/favicon.png': '/favicon.ico',
+  '/favicon-32.png': '/favicon.ico',
+};
+
+/**
+ * The old site's other files: photos taken from Google without permission, videos of unconfirmed
+ * source, and its music. Never coming back, so "410 Gone" tells search engines to drop them
+ * (live audit, 2026-12-11; the list is every such file the legacy-live branch published).
+ */
+export const OLD_SITE_GONE: ReadonlySet<string> = new Set([
+  '/hyperbee-blue.png', '/hyperbee-green.png', '/hyperbee-pink.png', '/hyperbee-yellow.png', '/hyperbee-video.mp4',
+  '/lightbeex-1.png', '/lightbeex-2.png', '/lightbeex-3.png', '/lightbeex-4.png', '/lightbeex-video.mp4',
+  '/model-us-black.png', '/model-us-brown.png',
+  '/ultrabee-new-black.webp', '/ultrabee-new-tan.webp', '/ultrabee-video.mp4',
+  '/on-my-own.mp3', '/surronking-beat.mp3',
+]);
+
+const oldKey = (pathname: string) => pathname.toLowerCase().replace(/\/+$/, '') || '/';
 
 /** Where an old-site address moves to, or undefined. Case-insensitive, like the old host. */
 export function oldSiteRedirect(pathname: string): string | undefined {
-  const key = pathname.toLowerCase().replace(/\/+$/, '') || '/';
-  return Object.hasOwn(OLD_SITE_REDIRECTS, key) ? OLD_SITE_REDIRECTS[key] : undefined;
+  const key = oldKey(pathname);
+  if (Object.hasOwn(OLD_SITE_REDIRECTS, key)) return OLD_SITE_REDIRECTS[key];
+  return Object.hasOwn(OLD_SITE_FILE_REDIRECTS, key) ? OLD_SITE_FILE_REDIRECTS[key] : undefined;
 }
+
+/** Whether an old-site address is gone for good (410). */
+export const oldSiteGone = (pathname: string): boolean => OLD_SITE_GONE.has(oldKey(pathname));
 
 // ---- Sitemap and robots.txt -------------------------------------------------
 
