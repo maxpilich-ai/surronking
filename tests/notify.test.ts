@@ -166,3 +166,18 @@ describe('the Buy bar while ordering is closed (owner, go-live day 2026-12-11)',
     assert.equal(checkoutNotify.buttonLabel, 'Get notified when ordering opens');
   });
 });
+
+describe('no "pay on Stripe" while ordering is closed (owner, go-live day 2026-12-11)', () => {
+  test('Help, the home page and llms.txt say ordering opens soon', async () => {
+    const { questions } = await import('../src/lib/help.ts');
+    const { llmsTxt } = await import('../src/lib/seo.ts');
+    const home = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'index.astro'), 'utf8');
+    const order = questions('order')[0]!.a;
+    assert.ok(order.startsWith(checkoutNotify.orderingSoonText), order);
+    assert.doesNotMatch(order, /Stripe/);
+    assert.match(home, /salesTax\.collect \? "Pay on Stripe's secure checkout\." : checkoutNotify\.orderingSoonText/);
+    const llms = llmsTxt();
+    assert.ok(llms.includes(checkoutNotify.orderingSoonText));
+    assert.doesNotMatch(llms, /pay on Stripe/i);
+  });
+});

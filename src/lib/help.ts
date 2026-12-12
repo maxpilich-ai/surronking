@@ -2,7 +2,7 @@
 // are the same on every page (home, bike pages, /help). Never type an answer
 // into a page: add it here, from the data files.
 import {
-  about, battery, cancelling, damage, delivery, deliveryBooking, deliveryTimeText, includedWithEveryBike, pricing,
+  about, battery, cancelling, checkoutNotify, damage, delivery, deliveryBooking, deliveryTimeText, includedWithEveryBike, pricing,
   registration, returns, salesTax, shipping, warranty,
 } from '../data/policies.ts';
 
@@ -21,7 +21,10 @@ export const deliveryShort = `in ${weeks} (${delivery.latestWeeks} weeks at the 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 const all = {
-  order: { q: 'How do I order?', a: `Choose your bike and color, then pay on Stripe's secure checkout. The price you see includes ${included}.${salesTax.collect ? ` Sales tax, where it applies, is added at checkout.` : ''}` },
+  // Ordering opens with sales tax (checkoutOpen in lib/checkout.ts): until then, no "pay on Stripe".
+  order: { q: 'How do I order?', a: salesTax.collect
+    ? `Choose your bike and color, then pay on Stripe's secure checkout. The price you see includes ${included}. Sales tax, where it applies, is added at checkout.`
+    : `${checkoutNotify.orderingSoonText} The price you see includes ${included}.` },
   cancel: { q: 'Can I cancel my order?', a: cancelling.text },
   where: { q: 'Where do you deliver?', a: `${shipping.destination} ${shipping.outsideArea}` },
   howLong: { q: 'How long does delivery take?', a: `${deliveryTimeText} ${deliveryBooking.text} ${shipping.noticeText}` },

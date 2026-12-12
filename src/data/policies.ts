@@ -38,6 +38,8 @@ export const salesTax = {
  */
 export const checkoutNotify = {
   heading: 'Get notified when ordering opens',
+  /** How to order while ordering is closed (Help, home page, llms.txt); owner, go-live day. */
+  orderingSoonText: "Online ordering opens soon: on a bike's page, leave your email and we'll write to you once when it opens.",
   /** The Buy bar's button while checkout is closed; it leads to the form. */
   buttonLabel: 'Get notified when ordering opens',
   text: "Online ordering isn't open yet. Leave your email and we'll write to you once when it opens. We use it for nothing else.",

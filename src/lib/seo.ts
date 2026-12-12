@@ -4,7 +4,7 @@
 // src/data/: nothing here is typed by hand that a page also shows.
 // Google's rules as read on 2026-12-08: notes/2026-12-08-seo/README.md.
 import { brand, products, type Product } from '../data/products.ts';
-import { about, contact, delivery, deliveryTimeText, returns, shipping, warranty } from '../data/policies.ts';
+import { about, checkoutNotify, contact, delivery, deliveryTimeText, returns, salesTax, shipping, warranty } from '../data/policies.ts';
 import { PUBLIC_HOSTS } from './request-guard.ts';
 import { deliveryShort, included, includedNote, weeks, type Question } from './help.ts';
 import { formatUsd } from './format.ts';
@@ -243,7 +243,7 @@ export function llmsTxt(): string {
     '',
     `> ${store} sells ${years} ${brand} electric bikes online in the United States: ${list}. ${about.independentText}`,
     '',
-    `${deliveryTimeText} We deliver to the ${area}. ${shipping.outsideArea} Prices include ${included}. You pay on Stripe's secure checkout. Contact: ${contact.email}.`,
+    `${deliveryTimeText} We deliver to the ${area}. ${shipping.outsideArea} Prices include ${included}. ${salesTax.collect ? "You pay on Stripe's secure checkout." : checkoutNotify.orderingSoonText} Contact: ${contact.email}.`,
     '',
     '## Bikes',
     '',

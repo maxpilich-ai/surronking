@@ -12,7 +12,7 @@ import Price from '../components/Price.astro';
 import BikePhoto from '../components/BikePhoto.astro';
 import { brand, products } from '../data/products.ts';
 import {
-  contact, delivery, deliveryBooking, includedWithEveryBike, pricing, shipping,
+  checkoutNotify, contact, delivery, deliveryBooking, includedWithEveryBike, pricing, salesTax, shipping,
 } from '../data/policies.ts';
 import { formatNumber, formatUsd } from '../lib/format.ts';
 import { keyNumbers, newLabel } from '../lib/specs.ts';
@@ -46,7 +46,8 @@ const facts = [
 ];
 
 const steps = [
-  { title: 'Choose your bike and color', text: `Pay on Stripe's secure checkout. The price you see includes ${included}.` },
+  // Ordering opens with sales tax (checkoutOpen in lib/checkout.ts): until then, no "pay on Stripe".
+  { title: 'Choose your bike and color', text: `${salesTax.collect ? "Pay on Stripe's secure checkout." : checkoutNotify.orderingSoonText} The price you see includes ${included}.` },
   { title: delivery.madeToOrder ? 'We order it for you' : 'We prepare it', text: `${delivery.madeToOrder ? `${delivery.madeToOrderText} ` : ''}You get an email with your order number.` },
   { title: `Usually delivered in ${weeks}`, text: `${shipping.tracked ? 'Tracked delivery' : 'Delivery'}${shipping.doorToDoor ? ' to your door' : ''}, ${delivery.latestWeeks} weeks at the latest. ${deliveryBooking.text}` },
 ];
