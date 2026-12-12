@@ -37,8 +37,14 @@ keeps live closed until sales tax is collected). Buy is "Get notified when order
    - **Found:** Cloudflare Web Analytics is on for the zone with automatic install (created
      2026-12-06). Cloudflare inserts its beacon script into every page; our CSP (`script-src
      'self'`) blocks it, so nothing is collected, but the browser logs an error on every page and
-     the Privacy page promises no outside analytics. Read with `read-rum.mjs`. Switching it off
-     waits for the owner's yes.
+     the Privacy page promises no outside analytics. Read with `read-rum.mjs`.
+   - **Fixed (owner's yes):** Web Analytics switched off with `rum-disable.mjs` (the dashboard's
+     "Disable": `enabled: false`, site kept, not deleted). The first PUT left out `lite`, and
+     Cloudflare reset it from true to false. A second PUT put it back to true. Read back:
+     auto_install true, enabled false, lite true. On the next `real-domain.mjs` run (a minute
+     later) the beacon was gone and every check passed with no script errors
+     (`real-domain-run.log`). Lesson: this PUT replaces the fields it is not given, so send
+     every field.
 
 ## Still to do
 
