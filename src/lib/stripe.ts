@@ -25,6 +25,11 @@ function connect() {
   return cached;
 }
 
+/** Whether this copy has usable Stripe keys (without them checkout stays closed). */
+export function hasCheckoutKeys(): boolean {
+  return connect() !== null;
+}
+
 /** Creates a Checkout Session, or undefined when this copy has no usable keys. */
 export function sessionCreator() {
   const s = connect();

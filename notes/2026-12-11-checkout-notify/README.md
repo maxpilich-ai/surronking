@@ -44,3 +44,24 @@ the database and shows on the team pages. The Privacy page mentions it.
 Switch on `salesTax.collect` and put the prices back (see `pricing` in `policies.ts`). Then email
 the Notify list once, with the addresses as Bcc, and delete the sign-ups when you no longer need
 them (or let the 12 months run out).
+
+## Go-live day changes (2026-12-11, evening)
+
+The owner asked for the Buy button itself to become "Get notified when ordering opens", with a
+CSV export, before going live with checkout closed.
+
+- Wording is now "ordering opens" everywhere visitors see it: the form, the Privacy page and the
+  "Ordering opens soon" page (`checkoutNotify` in `policies.ts`).
+- Buy bar: `buyOpen()` in `src/lib/checkout.ts`. While checkout is closed (live before sales tax,
+  or a copy without Stripe keys) the Buy button is replaced by "Get notified when ordering opens",
+  a link to the form's box (`#notify`). Stage with test keys still shows Buy, so the checkout walk
+  keeps working.
+- CSV: `/team/notify.csv` (team login only, never cached), "Download as CSV" on the Notify list.
+  Columns: signed-up time (UTC), email, bike. A cell starting with = + - @ gets a leading
+  apostrophe, so a spreadsheet never runs it as a formula.
+- Checked: `npm run check` (292 tests, walk at both widths). Then stage was started WITHOUT the
+  Stripe test keys (`env -u SK_STRIPE_TEST_SECRET_KEY -u SK_STRIPE_TEST_WEBHOOK_SECRET npm run
+  stage`) to see what live shows. `team-notify.mjs` found "Get notified when ordering opens" in the
+  Buy bar at 390 and 1440 wide, and tapping it brings the form on screen. The CSV downloads
+  (200, text/csv, attachment) and is refused without a login (303 to the login page). The Privacy
+  lines are in place.

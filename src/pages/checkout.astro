@@ -36,17 +36,17 @@ if (Astro.request.method === 'POST' && !(/^application\/x-www-form-urlencoded/i.
 }
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
-<Base title={`Checkout opens soon | ${contact.businessName}`} noindex>
+<Base title={`Ordering opens soon | ${contact.businessName}`} noindex>
   <SiteHeader />
   <main class="container section stack measure">
-    <h1>Checkout opens soon</h1>
+    <h1>Ordering opens soon</h1>
     {bikeName ? (
       <p class="text-lead">You picked the {bikeName} in {colourName}, {price} ({includedNote.toLowerCase()}).</p>
     ) : (
       <p class="text-lead">No bike was picked.</p>
     )}
-    <p>Online payment isn't switched on yet. Nothing was charged and nothing was saved.</p>
-    {bikeSlug && <p><a href={`/bikes/${bikeSlug}#notify`}>Get notified when checkout opens</a>: leave your email on the bike page.</p>}
+    <p>Online ordering isn't open yet. Nothing was charged and nothing was saved.</p>
+    {bikeSlug && <p><a href={`/bikes/${bikeSlug}#notify`}>Get notified when ordering opens</a>: leave your email on the bike page.</p>}
     <p>To order now, email <a href={`mailto:${contact.email}`}>{contact.email}</a> or use the <a href="/contact">contact form</a>.</p>
     <p><a href="/#bikes">Back to the bikes</a></p>
   </main>

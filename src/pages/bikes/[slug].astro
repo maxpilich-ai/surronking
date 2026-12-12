@@ -19,7 +19,8 @@ import { keyNumbers, specRows } from '../../lib/specs.ts';
 import { deliveryShort, questions } from '../../lib/help.ts';
 import { loadConfig } from '../../lib/config.ts';
 import { bikeMeta, breadcrumbData, productData } from '../../lib/seo.ts';
-import { checkoutProblemText } from '../../lib/checkout.ts';
+import { buyOpen, checkoutProblemText } from '../../lib/checkout.ts';
+import { hasCheckoutKeys } from '../../lib/stripe.ts';
 import { TRAP_FIELD } from '../../lib/contact.ts';
 import { notifyStatus } from '../../lib/notify.ts';
 
@@ -29,8 +30,11 @@ if (!bike) return Astro.rewrite('/404');
 
 // After /api/checkout couldn't open Stripe's page (src/pages/api/checkout.ts).
 const checkoutProblem = checkoutProblemText(Astro.url.searchParams.get('checkout'));
-// After "Get notified when checkout opens" (src/pages/api/notify.ts).
+// After "Get notified when ordering opens" (src/pages/api/notify.ts).
 const notified = notifyStatus(Astro.url.searchParams.get('notify'));
+// Checkout closed (live before sales tax, or no Stripe keys): the Buy bar's button leads to the
+// "Get notified when ordering opens" form instead (owner, go-live day 2026-12-11).
+const canBuy = buyOpen(loadConfig().siteCopy, hasCheckoutKeys());
 
 const defaultIndex = Math.max(0, bike.colours.findIndex((c) => c.name === bike.defaultColour));
 const inTheBox = [...includedWithEveryBike, ...(bike.inTheBox ?? [])];
@@ -174,7 +178,9 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
             <p class="buy-name text-small">{bike.name}</p>
             <div class="buy-price"><Price amount={bike.priceUsd} size="bar" /></div>
           </div>
-          <button class="button-main" type="submit" data-sending-text="Opening checkout…">Buy</button>
+          {canBuy
+            ? <button class="button-main" type="submit" data-sending-text="Opening checkout…">Buy</button>
+            : <a class="button-main" href="#notify">{checkoutNotify.buttonLabel}</a>}
         </div>
       </div>
     </form>
@@ -292,7 +298,8 @@ const bikeQuestions = questions('warranty', 'booking', 'cancel', 'firstDay', 're
   .buy-name { color: var(--color-muted); display: none; }
   @media (min-width: 48rem) { .buy-name { display: block; } }
   .buy-bar .button-main { min-width: 8rem; }
-  .notify { margin-top: var(--space-5); display: grid; gap: var(--space-2); }
+  .buy-bar a.button-main { max-width: 15rem; text-align: center; padding-block: var(--space-2); line-height: 1.25; }
+  .notify { margin-top: var(--space-5); display: grid; gap: var(--space-2); scroll-margin-top: var(--space-4); }
   .notify-title { font-size: var(--text-lead); }
   .notify-result { display: flex; gap: var(--space-2); align-items: flex-start; }
   .notify-result.problem { color: var(--color-error); }

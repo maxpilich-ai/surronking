@@ -227,7 +227,7 @@ async function walk(size) {
   });
 
   if (size.name === 'phone') {
-    await run('get notified when checkout opens', async () => {
+    await run('get notified when ordering opens', async () => {
       await go(`/bikes/${BIKE}`, `!!document.querySelector('#notify-email')`, 'the bike page');
       await page.js(`document.querySelector('#notify-email').scrollIntoView({ block: 'center' })`);
       await page.fill('#notify-email', 'check.walk@example.com');

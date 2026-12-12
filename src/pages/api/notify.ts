@@ -1,4 +1,4 @@
-// POST /api/notify: "Get notified when checkout opens" on a bike page (src/lib/notify.ts).
+// POST /api/notify: "Get notified when ordering opens" on a bike page (src/lib/notify.ts).
 // Works without JavaScript: saves the sign-up and sends the visitor back to the bike page,
 // which shows the result next to the form.
 import type { APIRoute } from 'astro';

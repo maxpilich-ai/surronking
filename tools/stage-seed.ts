@@ -92,7 +92,7 @@ try {
     ['Drew Hall', 'drew@example.com', 'Do you ship to Hawaii?', 24 * 12],
   ];
   for (const [name, email, message, hours] of messages) saveMessage(db, { name, email, message }, ago(hours));
-  // "Get notified when checkout opens" sign-ups (one person asked about two bikes).
+  // "Get notified when ordering opens" sign-ups (one person asked about two bikes).
   const signUps: [string, string, number][] = [
     ['sam.ortiz@example.com', 'light-bee-x-2026', 3],
     ['sam.ortiz@example.com', 'ultra-bee-x-hp-2026', 2],

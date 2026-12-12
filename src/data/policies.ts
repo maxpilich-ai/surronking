@@ -20,7 +20,8 @@ export const pricing = {
  * release. Stripe then works out the tax from the delivery address and adds it on top of the
  * price; where there is no registration it charges $0. Steps: notes/2026-12-10-sales-tax/.
  * Owner, 2026-12-11: checkout on the LIVE copy stays closed while `collect` is false, even with
- * live Stripe keys (checkoutOpen in src/lib/checkout.ts); Buy shows "Checkout opens soon".
+ * live Stripe keys (checkoutOpen in src/lib/checkout.ts). While closed, the Buy button is replaced
+ * by "Get notified when ordering opens" (owner, go-live day 2026-12-11).
  */
 export const salesTax = {
   collect: false,
@@ -31,14 +32,16 @@ export const salesTax = {
 } as const;
 
 /**
- * "Get notified when checkout opens" on each bike page (owner, 2026-12-11): email only, saved
- * for the team pages (src/lib/notify.ts). No email is sent by the site; we write once, by hand,
- * when checkout opens.
+ * "Get notified when ordering opens" on each bike page (owner, 2026-12-11): email only, saved
+ * for the team pages (src/lib/notify.ts), with a CSV download. No email is sent by the site; we
+ * write once, by hand, when ordering opens. While checkout is closed it replaces the Buy button.
  */
 export const checkoutNotify = {
-  heading: 'Get notified when checkout opens',
-  text: "Online checkout isn't open yet. Leave your email and we'll write to you once when it opens. We use it for nothing else.",
-  saved: "Thanks, you're on the list. We'll email you once when checkout opens.",
+  heading: 'Get notified when ordering opens',
+  /** The Buy bar's button while checkout is closed; it leads to the form. */
+  buttonLabel: 'Get notified when ordering opens',
+  text: "Online ordering isn't open yet. Leave your email and we'll write to you once when it opens. We use it for nothing else.",
+  saved: "Thanks, you're on the list. We'll email you once when ordering opens.",
   invalid: 'Please enter one valid email address, like name@example.com.',
   limited: 'Several sign-ups came from you in the last hour. Please try again later.',
   failed: 'Sorry, that did not save. Please try again in a few minutes.',
@@ -236,7 +239,7 @@ export const business = {
 export const retention = {
   orderYears: 7,
   messageYears: 2,
-  /** "Get notified when checkout opens" sign-ups (owner, 2026-12-11). */
+  /** "Get notified when ordering opens" sign-ups (owner, 2026-12-11). */
   notifyMonths: 12,
   /** Daily visit totals (owner, 2026-12-09). */
   visitYears: 2,
@@ -260,13 +263,13 @@ export const privacy = {
       heading: 'What we collect',
       paragraphs: [
         'If you write to us: your name, email address and message.',
-        'If you ask to be told when checkout opens: your email address and the bike you were looking at.',
+        'If you ask to be told when ordering opens: your email address and the bike you were looking at.',
         "If you order: your name, email address, phone number and delivery address. You pay on Stripe's checkout page, and your card details go to Stripe, never to us.",
       ],
     },
     {
       heading: 'How we use it',
-      paragraphs: ['Only to answer you, to process and deliver your order, and to email you once when checkout opens if you asked us to.'],
+      paragraphs: ['Only to answer you, to process and deliver your order, and to email you once when ordering opens if you asked us to.'],
     },
     {
       heading: 'Who sees it',
@@ -291,7 +294,7 @@ export const privacy = {
     {
       heading: 'How long we keep it',
       paragraphs: [
-        `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years. Requests to be told when checkout opens: ${retention.notifyMonths} months. Daily visit totals: ${retention.visitYears} years.`,
+        `Order records: ${retention.orderYears} years, for tax purposes. Messages you send us: ${retention.messageYears} years. Requests to be told when ordering opens: ${retention.notifyMonths} months. Daily visit totals: ${retention.visitYears} years.`,
         // Backups and deletion requests: owner's yes 2026-12-10 (notes/2026-12-10-pre-launch-audit-results/09-legal.md, B1 and B2).
         `We also keep backup copies of our records, on our own computer and in a private Google Drive folder, so we can recover from a fault. Daily backups are kept ${retention.nightlyBackupDays} days. Backups made before a website update, and a weekly copy in Google Drive, are kept until we delete them.`,
       ],

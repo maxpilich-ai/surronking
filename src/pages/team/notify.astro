@@ -1,7 +1,7 @@
 ---
-// "Get notified when checkout opens" sign-ups (owner, 2026-12-11; src/lib/notify.ts), newest
+// "Get notified when ordering opens" sign-ups (owner, 2026-12-11; src/lib/notify.ts), newest
 // first, with a count per bike and every address in one box to paste into an email (as Bcc).
-// The site emails no one: write to them once, by hand, when checkout opens. Kept
+// The site emails no one: write to them once, by hand, when ordering opens. CSV: notify.csv.ts. Kept
 // retention.notifyMonths, as the Privacy page says.
 import Team from '../../layouts/Team.astro';
 import { retention } from '../../data/policies.ts';
@@ -18,7 +18,7 @@ const perBike = products.map((p) => ({ name: p.name, count: requests.filter((r) 
 const addresses = [...new Set(requests.map((r) => r.email))];
 ---
 <Team heading="Notify list" current="notify">
-  <p class="text-small text-muted measure intro">People who asked to be told when checkout opens, newest first. The site emails no one: write to them once when checkout opens, with every address as Bcc. Kept {retention.notifyMonths} months.</p>
+  <p class="text-small text-muted measure intro">People who asked to be told when ordering opens, newest first. The site emails no one: write to them once when ordering opens, with every address as Bcc. Kept {retention.notifyMonths} months.</p>
   {requests.length === 0 ? <p class="text-muted">No sign-ups yet.</p> : (
     <>
       <dl class="per-bike">
@@ -29,6 +29,7 @@ const addresses = [...new Set(requests.map((r) => r.email))];
         <label for="all-addresses">All addresses, to paste as Bcc</label>
         <textarea id="all-addresses" readonly rows="3">{addresses.join(', ')}</textarea>
       </div>
+      <p class="download"><a class="button-second" href="/team/notify.csv" download>Download as CSV</a></p>
       <ul class="records">
         {requests.map((r) => (
           <li>
@@ -50,6 +51,7 @@ const addresses = [...new Set(requests.map((r) => r.email))];
   .per-bike dd { margin: 0; font-weight: var(--weight-semibold); }
   .all { max-width: var(--width-text); margin-bottom: var(--space-4); }
   .all textarea { min-height: auto; }
+  .download { margin-bottom: var(--space-4); }
   .records { max-width: var(--width-text); }
   .wrap { overflow-wrap: anywhere; }
 </style>

@@ -1,4 +1,4 @@
-// "Get notified when checkout opens" (owner, 2026-12-11; src/lib/notify.ts), and checkout staying
+// "Get notified when ordering opens" (owner, 2026-12-11; src/lib/notify.ts), and checkout staying
 // closed on live until sales tax is collected. Runs on a throwaway database in the temp folder.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -8,10 +8,10 @@ import { after, beforeEach, describe, test } from 'node:test';
 import { checkoutNotify, privacy, retention, salesTax } from '../src/data/policies.ts';
 import { products } from '../src/data/products.ts';
 import { isTeamPath } from '../src/lib/auth.ts';
-import { checkoutOpen } from '../src/lib/checkout.ts';
+import { buyOpen, checkoutOpen } from '../src/lib/checkout.ts';
 import { createRateLimiter, TRAP_FIELD } from '../src/lib/contact.ts';
 import { openDatabase } from '../src/lib/db.ts';
-import { handleNotify, listNotifyRequests, notifyStatus, pruneNotifyRequests, saveNotifyRequest } from '../src/lib/notify.ts';
+import { handleNotify, listNotifyRequests, notifyCsv, notifyStatus, pruneNotifyRequests, saveNotifyRequest } from '../src/lib/notify.ts';
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), 'surronking-notify-test-'));
 const db = openDatabase(scratch);
@@ -104,9 +104,9 @@ describe('the bike page and privacy page', () => {
 
   test('the Privacy page says what is kept, why, and for how long', () => {
     const t = privacy.sections.flatMap((s) => s.paragraphs).join('\n');
-    assert.match(t, /If you ask to be told when checkout opens: your email address and the bike you were looking at\./);
-    assert.match(t, /email you once when checkout opens if you asked us to/);
-    assert.match(t, /Requests to be told when checkout opens: 12 months\./);
+    assert.match(t, /If you ask to be told when ordering opens: your email address and the bike you were looking at\./);
+    assert.match(t, /email you once when ordering opens if you asked us to/);
+    assert.match(t, /Requests to be told when ordering opens: 12 months\./);
     assert.equal(retention.notifyMonths, 12);
   });
 });
@@ -121,5 +121,48 @@ describe('checkout stays closed on live until sales tax is collected (owner, 202
   test('stage and dev keep testing checkout with test keys', () => {
     assert.equal(checkoutOpen('stage'), true);
     assert.equal(checkoutOpen('dev'), true);
+  });
+});
+
+describe('the CSV download (owner, go-live day 2026-12-11)', () => {
+  const name = (slug: string) => products.find((p) => p.slug === slug)?.name ?? slug;
+
+  test('a header line, then one line per sign-up, newest first, with the bike name', () => {
+    saveNotifyRequest(db, 'a@example.com', bike.slug, new Date('2026-12-10T12:00:00Z'));
+    saveNotifyRequest(db, 'b@example.com', products[1]!.slug, new Date('2026-12-11T12:00:00Z'));
+    const lines = notifyCsv(listNotifyRequests(db), name).split('\r\n');
+    assert.equal(lines[0], 'Signed up (UTC),Email,Bike');
+    assert.equal(lines[1], `2026-12-11T12:00:00Z,b@example.com,${products[1]!.name}`);
+    assert.equal(lines[2], `2026-12-10T12:00:00Z,a@example.com,${bike.name}`);
+    assert.equal(lines[3], '');
+  });
+
+  test('a cell a spreadsheet would run as a formula is made plain text; commas and quotes are quoted', () => {
+    const row = (email: string) => notifyCsv([{ id: 1, requested_at: '2026-12-11T00:00:00Z', email, bike_slug: 'x' }], () => 'Bike, "X"').split('\r\n')[1];
+    assert.equal(row('=HYPERLINK("x")@example.com'), `2026-12-11T00:00:00Z,"'=HYPERLINK(""x"")@example.com","Bike, ""X"""`);
+    for (const start of ['+', '-', '@']) assert.match(row(`${start}a@example.com`)!, new RegExp(`,'\\${start}a@example\\.com,`));
+  });
+
+  test('the file is a team address (login needed), never cached', () => {
+    assert.ok(isTeamPath('/team/notify.csv'));
+    const route = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'team', 'notify.csv.ts'), 'utf8');
+    assert.match(route, /account\.role !== 'team'/);
+    assert.match(route, /'Cache-Control': 'no-store'/);
+  });
+});
+
+describe('the Buy bar while ordering is closed (owner, go-live day 2026-12-11)', () => {
+  test('live without sales tax: no Buy, even with keys; stage with test keys: Buy', () => {
+    assert.equal(buyOpen('live', true), false);
+    assert.equal(buyOpen('live', false), false);
+    assert.equal(buyOpen('stage', true), true);
+    assert.equal(buyOpen('stage', false), false, 'no keys: no Buy');
+    assert.equal(buyOpen('live', true, true), true, 'once sales tax is on and live keys are set');
+  });
+
+  test('the bike page shows the notify button instead of Buy, leading to the form', () => {
+    const page = readFileSync(path.join(import.meta.dirname, '..', 'src', 'pages', 'bikes', '[slug].astro'), 'utf8');
+    assert.match(page, /canBuy\s*\?\s*<button class="button-main" type="submit"[^>]*>Buy<\/button>\s*:\s*<a class="button-main" href="#notify">\{checkoutNotify\.buttonLabel\}<\/a>/);
+    assert.equal(checkoutNotify.buttonLabel, 'Get notified when ordering opens');
   });
 });

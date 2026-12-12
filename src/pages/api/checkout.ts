@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
   const config = loadConfig();
   const outcome = await startCheckout(form, locals.visitorIp, {
     db: getDatabase(),
-    // Closed on live until sales tax is collected: "Checkout opens soon" (lib/checkout.ts).
+    // Closed on live until sales tax is collected (lib/checkout.ts).
     createSession: checkoutOpen(config.siteCopy) ? sessionCreator() : undefined,
     siteUrl: config.siteUrl,
     limiter: checkoutLimiter,
@@ -28,7 +28,7 @@ export const POST: APIRoute = async ({ request, locals, redirect }) => {
     case 'redirect':
       return redirect(outcome.url, 303);
     case 'not-open':
-      // Checkout closed, or no Stripe keys on this copy: the "Checkout opens soon" page, which takes the same form (307 keeps the POST).
+      // Checkout closed, or no Stripe keys on this copy: the "Ordering opens soon" page, which takes the same form (307 keeps the POST).
       return new Response(null, { status: 307, headers: { Location: '/checkout' } });
     case 'invalid':
       return redirect('/#bikes', 303);

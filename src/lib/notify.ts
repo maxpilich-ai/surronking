@@ -1,4 +1,4 @@
-// "Get notified when checkout opens" (owner, 2026-12-11): the email-only form on each bike page.
+// "Get notified when ordering opens" (owner, 2026-12-11): the email-only form on each bike page.
 // Checks the address on the server, stops bots and floods, and saves one row per address and
 // bike for /team/notify. The site sends no email; the team writes once, by hand, when checkout
 // opens. Deleted after retention.notifyMonths, as the Privacy page says. Kept free of Astro so it
@@ -86,3 +86,17 @@ export function pruneNotifyRequests(db: DatabaseSync, months: number, now = new 
 
 /** The site's one limiter for sign-ups. Resets when the server restarts. */
 export const notifyLimiter = createRateLimiter(NOTIFY_PER_HOUR);
+
+/**
+ * The Notify list as CSV, for the team's download (/team/notify.csv): one line per sign-up,
+ * newest first. A cell that a spreadsheet would run as a formula (starting with = + - @, tab or
+ * return) gets a leading apostrophe; cells with commas, quotes or line breaks are quoted.
+ */
+export function notifyCsv(rows: readonly NotifyRequest[], bikeName: (slug: string) => string): string {
+  const cell = (value: string) => {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  };
+  const lines = [['Signed up (UTC)', 'Email', 'Bike'], ...rows.map((r) => [r.requested_at, r.email, bikeName(r.bike_slug)])];
+  return lines.map((line) => line.map(cell).join(',')).join('\r\n') + '\r\n';
+}
